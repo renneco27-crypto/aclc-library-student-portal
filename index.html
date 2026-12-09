@@ -1663,7 +1663,7 @@
     .t3d-lamp:hover { transform: scale(1.08); box-shadow: 0 0 22px rgba(232, 198, 120, 0.65); }
     .t3d-lamp-1 { left: 24.5%; top: 6%; width: 14%; height: 11%; }
     .t3d-lamp-2 { left: 43.5%; top: 15%; width: 10%; height: 9%; }
-    .t3d-table-rig { position: absolute; left: 45.4%; top: 64.8%; width: 24.5%; height: 25.0%; perspective: 300px; opacity: 0; pointer-events: none; transition: opacity 0.16s linear; z-index: 8; }
+    .t3d-table-rig { position: absolute; left: 45.4%; top: 64.8%; width: 24.5%; height: 25.0%; perspective: 300px; display: none; opacity: 0; pointer-events: none; z-index: 8; }
     .t3d-table-rig.is-interactive { pointer-events: auto; }
     .t3d-table-pad { width: 100%; height: 100%; transform: rotateX(54deg) rotateY(-8deg) rotateZ(-46deg); transform-style: preserve-3d; border-radius: 10px; border: 1.5px solid rgba(232, 198, 120, 0.55); background: linear-gradient(135deg, rgba(22, 40, 31, 0.68), rgba(200, 169, 92, 0.22)); backdrop-filter: blur(4px); box-shadow: 0 0 18px rgba(232, 198, 120, 0.28), inset 0 0 14px rgba(232, 198, 120, 0.18); padding: 8px 10px; display: flex; flex-direction: column; justify-content: space-between; color: #FAF4E2; cursor: pointer; transition: box-shadow 0.22s ease, background 0.22s ease, border-color 0.22s ease; }
     .t3d-table-pad:hover, .t3d-table-pad.is-glow { border-color: #F4DC9A; background: linear-gradient(135deg, rgba(22, 40, 31, 0.82), rgba(232, 198, 120, 0.36)); box-shadow: 0 0 28px rgba(232, 198, 120, 0.72), inset 0 0 20px rgba(255, 240, 190, 0.32); }
@@ -1883,19 +1883,7 @@
             <span></span>
           </button>
 
-          <!-- Circular Dark-Green School Crest Seal with Double Antique-Gold Rings -->
-          <svg class="sidebar-crest" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="ACLC Crest">
-            <circle cx="32" cy="32" r="29.5" fill="#14261D" stroke="#C8A95C" stroke-width="1.8"/>
-            <circle cx="32" cy="32" r="25.5" stroke="#C8A95C" stroke-width="1" opacity="0.85"/>
-            <!-- Miniature Gold Wreath -->
-            <path d="M18 43C14.5 35 15.5 24 22 17.5" stroke="#C8A95C" stroke-width="1.5" stroke-linecap="round"/>
-            <path d="M46 43C49.5 35 48.5 24 42 17.5" stroke="#C8A95C" stroke-width="1.5" stroke-linecap="round"/>
-            <!-- Center Shield & Open Book -->
-            <path d="M23.5 21H40.5V33.5C40.5 39.5 32 44 32 44C32 44 23.5 39.5 23.5 33.5V21Z" fill="#182E23" stroke="#C8A95C" stroke-width="1.4"/>
-            <path d="M26.5 28.5Q29.2 27 32 28.5Q34.8 27 37.5 28.5V35.5Q34.8 34 32 35.5Q29.2 34 26.5 35.5Z" stroke="#C8A95C" stroke-width="1.2" fill="none"/>
-            <path d="M32 28.5V35.5" stroke="#C8A95C" stroke-width="1.1"/>
-            <path d="M22 47.5Q32 51 42 47.5" stroke="#C8A95C" stroke-width="1.4" stroke-linecap="round"/>
-          </svg>
+          <img class="sidebar-crest" src="images/aclc-logo-no-rim.png" alt="ACLC Logo" style="object-fit:contain;border-radius:50%;" />
         </div>
 
         <nav class="sidebar-nav" id="sidebarNav">
@@ -1931,6 +1919,10 @@
           <button class="nav-item" data-nav="Fines">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="9"/><path d="M14.5 9.5a2.5 2.5 0 00-5 0c0 2 5 1.5 5 4a2.5 2.5 0 01-5 0M12 6v12"/></svg>
             <span>Fines</span>
+          </button>
+          <button class="nav-item" data-nav="Admin">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 2l7 4v6c0 5-3.5 9.74-7 11-3.5-1.26-7-6-7-11V6l7-4z"/><path d="M9 12l2 2 4-4"/></svg>
+            <span>Admin</span>
           </button>
           <button class="nav-item" data-nav="Settings">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
@@ -1969,16 +1961,8 @@
       <header class="top-header">
         <!-- Exact Wordmark: ACLC + tiny inline dark-green ornamental glyph + LIBRARY -->
         <div class="brand-wordmark">
-          <span>ACLC</span>
-          <svg class="brand-ornament" viewBox="0 0 12 18" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-            <!-- Classical miniature S-curve / hourglass-2 flourish ornament -->
-            <circle cx="6" cy="2.1" r="1.35" fill="#192920"/>
-            <path d="M3.2 5.4C3.8 3.9 5.3 3.5 6.8 4.1C8.3 4.7 8.5 6.4 7.4 7.8C6.3 9.2 4.3 10.6 3.5 12.6C3.1 13.5 3.3 14.3 4.2 14.6H9.2" stroke="#192920" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-            <path d="M2.4 15.2H9.6" stroke="#192920" stroke-width="1.7" stroke-linecap="round"/>
-            <path d="M5.4 8.2C6.4 8.6 7.5 8.5 8.2 7.9" stroke="#192920" stroke-width="1.1" stroke-linecap="round"/>
-          </svg>
-          <span>LIBRARY</span>
-        </div>
+          <img src="images/aclc-logo.png" alt="ACLC Logo" style="width:24px;height:24px;object-fit:contain;border-radius:50%;" />
+          <span>ACLC LIBRARY</span>        </div>
 
         <div class="header-search-cluster">
           <div class="search-input-wrap">
@@ -2020,16 +2004,9 @@
             <button type="button" class="profile-trigger" id="profileBtn" aria-expanded="false" aria-haspopup="menu">
               <!-- DATA: student.photoUrl, replace the illustrated SVG portrait -->
               <div class="profile-avatar" id="profileAvatar">
-                <!-- Photographic-style illustrated portrait of Jane D. -->
-                <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <rect width="64" height="64" fill="#D9D7D2"/>
-                  <path d="M15 26C15 14 22 9 32 9C42 9 49 14 49 26V47H15V26Z" fill="#231E1C"/>
-                  <circle cx="32" cy="27" r="11" fill="#F0C7A8"/>
-                  <path d="M21 25C25 18 39 17 43 25C41 16 24 15 21 25Z" fill="#231E1C"/>
-                  <circle cx="28" cy="27" r="1.2" fill="#231E1C"/>
-                  <circle cx="36" cy="27" r="1.2" fill="#231E1C"/>
-                  <path d="M29.2 31.8Q32 33.8 34.8 31.8" stroke="#AD6E55" stroke-width="1.2" stroke-linecap="round"/>
-                  <path d="M13 64C14 50 22 44 32 44C42 44 50 50 51 64H13Z" fill="#222725"/>
+                <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100%;background:#E4EAE5;">
+                  <circle cx="32" cy="24" r="11" fill="#5D7066"/>
+                  <path d="M14 58c2-11 9-17 18-17s16 6 18 17" fill="#5D7066"/>
                 </svg>
               </div>
               <div class="profile-meta">
@@ -2359,19 +2336,21 @@
     /* ==========================================================================
        1. UNIFIED LIVE DATA STORE (Connected to Home & All Sidebar Panels)
        ========================================================================== */
+    const API_BASE = window.location.protocol.startsWith("http") ? "" : "http://127.0.0.1:8080";
+
     const DATA = {
       student: {
-        firstName: "Jane",
-        shortName: "Jane D.",
-        fullName: "Jane Doe",
-        role: "Student",
-        idNumber: "23-10045",
-        dept: "BSIT",
+        firstName: "Guest",
+        shortName: "Guest V.",
+        fullName: "Guest Visitor",
+        role: "Guest Visitor",
+        idNumber: "GUEST",
+        dept: "Visitor",
         photoUrl: null,
         stats: [
-          ["24", "Books read"],
-          ["6", "This year"],
-          ["Fiction", "Top genre"]
+          ["0", "Books read"],
+          ["0", "This year"],
+          ["—", "Top genre"]
         ]
       },
       library: {
@@ -2382,52 +2361,14 @@
         studyRoomsAvailable: 4,
         shelves: ["Fiction", "Fantasy", "History", "Science", "Self-Help", "Philosophy", "Reference", "Study Rooms"]
       },
-      notifications: [
-        { id: "n1", title: "The Hobbit due in 2 days", detail: "Due May 11, 2026 — renew from My Loans", unread: true },
-        { id: "n2", title: "Reservation update", detail: "The Midnight Library is #2 in queue", unread: true }
-      ],
-      heroBooks: [
-        { title: "The Secret History", author: "Donna Tartt", shelf: "Floor 2 · Aisle B4", isbn: "978-1400031702", cover: "images/the-secret-history.jpg", available: true },
-        { title: "Atomic Habits", author: "James Clear", shelf: "Floor 1 · Self-Growth A2", isbn: "978-0735211292", cover: "images/atomic-habits.jpg", available: true },
-        { title: "1984", author: "George Orwell", shelf: "Floor 2 · Classics C1", isbn: "978-0451524935", cover: "images/1984.jpg", available: true },
-        { title: "The Hobbit", author: "J.R.R. Tolkien", shelf: "Floor 2 · Fantasy F1", isbn: "978-0547928227", cover: "images/the-hobbit.svg", available: true },
-        { title: "Educated", author: "Tara Westover", shelf: "Floor 1 · Memoir M3", isbn: "978-0399590504", cover: "images/educated.svg", available: true },
-        { title: "The Alchemist", author: "Paulo Coelho", shelf: "Floor 2 · Fiction F4", isbn: "978-0062315007", cover: "images/the-alchemist.jpg", available: true },
-        { title: "Walden", author: "Henry David Thoreau", shelf: "Floor 2 · Nature N1", isbn: "978-0807014257", cover: "images/walden.jpg", available: true }
-      ],
-      recommendations: [
-        { title: "Pine & Starlight", author: "E.M. Vance", shelf: "Floor 2 · Curated Display", cover: "images/pine-and-starlight.jpg" },
-        { title: "Nocturne", author: "Claire Moreau", shelf: "Floor 2 · Curated Display", cover: "images/nocturne.jpg" },
-        { title: "Obsidian Crown", author: "R.K. Sterling", shelf: "Floor 2 · Fantasy F2", cover: "images/obsidian-crown.jpg" },
-        { title: "Ancient Lore", author: "H.T. Mercer", shelf: "Floor 1 · History H3", cover: "images/ancient-lore.jpg" },
-        { title: "Stormy Peaks", author: "A.L. Frost", shelf: "Floor 2 · Fiction F6", cover: "images/stormy-peaks.svg" },
-        { title: "Crimson Garden", author: "S.V. Lennox", shelf: "Floor 2 · Fiction F2", cover: "images/crimson-garden.jpg" },
-        { title: "The Night Circus", author: "Erin Morgenstern", shelf: "Floor 2 · Fantasy F3", cover: "images/the-night-circus.jpg" },
-        { title: "Misty Pines", author: "K.R. Hawthorne", shelf: "Floor 2 · Nature N2", cover: "images/misty-pines.jpg" }
-      ],
-      loans: [
-        { title: "The Hobbit", author: "J.R.R. Tolkien", dueDate: "May 11, 2026", daysLeft: 2, cover: "images/the-hobbit.svg", isbn: "978-0547928227", renewed: false },
-        { title: "Sapiens", author: "Yuval Noah Harari", dueDate: "May 14, 2026", daysLeft: 5, cover: "images/sapiens.jpg", isbn: "978-0062316097", renewed: false },
-        { title: "Deep Work", author: "Cal Newport", dueDate: "May 16, 2026", daysLeft: 7, cover: "images/deep-work.jpg", isbn: "978-1455586691", renewed: false }
-      ],
-      reservations: [
-        { title: "The Midnight Library", author: "Matt Haig", queuePos: 2, estReady: "May 18, 2026", cover: "images/the-midnight-library.svg", active: true }
-      ],
-      fines: [
-        { id: "fine-1", title: "Overdue: The Silent Patient", detail: "Returned 24 days late", amount: 120, paid: false, cover: "images/the-silent-patient.svg" }
-      ],
-      readingHistory: [
-        { title: "Dune", author: "Frank Herbert", returnedMonth: "Apr 2026", cover: "images/dune.svg" },
-        { title: "Educated", author: "Tara Westover", returnedMonth: "Mar 2026", cover: "images/educated.svg" },
-        { title: "Atomic Habits", author: "James Clear", returnedMonth: "Feb 2026", cover: "images/atomic-habits.jpg" },
-        { title: "1984", author: "George Orwell", returnedMonth: "Jan 2026", cover: "images/1984.jpg" }
-      ],
-      activity: [
-        { title: "The Power of Habit", event: "Returned by you", time: "Today, 9:12 AM", icon: "book" },
-        { title: "1984", event: "Checked out", time: "Today, 9:10 AM", icon: "card" },
-        { title: "Educated", event: "Reserved for you", time: "Yesterday, 4:35 PM", icon: "bookmark" },
-        { title: "Reminders sent", event: "Due in 3 days: The Hobbit", time: "Yesterday, 8:00 AM", icon: "bell" }
-      ],
+      notifications: [],
+      heroBooks: [],
+      recommendations: [],
+      loans: [],
+      reservations: [],
+      fines: [],
+      readingHistory: [],
+      activity: [],
       settings: [
         { key: "emailReminders", label: "Due-date reminders by email", on: true },
         { key: "smsReminders", label: "SMS reminders", on: false },
@@ -2436,18 +2377,8 @@
       ]
     };
 
-    DATA.catalog = [
-      ...DATA.heroBooks.map((b) => ({ title: b.title, author: b.author, shelf: b.shelf, isbn: b.isbn, cover: b.cover, available: true })),
-      { title: "The Midnight Library", author: "Matt Haig", shelf: "Floor 1 · Aisle A2", isbn: "978-0525559474", cover: "images/the-midnight-library.svg", available: false },
-      { title: "Sapiens", author: "Yuval Noah Harari", shelf: "Floor 2 · Aisle D1", isbn: "978-0062316097", cover: "images/sapiens.jpg", available: false },
-      { title: "Deep Work", author: "Cal Newport", shelf: "Floor 1 · Self-Growth A4", isbn: "978-1455586691", cover: "images/deep-work.jpg", available: false },
-      { title: "Dune", author: "Frank Herbert", shelf: "Floor 2 · Sci-Fi S1", isbn: "978-0441172719", cover: "images/dune.svg", available: true }
-    ];
+    DATA.catalog = [];
 
-    /* Helpers */
-    const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[c]));
-    const php = (n) => `₱${Number(n || 0).toFixed(2)}`;
-    const getFineTotal = () => DATA.fines.filter((f) => !f.paid).reduce((sum, f) => sum + Number(f.amount || 0), 0);
     const getActiveReservations = () => DATA.reservations.filter((r) => r.active);
     const getUnreadNotifs = () => DATA.notifications.filter((n) => n.unread);
     const getTimeGreeting = () => {
@@ -2623,9 +2554,9 @@
       resBadge.textContent = activeRes.length;
       resBadge.hidden = activeRes.length === 0;
 
-      // Due Soon rows sorted by daysLeft
+      // Due Soon rows sorted by daysLeft (empty state when 0 loans)
       const sortedLoans = [...DATA.loans].sort((a, b) => a.daysLeft - b.daysLeft);
-      document.getElementById("dueList").innerHTML = sortedLoans.map((l) => `
+      document.getElementById("dueList").innerHTML = sortedLoans.length ? sortedLoans.map((l) => `
         <div class="due-row">
           <div class="due-left">
             <div class="due-thumb"><img src="${esc(l.cover)}" alt="${esc(l.title)}" loading="lazy" /></div>
@@ -2639,7 +2570,7 @@
             <div class="due-date">${esc(l.dueDate)}</div>
           </div>
         </div>
-      `).join("");
+      `).join("") : `<p style="font-size:12px;color:#65726B;padding:12px 0;">No active loans right now.</p>`;
 
       // Reservations card
       const primaryRes = DATA.reservations[0];
@@ -2660,8 +2591,8 @@
         cancelResBtn.textContent = primaryRes ? "Restore Reservation" : "Browse Catalog";
       }
 
-      // Activity Feed
-      document.getElementById("actList").innerHTML = DATA.activity.slice(0, 4).map((a) => `
+      // Activity Feed (empty state when 0 events)
+      document.getElementById("actList").innerHTML = DATA.activity.length ? DATA.activity.slice(0, 4).map((a) => `
         <div class="act-row">
           <div class="act-left">
             <div class="act-badge">${ACT_ICONS[a.icon] || ACT_ICONS.book}</div>
@@ -2672,7 +2603,7 @@
           </div>
           <span class="act-time">${esc(a.time)}</span>
         </div>
-      `).join("");
+      `).join("") : `<p style="font-size:12px;color:#65726B;padding:10px 0;">No recent activity yet.</p>`;
 
       renderMiniQr();
     }
@@ -2686,7 +2617,19 @@
     const heroDots = document.getElementById("heroDots");
 
     function renderCarousel() {
-      const fresh = booksTrack.children.length !== DATA.heroBooks.length;
+      if (!DATA.heroBooks.length) {
+        booksTrack.innerHTML = `<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;text-align:center;color:#CFE0D6;padding:24px;">
+          <p style="font-size:15px;font-weight:600;color:#E8C678;margin-bottom:4px;">Catalog Empty</p>
+          <p style="font-size:12px;opacity:.85;">Connect to LibraryDB or import books via Excel in the Admin panel.</p>
+        </div>`;
+        heroDots.innerHTML = "";
+        return;
+      }
+      if (activeIdx >= DATA.heroBooks.length) {
+        activeIdx = Math.min(3, Math.floor(DATA.heroBooks.length / 2));
+        activeDotIdx = activeIdx % 5;
+      }
+      const fresh = booksTrack.children.length !== DATA.heroBooks.length || !booksTrack.firstElementChild?.classList.contains("book-3d");
       if (fresh) booksTrack.innerHTML = "";
       DATA.heroBooks.forEach((book, idx) => {
         const card = fresh ? document.createElement("div") : booksTrack.children[idx];
@@ -2750,6 +2693,10 @@
     function renderRecommendations() {
       const recGrid = document.getElementById("recGrid");
       recGrid.innerHTML = "";
+      if (!DATA.recommendations.length) {
+        recGrid.innerHTML = `<p style="grid-column:1/-1;font-size:12px;color:#65726B;padding:12px 0;">No recommendations yet — borrow or add books to populate this shelf.</p>`;
+        return;
+      }
       DATA.recommendations.forEach((b) => {
         const el = document.createElement("div");
         el.className = "rec-item";
@@ -2818,6 +2765,17 @@
         <button id="holdBtn" style="width:100%;padding:10px;background:#1B3025;color:#FFF;border-radius:8px;font-size:12.5px;font-weight:600;">${isAvail ? "Place Hold" : "Join Queue"}</button>
       `);
       document.getElementById("holdBtn").addEventListener("click", () => {
+        if (!DATA.reservations.some((r) => r.title === book.title && r.active)) {
+          DATA.reservations.unshift({
+            title: book.title,
+            author: book.author || "ACLC Collection",
+            queuePos: isAvail ? 1 : DATA.reservations.length + 1,
+            estReady: isAvail ? "Ready for pickup (24h)" : "In queue",
+            cover: book.cover || EMPTY_COVER_SVG,
+            active: true
+          });
+          persistReservationToSupabase(book.title, isAvail ? "hold" : "reserve");
+        }
         pushActivity(book.title, isAvail ? "Hold placed (24h)" : "Joined reservation queue", "bookmark");
         renderHomeData();
         closeModal();
@@ -2877,8 +2835,8 @@
         showToast(`Scanned: ${match.title}`);
         return;
       }
-      if (window.location.protocol.startsWith("http")) {
-        fetch(`/api/scan/lookup?code=${encodeURIComponent(code)}`)
+      {
+        fetch(`${API_BASE}/api/scan/lookup?code=${encodeURIComponent(code)}`)
           .then((r) => r.json())
           .then((res) => {
             if (res && res.ok && res.book) {
@@ -2900,9 +2858,6 @@
             closeModal();
             showToast(`Scanned code: ${code}`);
           });
-      } else {
-        closeModal();
-        showToast(`Scanned code: ${code}`);
       }
     }
 
@@ -3099,7 +3054,7 @@
               <div class="t3d-controls">
                 <button type="button" class="p-btn ghost" id="t3dPrev">← Prev</button>
                 <button type="button" class="p-btn" id="t3dNext">Next Stop →</button>
-                <a class="p-btn ghost" href="tour.html" target="_blank" rel="noopener">Fullscreen ↗</a>
+                <button type="button" class="p-btn ghost" id="t3dFullscreen">Fullscreen ⛶</button>
               </div>
             </div>
             <div class="t3d-stage" id="t3dStage" title="Scroll wheel or use arrow keys to fast-forward between stops">
@@ -3170,11 +3125,7 @@
             <div class="dlc-body">
               <div class="dlc-card">
                 <div class="dlc-top">
-                  <svg width="34" height="34" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-                    <circle cx="32" cy="32" r="28" fill="#14261D" stroke="#E8C678" stroke-width="2.5"/>
-                    <path d="M22 21H42V34C42 41 32 46 32 46C32 46 22 41 22 34V21Z" fill="#193326" stroke="#E8C678" stroke-width="2"/>
-                    <path d="M32 25V41M26 31H38" stroke="#E8C678" stroke-width="1.8" stroke-linecap="round"/>
-                  </svg>
+                  <img src="images/aclc-logo-no-rim.png" alt="ACLC Crest" style="width:36px;height:36px;object-fit:contain;border-radius:50%;" />
                   <div>
                     <div class="dlc-brand-title">ACLC LIBRARY</div>
                     <div class="dlc-brand-sub">DIGITAL LIBRARY CARD</div>
@@ -3400,12 +3351,11 @@
         }
         timeEl.textContent = `${fmt(t)} / 0:52`;
 
-        // Continuous fade-in of 3D tabletop console near 0:09
-        const tableProximity = clamp(1 - Math.abs(t - 9) / 2.2, 0, 1);
-        tableRig.style.opacity = tableProximity.toFixed(3);
-        tableRig.classList.toggle("is-interactive", !moving && currentIdx === 1 && tableProximity > 0.85);
-
+        // Show 3D tabletop console strictly when settled at Study Tables (0:09) — zero ghosting while scrolling
         const atStudy = !moving && currentIdx === 1;
+        tableRig.style.display = atStudy ? "block" : "none";
+        tableRig.style.opacity = atStudy ? "1" : "0";
+        tableRig.classList.toggle("is-interactive", atStudy);
         studyFx.classList.toggle("is-at-stop", atStudy);
         studyFx.classList.toggle("lights-off", atStudy && lightsOff);
 
@@ -3427,6 +3377,12 @@
         const t0 = performance.now();
         currentIdx = targetIdx;
         moving = deltaSec > 0.1;
+        if (moving) {
+          tableRig.style.display = "none";
+          tableRig.style.opacity = "0";
+          studyFx.classList.remove("is-at-stop", "lights-off");
+          booksFx.classList.remove("is-at-stop", "is-empty");
+        }
         video.pause();
         applyStopUI(targetIdx, moving);
 
@@ -3495,6 +3451,10 @@
       });
       booksFx.addEventListener("click", toggleBooks);
 
+      document.getElementById("t3dFullscreen")?.addEventListener("click", () => {
+        if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+        else stage.requestFullscreen?.().catch(() => showToast("Fullscreen blocked by browser."));
+      });
       document.getElementById("t3dPrev").addEventListener("click", () => goToStop(currentIdx - 1));
       document.getElementById("t3dNext").addEventListener("click", () => goToStop(currentIdx + 1));
       stopBtns.forEach((b) => b.addEventListener("click", () => goToStop(Number(b.dataset.stop))));
@@ -3605,8 +3565,8 @@
       if (total <= 0) return;
       DATA.fines.forEach((f) => { f.paid = true; });
       pushActivity("Library Fine Settled", `Paid ${php(total)}`, "card");
-      if (window.location.protocol.startsWith("http")) {
-        fetch("/api/members/pay-fines", {
+      {
+        fetch(`${API_BASE}/api/members/pay-fines`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ query: DATA.student.idNumber || DATA.student.fullName, tendered: total })
@@ -3656,16 +3616,26 @@
         showToast(`${title} ${b.checked ? "enabled" : "disabled"}.`);
         return;
       }
-      if (act === "hold") {
-        pushActivity(title, "Hold placed (24h)", "bookmark");
+      if (act === "hold" || act === "reserve") {
+        const existing = DATA.reservations.find((r) => r.title === title && r.active);
+        if (existing) {
+          showToast(`You already have an active ${act} for ${title}.`);
+          return;
+        }
+        const bookObj = DATA.catalog.find((c) => c.title === title) || { title, author: "ACLC Collection", cover: EMPTY_COVER_SVG };
+        DATA.reservations.unshift({
+          title: bookObj.title,
+          author: bookObj.author || "ACLC Collection",
+          queuePos: act === "hold" ? 1 : DATA.reservations.length + 1,
+          estReady: act === "hold" ? "Ready for pickup (24h)" : "In queue",
+          cover: bookObj.cover || EMPTY_COVER_SVG,
+          active: true
+        });
+        pushActivity(title, act === "hold" ? "Hold placed (24h)" : "Joined reservation queue", "bookmark");
+        persistReservationToSupabase(bookObj.title, act);
         renderHomeData();
-        showToast(`${title} is on hold for 24 hours.`);
-        return;
-      }
-      if (act === "reserve") {
-        pushActivity(title, "Joined reservation queue", "bookmark");
-        renderHomeData();
-        showToast(`You joined the queue for ${title}.`);
+        if (currentPanel === "Reservations") showPanel("Reservations");
+        showToast(act === "hold" ? `${title} is on hold for 24 hours.` : `Joined reservation queue for ${title}.`);
         return;
       }
       if (act === "shelf") {
@@ -3839,8 +3809,8 @@
       let badge = "Local KB";
 
       try {
-        if (window.location.protocol.startsWith("http")) {
-          const resp = await fetch("/api/ai/ask", {
+        {
+          const resp = await fetch(`${API_BASE}/api/ai/ask`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
@@ -4031,8 +4001,58 @@
       DATA.student.firstName = parts[0] || sess.fullName;
       DATA.student.shortName = parts.length > 1 ? `${parts[0]} ${parts[parts.length - 1][0]}.` : parts[0];
       DATA.student.idNumber = sess.studentId || (sess.guest ? "GUEST" : DATA.student.idNumber);
-      DATA.student.dept = sess.dept || DATA.student.dept;
-      DATA.student.role = sess.guest ? "Guest Visitor" : `Student · ${DATA.student.dept}`;
+      DATA.student.dept = sess.dept || (sess.guest ? "Visitor" : "BSIT");
+      DATA.student.role = sess.guest ? "Guest Visitor" : (sess.role || `Student · ${DATA.student.dept}`);
+      if (sess.photoUrl) {
+        DATA.student.photoUrl = sess.photoUrl;
+      } else if (!sess.guest) {
+        DATA.student.photoUrl = "images/avatar-1.png";
+      }
+    }
+
+    function dedupeCatalog(list) {
+      const byTitle = new Map();
+      for (const item of list) {
+        const key = String(item.title || "").trim().toLowerCase();
+        if (!key || byTitle.has(key)) continue;
+        byTitle.set(key, item);
+      }
+      return Array.from(byTitle.values());
+    }
+
+    async function persistReservationToSupabase(bookTitle, kind) {
+      const cfg = getSupabaseCfg();
+      const sess = getStudentSession();
+      if (!cfg) return;
+      try {
+        const token = (sess && sess.accessToken) || cfg.key;
+        await fetch(`${cfg.url}/rest/v1/reservations`, {
+          method: "POST",
+          headers: {
+            apikey: cfg.key,
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+            Prefer: "return=minimal"
+          },
+          body: JSON.stringify({
+            book_title: bookTitle,
+            student_name: DATA.student.fullName,
+            student_id: DATA.student.idNumber,
+            dept: DATA.student.dept,
+            status: kind === "hold" ? "Ready" : "Queued",
+            queue_position: 1,
+            requested_date: new Date().toISOString().slice(0, 10)
+          })
+        });
+      } catch (_) {}
+    }
+
+    function populateHomeShelvesFromCatalog() {
+      if (!DATA.catalog.length) return;
+      DATA.heroBooks = DATA.catalog.slice(0, 7);
+      DATA.recommendations = DATA.catalog.slice(0, 8);
+      renderCarousel();
+      renderRecommendations();
     }
 
     function buildEmptyCoverSvg() {
@@ -4089,8 +4109,8 @@
               cover: resolveLocalCover(b.title, b.cover_url),
               available: Number(b.available ?? b.copies ?? 1) > 0
             }));
-            const seen = new Set(mapped.map((m) => m.title.toLowerCase()));
-            DATA.catalog = [...mapped, ...DATA.catalog.filter((c) => !seen.has(c.title.toLowerCase()))];
+            DATA.catalog = dedupeCatalog([...mapped, ...DATA.catalog]);
+            populateHomeShelvesFromCatalog();
           }
         }
 
@@ -4199,9 +4219,8 @@
     });
 
     async function syncLocalBackend() {
-      if (!window.location.protocol.startsWith("http")) return null;
       try {
-        const res = await fetch("/api/state/sync");
+        const res = await fetch(`${API_BASE}/api/state/sync`);
         if (!res.ok) return null;
         const snap = await res.json();
         if (!snap || !snap.ok) return null;
@@ -4220,8 +4239,8 @@
             cover: resolveLocalCover(b.title, b.cover_url),
             available: Number(b.available ?? b.copies ?? 1) > 0
           }));
-          const seen = new Set(mapped.map((m) => m.title.toLowerCase()));
-          DATA.catalog = [...mapped, ...DATA.catalog.filter((c) => !seen.has(c.title.toLowerCase()))];
+          DATA.catalog = dedupeCatalog([...mapped, ...DATA.catalog]);
+          populateHomeShelvesFromCatalog();
         }
         return DATA.backendState;
       } catch (_) {
@@ -4237,7 +4256,8 @@
       let activeTab = "overview";
 
       async function apiJson(url, opts) {
-        const r = await fetch(url, opts);
+        const fullUrl = url.startsWith("http") ? url : `${API_BASE}${url}`;
+        const r = await fetch(fullUrl, opts);
         return r.json();
       }
 
