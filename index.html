@@ -412,6 +412,90 @@
       background-color: #ECEFE9;
     }
 
+    .profile-menu-wrap {
+      position: relative;
+    }
+
+    .profile-dropdown {
+      position: absolute;
+      right: 0;
+      top: calc(100% + 8px);
+      width: 230px;
+      background: #FFFFFF;
+      border: 1px solid #E5ECE7;
+      border-radius: 12px;
+      box-shadow: 0 14px 34px rgba(17, 32, 24, 0.14);
+      z-index: 85;
+      overflow: hidden;
+      display: none;
+    }
+
+    .profile-dropdown.open {
+      display: block;
+      animation: fadeIn 0.15s ease;
+    }
+
+    .profile-dd-head {
+      padding: 12px 14px;
+      border-bottom: 1px solid #EEF2EF;
+      background: #FAFBF9;
+    }
+
+    .profile-dd-name {
+      font-size: 13px;
+      font-weight: 700;
+      color: #16281F;
+    }
+
+    .profile-dd-role {
+      font-size: 11.5px;
+      color: #65726B;
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .profile-dd-list {
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .profile-dd-item {
+      width: 100%;
+      text-align: left;
+      padding: 8px 10px;
+      border-radius: 7px;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: #1B2A22;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      transition: background 0.14s;
+    }
+
+    .profile-dd-item:hover {
+      background: #F1F5F2;
+    }
+
+    .profile-dd-item.danger {
+      color: #B91C1C;
+      font-weight: 600;
+    }
+
+    .profile-dd-item.danger:hover {
+      background: #FEF2F2;
+    }
+
+    .profile-dd-sep {
+      height: 1px;
+      background: #EEF2EF;
+      margin: 4px 6px;
+    }
+
     .profile-avatar {
       width: 34px;
       height: 34px;
@@ -1854,28 +1938,45 @@
             <span class="notif-badge" id="notifBadge">2</span>
           </button>
 
-          <div class="profile-trigger" id="profileBtn">
-            <!-- DATA: student.photoUrl, replace the illustrated SVG portrait -->
-            <div class="profile-avatar" id="profileAvatar">
-              <!-- Photographic-style illustrated portrait of Jane D. -->
-              <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <rect width="64" height="64" fill="#D9D7D2"/>
-                <path d="M15 26C15 14 22 9 32 9C42 9 49 14 49 26V47H15V26Z" fill="#231E1C"/>
-                <circle cx="32" cy="27" r="11" fill="#F0C7A8"/>
-                <path d="M21 25C25 18 39 17 43 25C41 16 24 15 21 25Z" fill="#231E1C"/>
-                <circle cx="28" cy="27" r="1.2" fill="#231E1C"/>
-                <circle cx="36" cy="27" r="1.2" fill="#231E1C"/>
-                <path d="M29.2 31.8Q32 33.8 34.8 31.8" stroke="#AD6E55" stroke-width="1.2" stroke-linecap="round"/>
-                <path d="M13 64C14 50 22 44 32 44C42 44 50 50 51 64H13Z" fill="#222725"/>
+          <div class="profile-menu-wrap" id="profileMenuWrap">
+            <button type="button" class="profile-trigger" id="profileBtn" aria-expanded="false" aria-haspopup="menu">
+              <!-- DATA: student.photoUrl, replace the illustrated SVG portrait -->
+              <div class="profile-avatar" id="profileAvatar">
+                <!-- Photographic-style illustrated portrait of Jane D. -->
+                <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <rect width="64" height="64" fill="#D9D7D2"/>
+                  <path d="M15 26C15 14 22 9 32 9C42 9 49 14 49 26V47H15V26Z" fill="#231E1C"/>
+                  <circle cx="32" cy="27" r="11" fill="#F0C7A8"/>
+                  <path d="M21 25C25 18 39 17 43 25C41 16 24 15 21 25Z" fill="#231E1C"/>
+                  <circle cx="28" cy="27" r="1.2" fill="#231E1C"/>
+                  <circle cx="36" cy="27" r="1.2" fill="#231E1C"/>
+                  <path d="M29.2 31.8Q32 33.8 34.8 31.8" stroke="#AD6E55" stroke-width="1.2" stroke-linecap="round"/>
+                  <path d="M13 64C14 50 22 44 32 44C42 44 50 50 51 64H13Z" fill="#222725"/>
+                </svg>
+              </div>
+              <div class="profile-meta">
+                <span class="profile-name" id="profileName">Jane D.</span>
+                <span class="profile-role" id="profileRole">Student</span>
+              </div>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#5E6B64" stroke-width="2">
+                <path d="M6 9l6 6 6-6"/>
               </svg>
+            </button>
+            <div class="profile-dropdown" id="profileDropdown" role="menu">
+              <div class="profile-dd-head">
+                <div class="profile-dd-name" id="profileDdName">Jane Doe</div>
+                <div class="profile-dd-role" id="profileDdRole">Student · 23-10045</div>
+              </div>
+              <div class="profile-dd-list">
+                <button type="button" class="profile-dd-item" data-dd-nav="My Card">My Digital QR Card</button>
+                <button type="button" class="profile-dd-item" data-dd-nav="My Loans">My Loans &amp; Renewals</button>
+                <button type="button" class="profile-dd-item" data-dd-nav="Fines">Fines &amp; Clearance</button>
+                <button type="button" class="profile-dd-item" data-dd-nav="Recommended">Recommended Books</button>
+                <button type="button" class="profile-dd-item" data-dd-nav="Settings">Settings</button>
+                <div class="profile-dd-sep"></div>
+                <button type="button" class="profile-dd-item danger" id="signOutPortalBtn">Sign Out / Switch Account</button>
+              </div>
             </div>
-            <div class="profile-meta">
-              <span class="profile-name" id="profileName">Jane D.</span>
-              <span class="profile-role" id="profileRole">Student</span>
-            </div>
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#5E6B64" stroke-width="2">
-              <path d="M6 9l6 6 6-6"/>
-            </svg>
           </div>
         </div>
       </header>
@@ -2048,7 +2149,7 @@
                 <!-- DATA: recommendations come from reading history; covers are rendered from REC_BOOKS in the script (placeholder data) -->
                 <span class="rec-sub">Based on your reading history</span>
               </div>
-              <button class="view-all-btn" onclick="showToast('Viewing all personalized recommendations')">View all</button>
+              <button class="view-all-btn" onclick="navigateTo('Recommended')">View all</button>
             </div>
             <div class="rec-grid" id="recGrid"></div>
           </section>
@@ -2929,6 +3030,19 @@
       },
       "Settings": () => head("Settings", "Choose how the library reaches you.") +
         card("", DATA.settings.map((s) => `<label class="p-set">${esc(s.label)}<input type="checkbox" ${s.on ? "checked" : ""} data-act="toggle" data-key="${esc(s.key)}" data-t="${esc(s.label)}"></label>`).join("")),
+      "Recommended": () => {
+        const extra = DATA.catalog.filter((c) => !DATA.recommendations.some((r) => r.title === c.title));
+        const allRecs = [...DATA.recommendations.map((r) => ({ ...r, available: true })), ...extra];
+        return head("Recommended for You", `Curated picks based on your reading history (${allRecs.length} titles).`) +
+          card("Personalized Picks", allRecs.map((b) => row(
+            b.cover,
+            b.title,
+            `${b.author || "Recommended Selection"} · ${b.shelf || "Floor 2 · Curated Display"}`,
+            b.available !== false
+              ? `<button class="p-btn" data-act="hold" data-t="${esc(b.title)}">Hold</button>`
+              : `<button class="p-btn ghost" data-act="reserve" data-t="${esc(b.title)}">Reserve</button>`
+          )).join(""));
+      },
       "Help": () => head("Help", `Library hours: ${DATA.library.hours}. Loan limit: ${DATA.library.loanLimit} books for ${DATA.library.loanDays} days.`) +
         card("", `<p class="p-s" style="margin-bottom:12px">For anything else, the AI Librarian can answer questions and take actions for you.</p><button class="p-btn" data-act="ai">Ask AI Librarian</button>`)
     };
@@ -3775,23 +3889,49 @@
       } catch (_) {}
     }
 
-    document.getElementById("profileBtn").addEventListener("click", () => {
-      const sess = getStudentSession();
-      openModal(`
-        <h3 style="font-size:16px;font-weight:700;color:#1B2A22;margin-bottom:4px;">${esc(DATA.student.fullName)}</h3>
-        <p style="font-size:12px;color:#65726B;margin-bottom:14px;">ID: ${esc(DATA.student.idNumber)} · ${esc(DATA.student.role)}${sess && sess.email ? ` · ${esc(sess.email)}` : ""}</p>
-        <div style="display:flex;gap:8px;">
-          <button type="button" onclick="closeModal(); navigateTo('My Card');" style="flex:1;padding:9px;background:#F3F4F0;border:1px solid #DDE2DA;color:#1B2A22;border-radius:8px;font-size:12px;font-weight:600;">View QR Card</button>
-          <button type="button" id="signOutPortalBtn" style="flex:1;padding:9px;background:#1B3025;color:#FFF;border-radius:8px;font-size:12px;font-weight:600;">${sess ? "Sign Out / Switch" : "Sign In Portal"}</button>
-        </div>
-      `);
-      document.getElementById("signOutPortalBtn").addEventListener("click", () => {
-        try {
-          localStorage.removeItem("aclc_student_session");
-          sessionStorage.removeItem("aclc_student_session");
-        } catch (_) {}
-        window.location.href = "login.html";
+    const profileBtnEl = document.getElementById("profileBtn");
+    const profileDropdownEl = document.getElementById("profileDropdown");
+    const profileMenuWrapEl = document.getElementById("profileMenuWrap");
+
+    function setProfileDropdown(open) {
+      if (!profileDropdownEl) return;
+      if (open) {
+        const sess = getStudentSession();
+        document.getElementById("profileDdName").textContent = DATA.student.fullName;
+        document.getElementById("profileDdRole").textContent = `${DATA.student.role} · ${DATA.student.idNumber}${sess && sess.email ? ` · ${sess.email}` : ""}`;
+        document.getElementById("signOutPortalBtn").textContent = sess && !sess.guest ? "Sign Out / Switch Account" : "Sign In / Switch Account";
+      }
+      profileDropdownEl.classList.toggle("open", open);
+      profileBtnEl.setAttribute("aria-expanded", open ? "true" : "false");
+    }
+
+    profileBtnEl.addEventListener("click", (e) => {
+      e.stopPropagation();
+      setProfileDropdown(!profileDropdownEl.classList.contains("open"));
+    });
+
+    profileDropdownEl.querySelectorAll("[data-dd-nav]").forEach((item) => {
+      item.addEventListener("click", () => {
+        setProfileDropdown(false);
+        navigateTo(item.dataset.ddNav);
       });
+    });
+
+    document.getElementById("signOutPortalBtn").addEventListener("click", () => {
+      try {
+        localStorage.removeItem("aclc_student_session");
+        sessionStorage.removeItem("aclc_student_session");
+      } catch (_) {}
+      window.location.href = "login.html";
+    });
+
+    document.addEventListener("click", (e) => {
+      if (profileDropdownEl.classList.contains("open") && !profileMenuWrapEl.contains(e.target)) {
+        setProfileDropdown(false);
+      }
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") setProfileDropdown(false);
     });
 
     renderHomeData();
