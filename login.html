@@ -1584,6 +1584,11 @@
       saveSessionAndRedirect({ fullName: finalName, studentId: sid, dept, guest: false, authMethod: 'qr' });
     }
 
+    document.querySelector('.qr-panel-box')?.addEventListener('click', (e) => {
+      if (e.target.closest('#useCameraBtn, #cameraDemoBar, #simScanBtn')) return;
+      useCameraBtn.click();
+    });
+
     useCameraBtn.addEventListener('click', async () => {
       if (cameraActive) { stopQrCamera(); return; }
       cameraActive = true;
