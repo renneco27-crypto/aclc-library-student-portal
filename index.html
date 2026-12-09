@@ -54,6 +54,31 @@
       padding: 0;
     }
 
+    /* Custom Minimal Scrollbar */
+    html, body {
+      scrollbar-width: thin;
+      scrollbar-color: rgba(22, 40, 31, 0.28) transparent;
+    }
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(22, 40, 31, 0.26);
+      border-radius: 9999px;
+      border: 1.5px solid transparent;
+      background-clip: content-box;
+      transition: background 0.2s ease;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(22, 40, 31, 0.52);
+      border: 1px solid transparent;
+      background-clip: content-box;
+    }
+
     html, body {
       height: 100%;
       font-family: var(--font-sans);
@@ -101,11 +126,12 @@
     }
 
     .sidebar-header {
+      position: relative;
       height: 60px;
       padding: 0 16px;
       display: flex;
       align-items: center;
-      justify-content: space-between;
+      justify-content: flex-start;
     }
 
     .hamburger-btn {
@@ -132,10 +158,14 @@
     }
 
     .sidebar-crest {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
       width: 36px;
       height: 36px;
-      margin-right: 12px;
       flex-shrink: 0;
+      pointer-events: none;
     }
 
     .sidebar-nav {
@@ -1230,15 +1260,19 @@
     }
 
     .act-badge {
-      width: 26px;
-      height: 26px;
+      width: 28px;
+      height: 28px;
       border-radius: 50%;
-      background-color: #F1F3EF;
-      color: #4D5C53;
+      background-color: #E7EFE9;
+      border: 1px solid #D2DDD5;
+      color: #13261C;
       display: flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
+    }
+    .act-badge svg {
+      stroke-width: 2.4;
     }
 
     .act-title {
@@ -1265,8 +1299,11 @@
     .ai-widget {
       position: fixed;
       top: 0; left: 0;
-      width: 300px;
+      width: 312px;
       max-width: calc(100vw - 24px);
+      max-height: min(490px, calc(100dvh - 88px));
+      display: flex;
+      flex-direction: column;
       z-index: 70;
       opacity: 0;
       visibility: hidden;
@@ -1276,7 +1313,7 @@
       border-radius: 14px;
       padding: 14px;
       color: #EEF2EC;
-      box-shadow: 0 6px 18px rgba(13, 27, 20, 0.15);
+      box-shadow: 0 12px 32px rgba(13, 27, 20, 0.32);
     }
 
     .ai-widget.open {
@@ -1366,7 +1403,9 @@
     .ai-reply {
       display: none;
       margin-top: 10px;
-      max-height: 230px;
+      flex: 1 1 auto;
+      min-height: 0;
+      max-height: 210px;
       overflow-y: auto;
       flex-direction: column;
       gap: 7px;
@@ -3780,6 +3819,7 @@
       }
       aiReply.appendChild(msg);
       aiReply.scrollTop = aiReply.scrollHeight;
+      requestAnimationFrame(() => { if (typeof placeAI === "function" && aiPanel.classList.contains("open")) placeAI(); });
       return msg;
     }
 
@@ -3905,8 +3945,9 @@
       const r = fab.getBoundingClientRect(), w = aiPanel.offsetWidth, h = aiPanel.offsetHeight;
       const cx = r.left + r.width / 2;
       let left = Math.min(Math.max(12, cx - w / 2), innerWidth - w - 12);
-      let top = r.bottom + 10;
-      if (top + h > innerHeight - 12) top = Math.max(12, r.top - h - 10);
+      let top = r.top - h - 12;
+      if (top < 12) top = Math.min(r.bottom + 10, Math.max(12, innerHeight - h - 14));
+      top = Math.min(Math.max(12, top), Math.max(12, innerHeight - h - 14));
       aiPanel.style.left = left + "px";
       aiPanel.style.top = top + "px";
       aiPanel.style.transformOrigin = `${cx - left}px ${top > r.top ? 0 : h}px`;
