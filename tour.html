@@ -182,6 +182,82 @@
       opacity: 1;
     }
 
+    /* Interactive Study Tables Hotspots (Lights + Cropped Book Splice) */
+    .study-fx {
+      position: absolute;
+      inset: 0;
+      z-index: 4;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+    .study-fx.is-active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .lamp-hotspot {
+      position: absolute;
+      background: transparent;
+      border: 1.5px dashed rgba(232, 198, 120, 0);
+      border-radius: 999px;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s, box-shadow 0.2s;
+    }
+    .lamp-hotspot:hover {
+      border-color: rgba(232, 198, 120, 0.85);
+      background: rgba(232, 198, 120, 0.14);
+      box-shadow: 0 0 22px rgba(232, 198, 120, 0.35);
+    }
+    .lamp-hotspot::after {
+      content: attr(data-tip);
+      position: absolute;
+      left: 50%;
+      top: calc(100% + 6px);
+      transform: translateX(-50%);
+      white-space: nowrap;
+      font-size: 10.5px;
+      font-weight: 600;
+      color: #F5F6F2;
+      background: rgba(11, 18, 14, 0.88);
+      border: 1px solid rgba(232, 198, 120, 0.45);
+      padding: 3px 8px;
+      border-radius: 999px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s;
+    }
+    .lamp-hotspot:hover::after { opacity: 1; }
+
+    /* Exact cropped shelf coordinates: left=56.99% top=3.97% width=13.99% height=18.92% */
+    .book-splice-zone {
+      position: absolute;
+      left: 56.99%;
+      top: 3.97%;
+      width: 13.99%;
+      height: 18.92%;
+      cursor: pointer;
+      overflow: hidden;
+      border-radius: 2px;
+      box-shadow: inset 0 0 0 1px rgba(232, 198, 120, 0);
+      transition: box-shadow 0.2s;
+    }
+    .book-splice-zone:hover {
+      box-shadow: inset 0 0 0 1.5px rgba(232, 198, 120, 0.75);
+    }
+    .book-splice-zone img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: fill;
+      opacity: 0;
+      pointer-events: none;
+    }
+    .book-splice-zone img.show { opacity: 1; }
+    .study-fx.lights-off .book-splice-zone img {
+      filter: brightness(0.62) saturate(0.85);
+    }
+
     .frame-vignette {
       position: absolute;
       inset: 0;
@@ -330,6 +406,17 @@
         <div class="video-wrap" id="videoWrap">
           <video id="tourVideo" src="media/tour.mp4" poster="images/tour-03s-lit.jpg" muted playsinline preload="auto"></video>
           <img class="lit-still is-visible" id="litStill" src="images/tour-03s-lit.jpg" alt="Relit library interior" />
+
+          <!-- Interactive Study Tables Layer (Lights Toggle + Cropped Book-Tipping Splices) -->
+          <div class="study-fx" id="studyFx">
+            <button type="button" class="lamp-hotspot" id="lampLeft" style="left:24.5%;top:6%;width:14%;height:11%;" aria-label="Toggle table lights" data-tip="Click to toggle lights"></button>
+            <button type="button" class="lamp-hotspot" id="lampRight" style="left:43.5%;top:15%;width:10%;height:9%;" aria-label="Toggle table lights" data-tip="Click to toggle lights"></button>
+
+            <div class="book-splice-zone" id="bookSpliceZone" title="Hover to tip book">
+              <img id="spliceHalf" src="images/shelf-crop-half.jpg" alt="" />
+              <img id="spliceTipped" src="images/shelf-crop-tipped.jpg" alt="" />
+            </div>
+          </div>
         </div>
 
         <div class="frame-vignette" aria-hidden="true"></div>
@@ -420,15 +507,24 @@
     const stateReadout = document.getElementById("stateReadout");
     const nextStopBtn = document.getElementById("nextStopBtn");
     const chips = Array.from(document.querySelectorAll(".stop-chip"));
+    const studyFx = document.getElementById("studyFx");
+    const bookSpliceZone = document.getElementById("bookSpliceZone");
+    const spliceHalf = document.getElementById("spliceHalf");
+    const spliceTipped = document.getElementById("spliceTipped");
 
-    // Preload all 5 relit poster stills
+    // Preload all relit stills + Study Tables interactive assets
     STOPS.forEach((s) => { const i = new Image(); i.src = s.lit; });
+    ["images/tour-09s-off.jpg", "images/shelf-crop-half.jpg", "images/shelf-crop-tipped.jpg"].forEach((src) => {
+      const i = new Image(); i.src = src;
+    });
 
     let currentIdx = 0;
     let currentTime = STOPS[0].sec;
     let currentZoom = STOPS[0].zoom;
     let animId = null;
     let wheelLockUntil = 0;
+    let lightsOn = true;
+    let spliceTimer = null;
 
     const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
     const easeInOutCubic = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
@@ -438,17 +534,48 @@
       const s = STOPS[idx];
       stopTag.textContent = s.label;
       stopTitle.innerHTML = s.titleHtml;
-      stopDesc.textContent = s.desc;
+      stopDesc.textContent = idx === 1
+        ? (lightsOn
+          ? "Click either white lamp to turn lights off, or hover the green shelf book (upper-right) to tip it over."
+          : "Lights OFF — click either lamp to turn them back on, or hover the shelf book to tip it.")
+        : s.desc;
       captionWrap.classList.toggle("is-moving", moving);
       chips.forEach((c, i) => c.classList.toggle("active", i === idx));
       nextStopBtn.textContent = idx < STOPS.length - 1 ? "Next Stop ↓" : "Restart ↑";
       if (!moving) {
-        litStill.src = s.lit;
+        litStill.src = idx === 1 && !lightsOn ? "images/tour-09s-off.jpg" : s.lit;
         litStill.classList.add("is-visible");
       } else {
         litStill.classList.remove("is-visible");
       }
+      studyFx.classList.toggle("is-active", !moving && idx === 1);
     }
+
+    function toggleStudyLights() {
+      lightsOn = !lightsOn;
+      studyFx.classList.toggle("lights-off", !lightsOn);
+      if (currentIdx === 1) setStopUI(1, false);
+    }
+    document.getElementById("lampLeft").addEventListener("click", toggleStudyLights);
+    document.getElementById("lampRight").addEventListener("click", toggleStudyLights);
+
+    bookSpliceZone.addEventListener("mouseenter", () => {
+      clearTimeout(spliceTimer);
+      spliceTipped.classList.remove("show");
+      spliceHalf.classList.add("show");
+      spliceTimer = setTimeout(() => {
+        spliceHalf.classList.remove("show");
+        spliceTipped.classList.add("show");
+      }, 115);
+    });
+    bookSpliceZone.addEventListener("mouseleave", () => {
+      clearTimeout(spliceTimer);
+      spliceTipped.classList.remove("show");
+      spliceHalf.classList.add("show");
+      spliceTimer = setTimeout(() => {
+        spliceHalf.classList.remove("show");
+      }, 115);
+    });
 
     function applyFrame(t, zoom, origin, blurPx = 0) {
       if (video.readyState >= 1 && !video.seeking && Math.abs(video.currentTime - t) > 0.025) {
