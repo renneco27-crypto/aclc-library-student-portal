@@ -1455,7 +1455,7 @@
         localStorage.setItem('aclc_student_session', serialized);
       } catch (_) {}
       setTimeout(() => {
-        const baseDest = (session && session.isAdmin) ? '/admin' : '/dashboard';
+        const baseDest = (sess && sess.isAdmin) ? '/admin' : '/dashboard';
       window.location.href = baseDest + (hash ? '#' + hash : '');
       }, 300);
     }
