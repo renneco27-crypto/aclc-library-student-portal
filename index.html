@@ -1665,14 +1665,41 @@
     }
     .p-qr { width: 200px; height: 200px; margin: 6px auto; display: flex; align-items: center; justify-content: center; background: #fff; padding: 10px; border-radius: 10px; }
     .p-qr svg, .qr-wrap svg { width: 100%; height: 100%; display: block; }
-    .p-card-wrap { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 18px; padding-top: 12px; }
+    .p-card-wrap { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 16px; padding-top: 8px; }
     .p-card-wrap .p-head h1 { font-size: 28px; }
-    .p-card-wrap .p-head p { font-size: 14px; }
-    .p-card-wrap .side-card { width: min(440px, 100%); padding: 28px; }
-    .p-card-wrap .card-head { justify-content: center; }
-    .p-card-wrap .card-title { font-size: 17px; }
-    .p-card-wrap .p-qr { width: min(280px, 100%); height: auto; aspect-ratio: 1; padding: 16px; margin: 10px auto 14px; }
-    .p-card-id { font-size: 15px; color: #1B2A22; font-weight: 600; }
+    .p-card-wrap .p-head p { font-size: 13.5px; }
+    .dlc-shell { width: min(560px, 100%); background: #FFFFFF; border: 1px solid #E6EAE3; border-radius: 18px; box-shadow: 0 10px 30px rgba(17, 34, 26, 0.08); overflow: hidden; }
+    .dlc-body { padding: 26px 26px 18px; display: flex; flex-direction: column; align-items: center; gap: 16px; }
+    .dlc-card { position: relative; width: 100%; aspect-ratio: 1.62 / 1; border-radius: 16px; border: 2px solid #D4B46A; background: radial-gradient(circle at 82% 24%, rgba(45, 92, 68, 0.72), transparent 52%), linear-gradient(135deg, #163326 0%, #0D2018 56%, #0B1913 100%); box-shadow: 0 16px 34px rgba(9, 20, 14, 0.38), inset 0 0 0 1px rgba(232, 198, 120, 0.25); color: #F5F7F2; text-align: left; overflow: hidden; display: flex; flex-direction: column; padding: 16px 20px; }
+    .dlc-card::before { content: ""; position: absolute; right: -44px; bottom: -44px; width: 220px; height: 220px; border-radius: 50%; border: 1px solid rgba(232, 198, 120, 0.12); box-shadow: 0 0 0 18px rgba(232, 198, 120, 0.03), 0 0 0 38px rgba(232, 198, 120, 0.02); pointer-events: none; }
+    .dlc-top { display: flex; align-items: center; gap: 10px; padding-bottom: 10px; border-bottom: 1px solid rgba(232, 198, 120, 0.52); position: relative; z-index: 2; }
+    .dlc-brand-title { font-family: "Playfair Display", Georgia, serif; font-size: clamp(14px, 2.2vw, 18px); font-weight: 700; letter-spacing: 0.06em; color: #E8C678; line-height: 1.05; }
+    .dlc-brand-sub { font-size: 9px; letter-spacing: 0.16em; color: #C9D5CE; margin-top: 2px; }
+    .dlc-grid { flex: 1; display: grid; grid-template-columns: 1.28fr 0.92fr; gap: 14px; padding-top: 12px; position: relative; z-index: 2; align-items: stretch; }
+    .dlc-left { display: flex; flex-direction: column; justify-content: space-between; min-width: 0; }
+    .dlc-role-hd { font-size: clamp(12px, 1.8vw, 15px); font-weight: 700; letter-spacing: 0.06em; color: #E8C678; text-transform: uppercase; }
+    .dlc-id-row { display: flex; align-items: center; gap: 12px; margin: 6px 0; }
+    .dlc-avatar { width: 54px; height: 54px; border-radius: 50%; border: 2px solid #D9B76B; background: #263E32; display: flex; align-items: center; justify-content: center; flex: none; overflow: hidden; }
+    .dlc-lbl { font-size: 9.5px; color: #9FB2A7; }
+    .dlc-val { font-size: 13px; font-weight: 700; color: #FFFFFF; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .dlc-meta-row { display: flex; gap: 18px; margin-top: 4px; }
+    .dlc-chip-row { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+    .dlc-right { display: flex; flex-direction: column; align-items: center; justify-content: space-between; border-left: 1px solid rgba(232, 198, 120, 0.22); padding-left: 14px; }
+    .dlc-qr-box { position: relative; width: min(132px, 100%); aspect-ratio: 1; background: #FFFFFF; border: 2px solid #D9B76B; border-radius: 10px; padding: 6px; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3); }
+    .dlc-qr-box svg { width: 100%; height: 100%; display: block; }
+    .dlc-scan-cap { font-size: 7.5px; font-weight: 600; letter-spacing: 0.09em; color: #D4DFD8; text-align: center; line-height: 1.3; margin: 5px 0 4px; }
+    .dlc-barcode { width: 100%; background: #FFFFFF; border-radius: 5px; padding: 3px 6px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+    .dlc-barcode svg { width: 100%; height: 22px; display: block; }
+    .dlc-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+    .dlc-note { font-size: 11.5px; color: #6F7D75; }
+    .dlc-footer { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; padding: 12px 18px; background: #F7F9F6; border-top: 1px solid #EAEEE8; font-size: 12px; font-weight: 600; color: #1F3A2B; }
+    .dlc-footer span { display: inline-flex; align-items: center; gap: 5px; }
+    .dlc-footer span + span::before { content: "|"; color: #C9D3CA; margin-right: 9px; font-weight: 400; }
+    @media (max-width: 560px) {
+      .dlc-card { aspect-ratio: auto; padding: 14px; }
+      .dlc-grid { grid-template-columns: 1fr; }
+      .dlc-right { border-left: 0; border-top: 1px solid rgba(232, 198, 120, 0.22); padding-left: 0; padding-top: 12px; }
+    }
     .adm-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
     .adm-tab { padding: 8px 13px; border-radius: 9px; border: 1px solid #DCE2DA; background: #FFFFFF; color: #1B2A22; font-size: 12.5px; font-weight: 600; transition: all 0.16s; }
     .adm-tab:hover { border-color: #C8A95C; }
@@ -2401,6 +2428,59 @@
       return `ACLC-LIBRARY|ID:${DATA.student.idNumber}|NAME:${DATA.student.fullName}|DEPT:${DATA.student.dept}`;
     }
 
+    // Zero-dependency Code-128 (Set B) barcode generator from aclc-library-project-materials/js/services/documents.js
+    const CODE128_PATTERNS = [
+      '212222','222122','222221','121223','121322','131222','122213','122312','132212','221213',
+      '221312','231212','112232','122132','122231','113222','123122','123221','223211','221132',
+      '221231','213212','223112','312131','311222','321122','321221','312212','322112','322211',
+      '212123','212321','232121','111323','131123','131321','112313','132113','132311','211313',
+      '231113','231311','112133','112331','132131','113123','113321','133121','313121','211331',
+      '231131','213113','213311','213131','311123','311321','331121','312113','312311','332111',
+      '314111','221411','431111','111224','111422','121124','121421','141122','141221','112214',
+      '112412','122114','122411','142112','142211','241211','221114','413111','241112','134111',
+      '111242','121142','121241','114212','124112','124211','411212','421112','421211','212141',
+      '214121','412121','111143','111341','131141','114113','114311','411113','411311','113141',
+      '114131','311141','411131','211412','211214','211232','2331112'
+    ];
+
+    function generateCode128Svg(rawValue, height = 28, moduleWidth = 1.4) {
+      const txt = String(rawValue || "").replace(/[^\x20-\x7E]/g, "").trim() || "ACLC-0000";
+      const codes = [104];
+      let checksum = 104;
+      for (let i = 0; i < txt.length; i++) {
+        const code = txt.charCodeAt(i) - 32;
+        codes.push(code);
+        checksum += code * (i + 1);
+      }
+      codes.push(checksum % 103, 106);
+      let x = 8;
+      const rects = [];
+      codes.forEach((c) => {
+        const pat = CODE128_PATTERNS[c] || CODE128_PATTERNS[0];
+        for (let j = 0; j < pat.length; j++) {
+          const w = Number(pat[j]);
+          if (j % 2 === 0) rects.push(`<rect x="${(x * moduleWidth).toFixed(2)}" y="0" width="${(w * moduleWidth).toFixed(2)}" height="${height}" fill="#111827"/>`);
+          x += w;
+        }
+      });
+      const totalW = ((x + 8) * moduleWidth).toFixed(2);
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${totalW} ${height}" preserveAspectRatio="none" role="img" aria-label="Barcode ${esc(txt)}">${rects.join("")}</svg>`;
+    }
+
+    function printDigitalLibraryCard() {
+      const cardEl = document.querySelector(".dlc-card");
+      if (!cardEl) return showToast("Open My Card first.");
+      const w = window.open("", "_blank", "width=680,height=480");
+      if (!w) return showToast("Popup blocked — allow popups to print card.");
+      w.document.write(`<!DOCTYPE html><html><head><title>ACLC Digital Library Card</title><style>
+        body{margin:0;min-height:100vh;display:grid;place-items:center;background:#F3F4F0;font-family:Inter,sans-serif;}
+        .wrap{width:540px;}
+        ${Array.from(document.styleSheets).map((s)=>{try{return Array.from(s.cssRules).filter((r)=>r.cssText.includes('.dlc-')).map((r)=>r.cssText).join('\n');}catch{return '';}}).join('\n')}
+        @media print{body{background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact;}}
+      </style></head><body><div class="wrap">${cardEl.outerHTML}</div><script>setTimeout(()=>window.print(),250);<\/script></body></html>`);
+      w.document.close();
+    }
+
     function renderQrSvgString(text, size = 160) {
       if (window.ZXing && window.ZXing.BrowserQRCodeSvgWriter) {
         try {
@@ -3038,8 +3118,83 @@
               <button type="button" class="t3d-stop-btn" data-stop="4"><div class="t3d-stop-t">0:52</div><div class="t3d-stop-n">Library Opening</div></button>
             </div>
           </div>`,
-      "My Card": () => `<div class="p-card-wrap">` + head("My Card", "Show this scannable QR at the entrance or a kiosk to check out on your own.") +
-        `${card("Digital Library Card", `<div class="p-qr">${renderQrSvgString(getStudentQrPayload(), 240)}</div><p class="p-s p-card-id">${esc(DATA.student.fullName)} · Student ID ${esc(DATA.student.idNumber)}</p><div style="display:flex;gap:8px;justify-content:center;margin-top:12px;"><button class="p-btn ghost" data-act="copy-id">Copy ID</button><button class="p-btn" data-act="dl-qr">Download QR</button></div>`)}</div>`,
+      "My Card": () => {
+        const isGuest = String(DATA.student.role || "").toLowerCase().includes("guest");
+        const roleHeading = isGuest ? "GUEST VISITOR" : "STUDENT MEMBER";
+        const statusLabel = isGuest ? "Active Guest" : `Active · ${DATA.student.dept || "BSIT"}`;
+        const cardId = DATA.student.idNumber === "GUEST" ? "GUEST-2026-0814" : DATA.student.idNumber;
+        const activeResCount = getActiveReservations().length;
+        const fineTotal = getFineTotal();
+        return `<div class="p-card-wrap">` +
+          head("My Card", "Show this scannable QR at the entrance or a kiosk to check out on your own.") +
+          `<div class="dlc-shell">
+            <div class="dlc-body">
+              <div class="dlc-card">
+                <div class="dlc-top">
+                  <svg width="34" height="34" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+                    <circle cx="32" cy="32" r="28" fill="#14261D" stroke="#E8C678" stroke-width="2.5"/>
+                    <path d="M22 21H42V34C42 41 32 46 32 46C32 46 22 41 22 34V21Z" fill="#193326" stroke="#E8C678" stroke-width="2"/>
+                    <path d="M32 25V41M26 31H38" stroke="#E8C678" stroke-width="1.8" stroke-linecap="round"/>
+                  </svg>
+                  <div>
+                    <div class="dlc-brand-title">ACLC LIBRARY</div>
+                    <div class="dlc-brand-sub">DIGITAL LIBRARY CARD</div>
+                  </div>
+                </div>
+                <div class="dlc-grid">
+                  <div class="dlc-left">
+                    <div class="dlc-role-hd">${esc(roleHeading)}</div>
+                    <div class="dlc-id-row">
+                      <div class="dlc-avatar">
+                        <svg width="34" height="34" viewBox="0 0 24 24" fill="#9FB2A7" aria-hidden="true">
+                          <circle cx="12" cy="8.5" r="4"/>
+                          <path d="M4.5 20.5c.8-4 3.8-6 7.5-6s6.7 2 7.5 6"/>
+                        </svg>
+                      </div>
+                      <div style="min-width:0;">
+                        <div class="dlc-lbl">Name:</div>
+                        <div class="dlc-val">${esc(DATA.student.fullName)}</div>
+                        <div class="dlc-lbl" style="margin-top:4px;">Student ID:</div>
+                        <div class="dlc-val">${esc(cardId)}</div>
+                      </div>
+                    </div>
+                    <div class="dlc-meta-row">
+                      <div><div class="dlc-lbl">Status:</div><div class="dlc-val" style="font-size:11.5px;">${esc(statusLabel)}</div></div>
+                      <div><div class="dlc-lbl">Valid Until:</div><div class="dlc-val" style="font-size:11.5px;">12/2026</div></div>
+                    </div>
+                    <div class="dlc-chip-row">
+                      <svg width="36" height="26" viewBox="0 0 36 26" fill="none" aria-hidden="true">
+                        <rect width="36" height="26" rx="4" fill="url(#chipGold)" stroke="#A67C2E" stroke-width="1"/>
+                        <path d="M0 9h12M24 9h12M0 17h12M24 17h12M12 0v26M24 0v26" stroke="#7A5A1E" stroke-width="1"/>
+                        <defs><linearGradient id="chipGold" x1="0" y1="0" x2="36" y2="26"><stop stop-color="#F6DF98"/><stop offset="1" stop-color="#C29642"/></linearGradient></defs>
+                      </svg>
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#C9D5CE" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+                        <path d="M8.5 8.5a5 5 0 010 7"/><path d="M12 6a8.5 8.5 0 010 12"/><path d="M15.5 3.5a12 12 0 010 17"/>
+                      </svg>
+                    </div>
+                  </div>
+                  <div class="dlc-right">
+                    <div class="dlc-qr-box">${renderQrSvgString(getStudentQrPayload(), 148)}</div>
+                    <div class="dlc-scan-cap">SCAN AT ENTRANCE &amp;<br/>SELF-CHECKOUT KIOSK</div>
+                    <div class="dlc-barcode">${generateCode128Svg(cardId, 24, 1.4)}</div>
+                  </div>
+                </div>
+              </div>
+              <div class="dlc-actions">
+                <button type="button" class="p-btn ghost" data-act="copy-id">Copy ID</button>
+                <button type="button" class="p-btn ghost" data-act="dl-qr">Download Card / QR Code</button>
+                <button type="button" class="p-btn" data-act="print-card">Print / Digital Wallet</button>
+              </div>
+              <p class="dlc-note">Present this scannable card at the entrance turnstiles or self-service kiosks.</p>
+            </div>
+            <div class="dlc-footer">
+              <span>Active Loans: ${DATA.loans.length}</span>
+              <span>Reservations: ${activeResCount}</span>
+              <span>${fineTotal > 0 ? `Fines Due: ${php(fineTotal)}` : "Library Entry Allowed"}</span>
+            </div>
+          </div>
+        </div>`;
+      },
       "History": () => head("History", "Everything you have read with us.") +
         `<div class="p-grid">${DATA.student.stats.map(([v, l]) => card("", `<div class="p-stat">${esc(v)}</div><div class="p-s">${esc(l)}</div>`)).join("")}</div>` +
         card("Recently returned", DATA.readingHistory.map((h) => row(h.cover, h.title, h.author, `<span class="p-s">${esc(h.returnedMonth)}</span>`)).join("")),
@@ -3431,6 +3586,7 @@
       if (act === "ai") { e.stopPropagation(); return focusAI(); }
       if (act === "copy-id") return copyStudentId();
       if (act === "dl-qr") return downloadStudentQr();
+      if (act === "print-card") return printDigitalLibraryCard();
       if (act === "renew") {
         if (renewLoanByTitle(title)) showToast(`${title} renewed for 7 more days.`);
         return;
