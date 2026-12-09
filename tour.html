@@ -190,19 +190,34 @@
       border-radius: 2px;
     }
     .books-fx.is-active .books-tip-zone { pointer-events: auto; }
-    .books-tip-zone img {
+    .books-tip-zone img.empty-slot {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: fill;
+      display: block;
+      z-index: 1;
+    }
+    .books-tip-zone img.book-spine {
+      position: relative;
+      z-index: 2;
       width: 100%;
       height: 100%;
       object-fit: fill;
       display: block;
       transform-origin: 50% 96%;
       transform: rotateX(0deg) translateZ(0px);
-      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.32s ease;
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.32s ease, opacity 0.28s ease;
     }
-    .books-tip-zone:hover img,
-    .books-tip-zone.is-tipped img {
+    .books-tip-zone:not(.is-taken):hover img.book-spine {
       transform: rotateX(-38deg) translateZ(16px);
       box-shadow: 0 14px 24px rgba(0, 0, 0, 0.72);
+    }
+    .books-tip-zone.is-taken img.book-spine {
+      opacity: 0;
+      transform: rotateX(-48deg) translateZ(26px) scale(0.94);
+      pointer-events: none;
     }
     .books-tip-zone::after {
       content: "Tip book";
@@ -546,19 +561,23 @@
           </div>
         </div>
 
-        <!-- Interactive 1-Splice Forward Book Tips on The Books & Stacks (0:14) - each reveals only on hover -->
+        <!-- Interactive 1-Splice Forward Book Tips on The Books & Stacks (0:14) - click to make slot empty -->
         <div class="books-fx" id="booksFx">
-          <div class="books-tip-zone" style="left:95.46%;top:8.73%;width:2.31%;height:23.15%;" title="Tip LAW EACH DAY forward">
-            <img src="images/law-book-splice.jpg" alt="LAW EACH DAY book" />
+          <div class="books-tip-zone" style="left:95.46%;top:8.73%;width:2.31%;height:23.15%;" title="Hover to tip · Click to take LAW EACH DAY">
+            <img class="empty-slot" src="images/law-book-empty.jpg" alt="" />
+            <img class="book-spine" src="images/law-book-splice.jpg" alt="LAW EACH DAY book" />
           </div>
-          <div class="books-tip-zone" style="left:57.59%;top:44.44%;width:5.80%;height:17.46%;" title="Tip ENGLISH book forward">
-            <img src="images/english-book-splice.jpg" alt="ENGLISH book" />
+          <div class="books-tip-zone" style="left:57.59%;top:44.44%;width:5.80%;height:17.46%;" title="Hover to tip · Click to take ENGLISH">
+            <img class="empty-slot" src="images/english-book-empty.jpg" alt="" />
+            <img class="book-spine" src="images/english-book-splice.jpg" alt="ENGLISH book" />
           </div>
-          <div class="books-tip-zone" style="left:76.19%;top:75.93%;width:4.61%;height:23.02%;" title="Tip Auditing book forward">
-            <img src="images/auditing-book-splice.jpg" alt="Auditing book" />
+          <div class="books-tip-zone" style="left:76.19%;top:75.93%;width:4.61%;height:23.02%;" title="Hover to tip · Click to take Auditing">
+            <img class="empty-slot" src="images/auditing-book-empty.jpg" alt="" />
+            <img class="book-spine" src="images/auditing-book-splice.jpg" alt="Auditing book" />
           </div>
-          <div class="books-tip-zone" style="left:53.94%;top:17.59%;width:6.40%;height:20.37%;" title="Tip Applied Science book forward">
-            <img src="images/science-book-splice.jpg" alt="Applied Science book" />
+          <div class="books-tip-zone" style="left:53.94%;top:17.59%;width:6.40%;height:20.37%;" title="Hover to tip · Click to take Applied Science book">
+            <img class="empty-slot" src="images/science-book-empty.jpg" alt="" />
+            <img class="book-spine" src="images/science-book-splice.jpg" alt="Applied Science book" />
           </div>
         </div>
 
@@ -783,7 +802,7 @@
     padLightsBtn.addEventListener("click", toggleStudyLights);
 
     document.querySelectorAll(".books-tip-zone").forEach((zone) => {
-      zone.addEventListener("click", () => zone.classList.toggle("is-tipped"));
+      zone.addEventListener("click", () => zone.classList.toggle("is-taken"));
     });
 
     tableStopBtns.forEach((b) => b.addEventListener("click", (e) => {
