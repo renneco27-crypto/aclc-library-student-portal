@@ -1522,8 +1522,7 @@
     .t3d-time { font-size: 12px; font-weight: 600; color: #4A5A51; font-variant-numeric: tabular-nums; }
     .t3d-controls { display: flex; align-items: center; gap: 7px; }
     .t3d-stage { position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; background: #0C1611; border: 1px solid #20362B; box-shadow: inset 0 0 0 1px rgba(200, 169, 92, 0.14); user-select: none; }
-    .t3d-video-wrap { position: absolute; inset: 0; transition: filter 0.12s ease; }
-    .t3d-video-wrap.is-moving { filter: url(#t3dMotionBlur); }
+    .t3d-video-wrap { position: absolute; inset: 0; will-change: transform; transform-origin: 50% 50%; }
     .t3d-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #0C1611; }
     .t3d-lit-still { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; opacity: 0; transition: opacity 0.45s ease; pointer-events: none; z-index: 2; }
     .t3d-lit-still.visible { opacity: 1; }
@@ -1536,8 +1535,8 @@
     .t3d-lamp { position: absolute; border-radius: 50%; border: 1.5px dashed rgba(232, 198, 120, 0.75); background: radial-gradient(circle, rgba(255, 224, 140, 0.24), transparent 72%); cursor: pointer; pointer-events: auto; opacity: 0; transition: opacity 0.25s ease, transform 0.2s ease, box-shadow 0.25s ease; }
     .t3d-study-fx.is-at-stop .t3d-lamp { opacity: 1; }
     .t3d-lamp:hover { transform: scale(1.08); box-shadow: 0 0 22px rgba(232, 198, 120, 0.65); }
-    .t3d-lamp-1 { left: 44.5%; top: 10%; width: 13%; height: 13%; }
-    .t3d-lamp-2 { left: 65%; top: 20%; width: 11%; height: 12%; }
+    .t3d-lamp-1 { left: 24.5%; top: 6%; width: 14%; height: 11%; }
+    .t3d-lamp-2 { left: 43.5%; top: 15%; width: 10%; height: 9%; }
     .t3d-table-rig { position: absolute; left: 45.4%; top: 64.8%; width: 24.5%; height: 25.0%; perspective: 300px; opacity: 0; pointer-events: none; transition: opacity 0.16s linear; z-index: 8; }
     .t3d-table-rig.is-interactive { pointer-events: auto; }
     .t3d-table-pad { width: 100%; height: 100%; transform: rotateX(54deg) rotateY(-8deg) rotateZ(-46deg); transform-style: preserve-3d; border-radius: 10px; border: 1.5px solid rgba(232, 198, 120, 0.55); background: linear-gradient(135deg, rgba(22, 40, 31, 0.68), rgba(200, 169, 92, 0.22)); backdrop-filter: blur(4px); box-shadow: 0 0 18px rgba(232, 198, 120, 0.28), inset 0 0 14px rgba(232, 198, 120, 0.18); padding: 8px 10px; display: flex; flex-direction: column; justify-content: space-between; color: #FAF4E2; cursor: pointer; transition: box-shadow 0.22s ease, background 0.22s ease, border-color 0.22s ease; }
@@ -2859,9 +2858,9 @@
                 </defs>
               </svg>
               <div class="t3d-video-wrap" id="t3dVideoWrap">
-                <video class="t3d-video" id="t3dVideo" src="media/tour.mp4" muted playsinline preload="auto"></video>
+                <video class="t3d-video" id="t3dVideo" src="media/tour.mp4" poster="images/tour-03s-lit.jpg" muted playsinline preload="auto"></video>
+                <img class="t3d-lit-still visible" id="t3dLitStill" src="images/tour-03s-lit.jpg" alt="Enhanced library stop" />
               </div>
-              <img class="t3d-lit-still" id="t3dLitStill" src="images/tour-03s-lit.jpg" alt="Enhanced library stop" />
               <div class="t3d-vignette"></div>
 
               <!-- Stop 1 (0:09) Study Tables: Lights Toggle + Calibrated 3D Tabletop Console -->
@@ -2959,11 +2958,11 @@
 
     function init3dLibraryTour() {
       const STOPS = [
-        { time: 3,  label: "0:03", title: "Library Entrance",     sub: "Welcome to the ACLC Learning Commons. Scroll to glide inside.", still: "images/tour-03s-lit.jpg", hint: "Scroll to Study Tables ↓" },
-        { time: 9,  label: "0:09", title: "Study Tables",         sub: "Click the overhead lamps to switch lights ON/OFF, or tap the glowing 3D tabletop console.", still: "images/tour-09s-lit.jpg", hint: "💡 Toggle Study Lights" },
-        { time: 14, label: "0:14", title: "Books & Stacks",       sub: "Click anywhere on the bookshelves to smoothly fade between full and empty shelves.", still: "images/tour-14s-lit.jpg", hint: "📚 Toggle Empty Shelves" },
-        { time: 39, label: "0:39", title: "Librarian Reception",  sub: "Check out titles, scan your Digital QR Card, or ask the AI Librarian for instant help.", still: "images/tour-39s-lit.jpg", hint: "Scroll to Library Opening ↓" },
-        { time: 52, label: "0:52", title: "Library Opening",      sub: "Full panoramic view of the ACLC Learning Commons. Ready to explore.", still: "images/tour-52s-lit.jpg", hint: "↺ Return to Entrance" }
+        { time: 3,  label: "0:03", title: "Library Entrance",    sub: "Welcome to the ACLC Learning Commons. Scroll to fast-forward inside.", still: "images/tour-03s-lit.jpg", hint: "Scroll to Study Tables ↓", origin: "50% 50%", zoom: 1.00 },
+        { time: 9,  label: "0:09", title: "Study Tables",        sub: "Click either overhead lamp for lights ON/OFF, or tap the glowing 3D tabletop console.", still: "images/tour-09s-lit.jpg", hint: "💡 Toggle Study Lights", origin: "50% 50%", zoom: 1.00 },
+        { time: 14, label: "0:14", title: "Books & Stacks",      sub: "Click anywhere on the bookshelves to smoothly fade between full and empty shelves.", still: "images/tour-14s-lit.jpg", hint: "📚 Toggle Empty Shelves", origin: "50% 50%", zoom: 1.00 },
+        { time: 39, label: "0:39", title: "Librarian Reception", sub: "Check out titles, scan your Digital QR Card, or ask the AI Librarian for instant help.", still: "images/tour-39s-lit.jpg", hint: "Scroll to Library Opening ↓", origin: "50% 50%", zoom: 1.00 },
+        { time: 52, label: "0:52", title: "Library Opening",     sub: "Full panoramic view of the ACLC Learning Commons. Ready to explore.", still: "images/tour-52s-lit.jpg", hint: "↺ Return to Entrance", origin: "50% 50%", zoom: 1.00 }
       ];
 
       const stage = document.getElementById("t3dStage");
@@ -2983,120 +2982,126 @@
       const stopBtns = Array.from(document.querySelectorAll("#t3dStops .t3d-stop-btn"));
       if (!stage || !video) return;
 
+      STOPS.forEach((s) => { const im = new Image(); im.src = s.still; });
+      ["images/tour-09s-off.jpg", "images/tour-14s-empty.jpg"].forEach((src) => {
+        const im = new Image(); im.src = src;
+      });
+
       let currentIdx = 0;
-      let targetIdx = 0;
+      let currentTime = STOPS[0].time;
+      let currentZoom = STOPS[0].zoom;
       let moving = false;
       let lightsOff = false;
       let booksEmpty = false;
-      let rafId = null;
+      let animId = null;
       let wheelLockUntil = 0;
-      let lastFrameTs = 0;
 
-      const fmt = (sec) => {
-        const s = Math.max(0, Math.round(sec));
-        return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
-      };
+      const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
+      const easeInOutCubic = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+      const fmt = (sec) => `0:${String(Math.max(0, Math.round(sec))).padStart(2, "0")}`;
 
-      function updateOverlays(nowSec) {
-        timeEl.textContent = `${fmt(nowSec)} / 0:52`;
-
-        // Continuous fade-in of 3D tabletop console as camera approaches 0:09
-        const distStudy = Math.abs(nowSec - 9);
-        const padAlpha = Math.max(0, Math.min(1, 1 - distStudy / 3.2));
-        tableRig.style.opacity = padAlpha.toFixed(3);
-        tableRig.classList.toggle("is-interactive", !moving && currentIdx === 1 && padAlpha > 0.85);
-
-        const atStudy = !moving && currentIdx === 1;
-        studyFx.classList.toggle("is-at-stop", atStudy);
-        if (!atStudy) studyFx.classList.remove("lights-off");
-        else studyFx.classList.toggle("lights-off", lightsOff);
-
-        const atBooks = !moving && currentIdx === 2;
-        booksFx.classList.toggle("is-at-stop", atBooks);
-        if (!atBooks) booksFx.classList.remove("is-empty");
-        else booksFx.classList.toggle("is-empty", booksEmpty);
-      }
-
-      function applyStopUI(idx) {
+      function applyStopUI(idx, isMoving) {
         const st = STOPS[idx];
         badgeEl.textContent = `STOP 0${idx + 1} / 0${STOPS.length}`;
         titleEl.textContent = st.title;
-        subEl.textContent = st.sub;
-        hintBtn.textContent = st.hint;
+        subEl.textContent = idx === 1 && lightsOff
+          ? "Lights OFF — click either lamp or the 3D tabletop console to switch them back on."
+          : idx === 2 && booksEmpty
+            ? "Empty shelves — click anywhere on the shelves to bring the books back."
+            : st.sub;
+        hintBtn.textContent = idx === 1
+          ? (lightsOff ? "💡 Turn Study Lights ON" : "💡 Turn Study Lights OFF")
+          : idx === 2
+            ? (booksEmpty ? "📚 Restore Full Shelves" : "📚 Fade to Empty Shelves")
+            : st.hint;
         stopBtns.forEach((b, i) => b.classList.toggle("active", i === idx));
-        litStill.src = st.still;
-      }
 
-      function setBlur(px) {
-        if (px > 0.2) {
-          videoWrap.classList.add("is-moving");
-          blurNode.setAttribute("stdDeviation", `${px.toFixed(1)} ${(px * 0.25).toFixed(1)}`);
+        if (!isMoving) {
+          if (!litStill.src.endsWith(st.still)) litStill.src = st.still;
+          litStill.classList.add("visible");
         } else {
-          videoWrap.classList.remove("is-moving");
-          blurNode.setAttribute("stdDeviation", "0 0");
+          litStill.classList.remove("visible");
         }
       }
 
-      function settleAtStop(idx) {
-        moving = false;
-        currentIdx = idx;
-        video.pause();
-        video.playbackRate = 1;
-        try { video.currentTime = STOPS[idx].time; } catch {}
-        setBlur(0);
-        applyStopUI(idx);
-        litStill.classList.add("visible");
-        updateOverlays(STOPS[idx].time);
+      function applyFrame(t, zoom, origin, blurPx = 0) {
+        if (video.readyState >= 1 && !video.seeking && Math.abs(video.currentTime - t) > 0.025) {
+          video.currentTime = clamp(t, 0, video.duration || 55.9);
+        }
+        videoWrap.style.transformOrigin = origin;
+        videoWrap.style.transform = `scale(${zoom.toFixed(4)})`;
+        if (blurNode) {
+          const bx = blurPx.toFixed(2);
+          const by = (blurPx * 0.35).toFixed(2);
+          blurNode.setAttribute("stdDeviation", `${bx} ${by}`);
+          videoWrap.style.filter = blurPx > 0.05 ? "url(#t3dMotionBlur)" : "none";
+        }
+        timeEl.textContent = `${fmt(t)} / 0:52`;
+
+        // Continuous fade-in of 3D tabletop console near 0:09
+        const tableProximity = clamp(1 - Math.abs(t - 9) / 2.2, 0, 1);
+        tableRig.style.opacity = tableProximity.toFixed(3);
+        tableRig.classList.toggle("is-interactive", !moving && currentIdx === 1 && tableProximity > 0.85);
+
+        const atStudy = !moving && currentIdx === 1;
+        studyFx.classList.toggle("is-at-stop", atStudy);
+        studyFx.classList.toggle("lights-off", atStudy && lightsOff);
+
+        const atBooks = !moving && currentIdx === 2;
+        booksFx.classList.toggle("is-at-stop", atBooks);
+        booksFx.classList.toggle("is-empty", atBooks && booksEmpty);
       }
 
-      function goToStop(idx) {
-        const clamped = Math.max(0, Math.min(STOPS.length - 1, idx));
-        targetIdx = clamped;
-        const targetTime = STOPS[clamped].time;
-        applyStopUI(clamped);
+      function goToStop(targetIdx) {
+        targetIdx = clamp(targetIdx, 0, STOPS.length - 1);
+        if (animId) cancelAnimationFrame(animId);
 
-        if (Math.abs((video.currentTime || 0) - targetTime) < 0.15) {
-          settleAtStop(clamped);
+        const startTime = currentTime;
+        const startZoom = currentZoom;
+        const endStop = STOPS[targetIdx];
+        const deltaSec = Math.abs(endStop.time - startTime);
+
+        const durationMs = clamp(750 + deltaSec * 72, 800, 2500);
+        const t0 = performance.now();
+        currentIdx = targetIdx;
+        moving = deltaSec > 0.1;
+        video.pause();
+        applyStopUI(targetIdx, moving);
+
+        if (!moving) {
+          currentTime = endStop.time;
+          currentZoom = endStop.zoom;
+          if (video.readyState >= 1) video.currentTime = endStop.time;
+          applyFrame(currentTime, currentZoom, endStop.origin, 0);
           return;
         }
 
-        moving = true;
-        litStill.classList.remove("visible");
-        studyFx.classList.remove("is-at-stop", "lights-off");
-        booksFx.classList.remove("is-at-stop", "is-empty");
-        const forward = targetTime > (video.currentTime || 0);
-        lastFrameTs = performance.now();
+        function tick(now) {
+          const raw = clamp((now - t0) / durationMs, 0, 1);
+          const eased = easeInOutCubic(raw);
 
-        if (forward) {
-          video.playbackRate = 3.2;
-          video.play().catch(() => {});
-        } else {
-          video.pause();
+          const nextTime = startTime + (endStop.time - startTime) * eased;
+          const velocity = Math.abs(nextTime - currentTime);
+          currentTime = nextTime;
+          const travelDip = Math.sin(raw * Math.PI) * 0.06;
+          currentZoom = clamp((startZoom + (endStop.zoom - startZoom) * eased) - travelDip, 0.90, 1.05);
+          const blurPx = clamp(Math.sin(raw * Math.PI) * (3.5 + velocity * 14), 0, 14);
+
+          applyFrame(currentTime, currentZoom, endStop.origin, blurPx);
+
+          if (raw < 1) {
+            animId = requestAnimationFrame(tick);
+          } else {
+            animId = null;
+            moving = false;
+            currentTime = endStop.time;
+            currentZoom = endStop.zoom;
+            if (video.readyState >= 1) video.currentTime = endStop.time;
+            applyFrame(currentTime, currentZoom, endStop.origin, 0);
+            applyStopUI(targetIdx, false);
+          }
         }
-
-        if (rafId) cancelAnimationFrame(rafId);
-        const tick = (ts) => {
-          const dt = Math.min(0.05, Math.max(0.008, (ts - lastFrameTs) / 1000));
-          lastFrameTs = ts;
-
-          if (!forward) {
-            const nextT = Math.max(targetTime, (video.currentTime || 0) - dt * 11.5);
-            try { video.currentTime = nextT; } catch {}
-          }
-
-          const cur = video.currentTime || 0;
-          const rem = Math.abs(targetTime - cur);
-          updateOverlays(cur);
-          setBlur(Math.min(7.5, Math.max(1.2, rem * 0.9)));
-
-          if ((forward && cur >= targetTime - 0.08) || (!forward && cur <= targetTime + 0.08)) {
-            rafId = null;
-            settleAtStop(clamped);
-            return;
-          }
-          rafId = requestAnimationFrame(tick);
-        };
-        rafId = requestAnimationFrame(tick);
+        animId = requestAnimationFrame(tick);
       }
 
       tour3dGoTo = goToStop;
@@ -3106,7 +3111,7 @@
         if (currentIdx !== 1 || moving) return;
         lightsOff = !lightsOff;
         studyFx.classList.toggle("lights-off", lightsOff);
-        hintBtn.textContent = lightsOff ? "💡 Turn Study Lights ON" : "💡 Turn Study Lights OFF";
+        applyStopUI(1, false);
         showToast(lightsOff ? "Study table lights switched OFF" : "Study table lights switched ON");
       };
 
@@ -3114,7 +3119,7 @@
         if (currentIdx !== 2 || moving) return;
         booksEmpty = !booksEmpty;
         booksFx.classList.toggle("is-empty", booksEmpty);
-        hintBtn.textContent = booksEmpty ? "📚 Restore Full Shelves" : "📚 Fade to Empty Shelves";
+        applyStopUI(2, false);
       };
 
       document.getElementById("t3dLamp1").addEventListener("click", toggleLights);
@@ -3128,8 +3133,8 @@
       });
       booksFx.addEventListener("click", toggleBooks);
 
-      document.getElementById("t3dPrev").addEventListener("click", () => goToStop(targetIdx - 1));
-      document.getElementById("t3dNext").addEventListener("click", () => goToStop(targetIdx + 1));
+      document.getElementById("t3dPrev").addEventListener("click", () => goToStop(currentIdx - 1));
+      document.getElementById("t3dNext").addEventListener("click", () => goToStop(currentIdx + 1));
       stopBtns.forEach((b) => b.addEventListener("click", () => goToStop(Number(b.dataset.stop))));
 
       hintBtn.addEventListener("click", (e) => {
@@ -3146,26 +3151,55 @@
         const now = performance.now();
         if (now < wheelLockUntil) return;
         wheelLockUntil = now + 520;
-        goToStop(e.deltaY > 0 ? targetIdx + 1 : targetIdx - 1);
+        if (e.deltaY > 0 && currentIdx < STOPS.length - 1) goToStop(currentIdx + 1);
+        else if (e.deltaY < 0 && currentIdx > 0) goToStop(currentIdx - 1);
       };
       stage.addEventListener("wheel", onWheel, { passive: false });
+
+      let touchY = null;
+      const onTouchStart = (e) => { touchY = e.touches[0].clientY; };
+      const onTouchEnd = (e) => {
+        if (touchY === null) return;
+        const dy = touchY - e.changedTouches[0].clientY;
+        touchY = null;
+        if (Math.abs(dy) < 30) return;
+        if (dy > 0 && currentIdx < STOPS.length - 1) goToStop(currentIdx + 1);
+        else if (dy < 0 && currentIdx > 0) goToStop(currentIdx - 1);
+      };
+      stage.addEventListener("touchstart", onTouchStart, { passive: true });
+      stage.addEventListener("touchend", onTouchEnd, { passive: true });
 
       const onKey = (e) => {
         if (currentPanel !== "3D Library") return;
         if (document.activeElement && ["INPUT", "TEXTAREA"].includes(document.activeElement.tagName)) return;
-        if (e.key === "ArrowRight" || e.key === "ArrowDown") { e.preventDefault(); goToStop(targetIdx + 1); }
-        if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); goToStop(targetIdx - 1); }
+        if (e.key === "ArrowRight" || e.key === "ArrowDown" || e.key === "PageDown" || e.key === " ") {
+          e.preventDefault();
+          if (currentIdx < STOPS.length - 1) goToStop(currentIdx + 1);
+        }
+        if (e.key === "ArrowLeft" || e.key === "ArrowUp" || e.key === "PageUp") {
+          e.preventDefault();
+          if (currentIdx > 0) goToStop(currentIdx - 1);
+        }
       };
       document.addEventListener("keydown", onKey);
 
-      const onLoaded = () => settleAtStop(0);
-      if (video.readyState >= 1) settleAtStop(0);
+      const onLoaded = () => {
+        video.pause();
+        video.currentTime = STOPS[0].time;
+        applyFrame(STOPS[0].time, STOPS[0].zoom, STOPS[0].origin, 0);
+      };
+      if (video.readyState >= 1) onLoaded();
       else video.addEventListener("loadedmetadata", onLoaded, { once: true });
 
+      applyStopUI(0, false);
+      applyFrame(STOPS[0].time, STOPS[0].zoom, STOPS[0].origin, 0);
+
       tour3dCleanup = () => {
-        if (rafId) cancelAnimationFrame(rafId);
+        if (animId) cancelAnimationFrame(animId);
         video.pause();
         stage.removeEventListener("wheel", onWheel);
+        stage.removeEventListener("touchstart", onTouchStart);
+        stage.removeEventListener("touchend", onTouchEnd);
         document.removeEventListener("keydown", onKey);
       };
     }
