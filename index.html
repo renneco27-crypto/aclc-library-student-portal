@@ -2966,18 +2966,7 @@
       "Search": () => head("Search", "Type, speak, or scan a barcode. Availability updates live.") +
         `<input class="p-search" id="pSearch" placeholder="Search by title, author, or ISBN..." autocomplete="off">` +
         card("", `<div id="pResults">${results("")}</div>`),
-      "3D Library": () => {
-        const shelfTargets = {
-          "Fiction": { stop: 2, zone: "Books & Stacks · 0:14" },
-          "Fantasy": { stop: 2, zone: "Books & Stacks · 0:14" },
-          "History": { stop: 2, zone: "Books & Stacks · 0:14" },
-          "Science": { stop: 2, zone: "Books & Stacks · 0:14" },
-          "Self-Help": { stop: 2, zone: "Books & Stacks · 0:14" },
-          "Philosophy": { stop: 2, zone: "Books & Stacks · 0:14" },
-          "Reference": { stop: 3, zone: "Librarian Desk · 0:39" },
-          "Study Rooms": { stop: 1, zone: "Study Tables · 0:09" }
-        };
-        return head("3D Library", "Scroll on the walkthrough or pick any stop to glide through the ACLC Learning Commons.") +
+      "3D Library": () => head("3D Library", "Scroll on the walkthrough or pick any stop to glide through the ACLC Learning Commons.") +
           `<div class="t3d-card">
             <div class="t3d-topbar">
               <div class="t3d-meta">
@@ -3044,12 +3033,7 @@
               <button type="button" class="t3d-stop-btn" data-stop="3"><div class="t3d-stop-t">0:39</div><div class="t3d-stop-n">Reception Desk</div></button>
               <button type="button" class="t3d-stop-btn" data-stop="4"><div class="t3d-stop-t">0:52</div><div class="t3d-stop-n">Library Opening</div></button>
             </div>
-          </div>` +
-          card("Jump to a Section", `<div class="t3d-shelves">${DATA.library.shelves.map((n) => {
-            const meta = shelfTargets[n] || { stop: 2, zone: "Books & Stacks · 0:14" };
-            return `<button type="button" class="p-shelf" data-act="shelf" data-t="${esc(n)}" data-stop="${meta.stop}">${esc(n)}<span>${esc(meta.zone)}</span></button>`;
-          }).join("")}</div>`);
-      },
+          </div>`,
       "My Card": () => `<div class="p-card-wrap">` + head("My Card", "Show this scannable QR at the entrance or a kiosk to check out on your own.") +
         `${card("Digital Library Card", `<div class="p-qr">${renderQrSvgString(getStudentQrPayload(), 240)}</div><p class="p-s p-card-id">${esc(DATA.student.fullName)} · Student ID ${esc(DATA.student.idNumber)}</p><div style="display:flex;gap:8px;justify-content:center;margin-top:12px;"><button class="p-btn ghost" data-act="copy-id">Copy ID</button><button class="p-btn" data-act="dl-qr">Download QR</button></div>`)}</div>`,
       "History": () => head("History", "Everything you have read with us.") +
