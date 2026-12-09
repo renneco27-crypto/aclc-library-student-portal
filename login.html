@@ -1,0 +1,1853 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ACLC Library — Welcome Portal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600&family=Inter:wght@400;500;600&family=Playfair+Display:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script src="./config/env.local.js" onerror="void 0"></script>
+  <script src="./config/env.js" onerror="void 0"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js"></script>
+
+  <style>
+    /* ==========================================================================
+       1. DESIGN TOKENS & RESET
+       ========================================================================== */
+    :root {
+      --gold-light: #E8C678;
+      --gold-mid: #D8B467;
+      --gold-deep: #CA9F4D;
+      --gold-muted: #CBB27C;
+      --sage-open: #5EB98C;
+      --sage-text: #95C6AC;
+
+      --text-bright: #F6F4EF;
+      --text-body: #C3C7CA;
+      --text-muted: #9BA1A6;
+
+      --font-serif: 'Playfair Display', Georgia, serif;
+      --font-cinzel: 'Cinzel', Georgia, serif;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      min-height: 100vh;
+      background-color: #0B0D0F;
+      color: var(--text-bright);
+      font-family: var(--font-sans);
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    button, input {
+      font-family: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: none;
+    }
+
+    /* ==========================================================================
+       2. FULL-BLEED ATMOSPHERIC BACKGROUND & VIGNETTES
+       ========================================================================== */
+    .scene-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    #libraryCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Left-to-right & vertical readability lighting overlays */
+    .vignette-lr {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        90deg,
+        rgba(9, 11, 13, 0.90) 0%,
+        rgba(11, 13, 15, 0.72) 34%,
+        rgba(14, 16, 18, 0.28) 62%,
+        rgba(10, 12, 14, 0.45) 100%
+      );
+    }
+
+    .vignette-tb {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        180deg,
+        rgba(10, 12, 14, 0.48) 0%,
+        transparent 18%,
+        transparent 78%,
+        rgba(8, 10, 12, 0.92) 100%
+      );
+    }
+
+    /* ==========================================================================
+       3. PAGE SHELL (100vw x 100vh, min-height 720px)
+       ========================================================================== */
+    .portal-shell {
+      position: relative;
+      z-index: 10;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    /* ==========================================================================
+       4. TOP HEADER BAR (height 76px)
+       ========================================================================== */
+    .top-header {
+      height: 76px;
+      padding: 0 42px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 20;
+    }
+
+    .brand-lockup {
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+      user-select: none;
+    }
+
+    .brand-crest {
+      width: 44px;
+      height: 44px;
+      flex-shrink: 0;
+      filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.5));
+    }
+
+    .brand-wordmark {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-cinzel);
+      font-size: 22px;
+      font-weight: 500;
+      letter-spacing: 0.07em;
+      color: #F6F4EF;
+      line-height: 1;
+    }
+
+    .brand-separator {
+      width: 7px;
+      height: 18px;
+      display: inline-block;
+      vertical-align: middle;
+      opacity: 0.85;
+    }
+
+    .btn-guest {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 18px;
+      border-radius: 999px;
+      background: rgba(74, 82, 90, 0.56);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: #F2F4F6;
+      font-size: 13px;
+      font-weight: 400;
+      transition: background 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+    }
+
+    .btn-guest:hover {
+      background: rgba(94, 103, 112, 0.68);
+      border-color: rgba(255, 255, 255, 0.32);
+      transform: translateY(-1px);
+    }
+
+    /* ==========================================================================
+       5. MAIN TWO-COLUMN HERO & LOGIN GRID
+       ========================================================================== */
+    .main-grid {
+      width: 100%;
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 8px 48px 14px;
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 48px;
+    }
+
+    /* LEFT HERO COLUMN */
+    .hero-col {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      max-width: 480px;
+      min-height: 515px;
+      padding-top: 42px;
+      padding-bottom: 10px;
+    }
+
+    .hero-headline {
+      font-family: var(--font-serif);
+      font-size: clamp(36px, 3.6vw, 48px);
+      font-weight: 500;
+      line-height: 1.14;
+      letter-spacing: -0.01em;
+    }
+
+    .hero-line-1 {
+      display: block;
+      color: #F5F3EE;
+    }
+
+    .hero-line-2 {
+      display: block;
+      background: linear-gradient(95deg, #E8C678 0%, #DFB864 50%, #CA9F4D 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .hero-sub {
+      margin-top: 18px;
+      font-size: 16px;
+      font-weight: 400;
+      line-height: 1.55;
+      color: var(--text-body);
+    }
+
+    .btn-explore {
+      margin-top: 28px;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 11px 22px;
+      border-radius: 999px;
+      background: rgba(18, 20, 22, 0.65);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      color: #ECEEF0;
+      font-size: 13.5px;
+      font-weight: 500;
+      transition: background 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+    }
+
+    .btn-explore:hover {
+      background: rgba(28, 31, 34, 0.82);
+      border-color: rgba(232, 198, 120, 0.45);
+      transform: translateY(-1px);
+    }
+
+    /* Bottom-Left 4-Column Feature Glass Bar */
+    .feature-bar {
+      margin-top: 64px;
+      width: 456px;
+      max-width: 100%;
+      background: rgba(18, 20, 22, 0.76);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 14px;
+      padding: 20px 8px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+    }
+
+    .feature-item {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      padding: 4px 6px;
+      border-radius: 8px;
+      transition: background 0.18s ease, transform 0.16s ease;
+    }
+
+    .feature-item:not(:last-child)::after {
+      content: '';
+      position: absolute;
+      right: 0;
+      top: 11%;
+      height: 78%;
+      width: 1px;
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .feature-item:hover {
+      background: rgba(255, 255, 255, 0.04);
+      transform: translateY(-2px);
+    }
+
+    .feature-icon {
+      width: 26px;
+      height: 26px;
+      color: var(--gold-mid);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .feature-title {
+      margin-top: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #F3F5F6;
+    }
+
+    .feature-desc {
+      margin-top: 4px;
+      font-size: 11.5px;
+      line-height: 1.35;
+      color: #A2A7AC;
+    }
+
+    /* RIGHT COLUMN: FLOATING GLASS LOGIN CARD */
+    .login-col {
+      padding-right: clamp(20px, 6.5vw, 108px);
+    }
+
+    .login-card {
+      width: 412px;
+      max-width: 100%;
+      background: linear-gradient(155deg, rgba(20, 23, 25, 0.88) 0%, rgba(12, 14, 16, 0.94) 100%);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      border-radius: 14px;
+      padding: 34px 32px 28px;
+      box-shadow: 0 28px 65px rgba(0, 0, 0, 0.68);
+    }
+
+    .login-header {
+      text-align: center;
+    }
+
+    .login-title {
+      font-family: var(--font-serif);
+      font-size: 30px;
+      font-weight: 500;
+      color: #F7F6F2;
+      line-height: 1.2;
+    }
+
+    .login-sub {
+      margin-top: 8px;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    /* Segmented 2-Tab Bar */
+    .tab-bar {
+      margin-top: 26px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      border-radius: 9px 9px 0 0;
+      overflow: hidden;
+    }
+
+    .tab-btn {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 12px 10px;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: #B2B8BD;
+      transition: color 0.2s ease, background 0.2s ease;
+    }
+
+    .tab-btn svg {
+      color: #8E9499;
+      transition: color 0.2s ease;
+    }
+
+    .tab-btn:hover:not(.active) {
+      color: #E2E6EA;
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    .tab-btn.active {
+      background: rgba(255, 255, 255, 0.045);
+      color: #E3C479;
+    }
+
+    .tab-btn.active svg {
+      color: #E3C479;
+    }
+
+    .tab-btn.active::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 2px;
+      background: #E2BD6B;
+      box-shadow: 0 0 8px rgba(226, 189, 107, 0.45);
+    }
+
+    /* Inner QR Scanner Panel */
+    .tab-panel {
+      margin-top: 20px;
+      display: none;
+      animation: panelFade 0.22s ease;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    @keyframes panelFade {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .qr-panel-box {
+      border-radius: 14px;
+      padding: 32px 24px 26px;
+      background: linear-gradient(180deg, rgba(38, 42, 44, 0.52) 0%, rgba(20, 22, 22, 0.72) 100%);
+      border: 1px solid rgba(212, 182, 114, 0.22);
+      box-shadow: inset 0 -20px 38px rgba(196, 154, 72, 0.08);
+      text-align: center;
+    }
+
+    .qr-viewfinder {
+      position: relative;
+      width: 138px;
+      height: 106px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* 4 Rounded L-shaped Antique-Gold Corner Brackets */
+    .vf-corner {
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      border-color: #CBB27C;
+      border-style: solid;
+      border-width: 0;
+    }
+
+    .vf-tl { top: 0; left: 0; border-top-width: 2px; border-left-width: 2px; border-top-left-radius: 6px; }
+    .vf-tr { top: 0; right: 0; border-top-width: 2px; border-right-width: 2px; border-top-right-radius: 6px; }
+    .vf-bl { bottom: 0; left: 0; border-bottom-width: 2px; border-left-width: 2px; border-bottom-left-radius: 6px; }
+    .vf-br { bottom: 0; right: 0; border-bottom-width: 2px; border-right-width: 2px; border-bottom-right-radius: 6px; }
+
+    /* Animated Golden Laser Scan Line */
+    .scan-laser {
+      position: absolute;
+      left: 10px;
+      right: 10px;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, #E8C678, #FFF1C2, #E8C678, transparent);
+      box-shadow: 0 0 10px rgba(232, 198, 120, 0.85);
+      opacity: 0;
+      top: 12px;
+      pointer-events: none;
+    }
+
+    .qr-viewfinder.scanning .scan-laser {
+      opacity: 1;
+      animation: laserSweep 1.8s ease-in-out infinite;
+    }
+
+    @keyframes laserSweep {
+      0% { top: 10px; }
+      50% { top: 94px; }
+      100% { top: 10px; }
+    }
+
+    .qr-prompt {
+      margin-top: 22px;
+      font-size: 14.5px;
+      line-height: 1.45;
+      color: #D8DCDE;
+    }
+
+    .btn-use-camera {
+      margin-top: 14px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12.5px;
+      color: #95C6AC;
+      padding: 4px 10px;
+      border-radius: 6px;
+      transition: color 0.18s ease, background 0.18s ease;
+    }
+
+    .btn-use-camera:hover {
+      color: #B9E2CC;
+      background: rgba(149, 198, 172, 0.08);
+    }
+
+    .camera-demo-bar {
+      display: none;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .camera-demo-bar.show {
+      display: block;
+    }
+
+    .btn-sim-scan {
+      width: 100%;
+      padding: 8px 12px;
+      border-radius: 7px;
+      background: linear-gradient(95deg, #D8B467, #B88F3E);
+      color: #141618;
+      font-size: 12px;
+      font-weight: 600;
+      transition: filter 0.16s;
+    }
+
+    .btn-sim-scan:hover {
+      filter: brightness(1.08);
+    }
+
+    /* Tab 2: Student ID Form */
+    .id-panel-box {
+      border-radius: 14px;
+      padding: 22px 20px;
+      background: linear-gradient(180deg, rgba(38, 42, 44, 0.52) 0%, rgba(20, 22, 22, 0.72) 100%);
+      border: 1px solid rgba(212, 182, 114, 0.22);
+      box-shadow: inset 0 -20px 38px rgba(196, 154, 72, 0.07);
+    }
+
+    .form-field {
+      margin-bottom: 13px;
+    }
+
+    .form-label {
+      display: block;
+      font-size: 11.5px;
+      color: #B4BABF;
+      margin-bottom: 6px;
+    }
+
+    .form-input {
+      width: 100%;
+      height: 40px;
+      padding: 0 12px;
+      border-radius: 8px;
+      background: rgba(12, 14, 16, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #F4F6F8;
+      font-size: 13px;
+      outline: none;
+      transition: border-color 0.18s;
+    }
+
+    .form-input:focus {
+      border-color: rgba(226, 189, 107, 0.6);
+    }
+
+    .form-input::placeholder {
+      color: #6E757B;
+    }
+
+    .form-remember {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: #A6ACB2;
+      margin: 4px 0 14px;
+      cursor: pointer;
+    }
+
+    .form-remember input {
+      accent-color: #D8B467;
+    }
+
+    .btn-signin-gold {
+      width: 100%;
+      height: 40px;
+      border-radius: 8px;
+      background: linear-gradient(95deg, #E2BD6B 0%, #C69A45 100%);
+      color: #141618;
+      font-size: 13px;
+      font-weight: 600;
+      transition: filter 0.18s, transform 0.12s;
+    }
+
+    .btn-signin-gold:hover {
+      filter: brightness(1.07);
+    }
+
+    .btn-signin-gold:active {
+      transform: scale(0.99);
+    }
+
+    /* OR Divider */
+    .or-divider {
+      margin: 22px 0 18px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .or-line {
+      flex: 1;
+      height: 1px;
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .or-text {
+      font-size: 11.5px;
+      color: #8A9096;
+      letter-spacing: 0.08em;
+    }
+
+    /* Secondary Outline Button */
+    .btn-secondary-switch {
+      width: 100%;
+      height: 44px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.025);
+      border: 1px solid rgba(255, 255, 255, 0.13);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      color: #D8DCE0;
+      font-size: 13px;
+      font-weight: 400;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .btn-secondary-switch:hover {
+      border-color: rgba(216, 180, 103, 0.45);
+      background: rgba(255, 255, 255, 0.045);
+    }
+
+    /* Bottom Card Help Link */
+    .card-help-row {
+      margin-top: 22px;
+      text-align: center;
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+
+    .ai-link-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      color: #95C6AC;
+      font-size: 12.5px;
+      font-weight: 500;
+      transition: color 0.16s;
+    }
+
+    .ai-link-btn:hover {
+      color: #E8C678;
+    }
+
+    /* ==========================================================================
+       6. BOTTOM FOOTER STATUS BAR (height 52px)
+       ========================================================================== */
+    .bottom-footer {
+      height: 52px;
+      padding: 0 42px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 20;
+    }
+
+    .footer-left {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--sage-text);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--sage-open);
+      box-shadow: 0 0 8px rgba(94, 185, 140, 0.65);
+    }
+
+    .footer-sep {
+      width: 1px;
+      height: 13px;
+      background: rgba(255, 255, 255, 0.18);
+      margin: 0 12px;
+    }
+
+    .hours-text {
+      font-size: 12.5px;
+      color: #C8CCCF;
+    }
+
+    .btn-hours {
+      margin-left: 16px;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(24, 28, 30, 0.68);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #D8DCE0;
+      font-size: 12px;
+      transition: border-color 0.18s, background 0.18s;
+    }
+
+    .btn-hours:hover {
+      border-color: rgba(232, 198, 120, 0.42);
+      background: rgba(34, 38, 41, 0.85);
+    }
+
+    .footer-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      color: #B2B8BD;
+    }
+
+    /* ==========================================================================
+       7. DARK ACADEMIA MODALS & TOASTS
+       ========================================================================== */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(6, 8, 10, 0.72);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 16px;
+    }
+
+    .modal-overlay.open {
+      display: flex;
+      animation: panelFade 0.2s ease;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 420px;
+      background: linear-gradient(155deg, rgba(22, 25, 28, 0.96), rgba(12, 14, 16, 0.98));
+      border: 1px solid rgba(216, 180, 103, 0.25);
+      border-radius: 14px;
+      padding: 24px;
+      position: relative;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
+      color: #E8ECEF;
+    }
+
+    .modal-close {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.06);
+      color: #B5BBC0;
+      font-size: 17px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-close:hover {
+      background: rgba(255, 255, 255, 0.14);
+      color: #FFFFFF;
+    }
+
+    .toast-stack {
+      position: fixed;
+      bottom: 64px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 120;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .toast {
+      background: rgba(18, 22, 24, 0.94);
+      border: 1px solid rgba(216, 180, 103, 0.4);
+      color: #F4F5F7;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+      animation: panelFade 0.2s ease;
+    }
+
+    /* ==========================================================================
+       8. RESPONSIVE BREAKPOINTS
+       ========================================================================== */
+    @media (max-width: 1060px) {
+      .main-grid {
+        flex-direction: column;
+        align-items: center;
+        padding: 24px 24px 32px;
+        gap: 32px;
+      }
+      .hero-col {
+        min-height: auto;
+        padding-top: 10px;
+        align-items: center;
+        text-align: center;
+      }
+      .login-col {
+        padding-right: 0;
+        width: 100%;
+        display: flex;
+        justify-content: center;
+      }
+      .top-header, .bottom-footer {
+        padding: 0 20px;
+      }
+      .bottom-footer {
+        height: auto;
+        padding: 14px 20px;
+        flex-direction: column;
+        gap: 10px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- ========================================================================
+       FULL-BLEED PROCEDURAL GRAND LIBRARY BACKGROUND SCENE
+       ======================================================================== -->
+  <div class="scene-bg" aria-hidden="true">
+    <canvas id="libraryCanvas"></canvas>
+    <div class="vignette-lr"></div>
+    <div class="vignette-tb"></div>
+  </div>
+
+  <!-- ========================================================================
+       PORTAL FOREGROUND SHELL
+       ======================================================================== -->
+  <div class="portal-shell">
+    <!-- 1. TOP HEADER BAR -->
+    <header class="top-header">
+      <div class="brand-lockup">
+        <!-- Ornate Circular Crest (44x44) -->
+        <svg class="brand-crest" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="32" cy="32" r="29" fill="#121311" stroke="#D6B36A" stroke-width="1.6"/>
+          <circle cx="32" cy="32" r="24.5" stroke="#9C7D3F" stroke-width="1.1"/>
+          <!-- Filigree notches & 4-point accent dots -->
+          <circle cx="32" cy="5.5" r="1.4" fill="#E5C77E"/>
+          <circle cx="32" cy="58.5" r="1.4" fill="#E5C77E"/>
+          <circle cx="5.5" cy="32" r="1.4" fill="#E5C77E"/>
+          <circle cx="58.5" cy="32" r="1.4" fill="#E5C77E"/>
+          <!-- Laurel arcs -->
+          <path d="M16 44C12 36 13 24 20 17" stroke="#C8A65B" stroke-width="1.4" stroke-linecap="round"/>
+          <path d="M48 44C52 36 51 24 44 17" stroke="#C8A65B" stroke-width="1.4" stroke-linecap="round"/>
+          <!-- Brushed-gold open book emblem at center -->
+          <path d="M21 25.5Q26.5 23 32 26Q37.5 23 43 25.5V40Q37.5 37.5 32 40.5Q26.5 37.5 21 40Z" fill="#181A17" stroke="#E5C77E" stroke-width="1.5" stroke-linejoin="round"/>
+          <path d="M32 26V40.5" stroke="#E5C77E" stroke-width="1.3"/>
+          <path d="M24.5 30H29.5M24.5 34H29.5M34.5 30H39.5M34.5 34H39.5" stroke="#D6B36A" stroke-width="1" stroke-linecap="round"/>
+        </svg>
+
+        <!-- Wordmark: ACLC [tiny vertical decorative ornament] LIBRARY -->
+        <div class="brand-wordmark">
+          <span>ACLC</span>
+          <svg class="brand-separator" viewBox="0 0 8 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M4 2L5.6 5.2L4 8.4L2.4 5.2Z" fill="#78746A"/>
+            <circle cx="4" cy="10.2" r="1" fill="#8C8678"/>
+            <path d="M4 12L5.6 15.2L4 18.4L2.4 15.2Z" fill="#78746A"/>
+          </svg>
+          <span>LIBRARY</span>
+        </div>
+      </div>
+
+      <button class="btn-guest" id="guestBtn">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#E8ECEF" stroke-width="1.5">
+          <circle cx="12" cy="8" r="4"/>
+          <path d="M4 20c1.5-4 5-6 8-6s6.5 2 8 6" stroke-linecap="round"/>
+        </svg>
+        <span>Browse as Guest</span>
+      </button>
+    </header>
+
+    <!-- 2. MAIN TWO-COLUMN HERO & LOGIN GRID -->
+    <main class="main-grid">
+      <!-- LEFT HERO COLUMN -->
+      <section class="hero-col">
+        <div>
+          <h1 class="hero-headline">
+            <span class="hero-line-1">Unlock Knowledge.</span>
+            <span class="hero-line-2">Open Possibilities.</span>
+          </h1>
+          <p class="hero-sub">
+            Your journey to a world of books,<br />
+            ideas, and discovery starts here.
+          </p>
+          <button class="btn-explore" id="exploreBtn">
+            <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="#ECEEF0" stroke-width="1.5" stroke-linejoin="round">
+              <polygon points="4,2.5 13.5,8 4,13.5" />
+            </svg>
+            <span>Explore Library</span>
+          </button>
+        </div>
+
+        <!-- Bottom-Left 4-Column Feature Glass Bar -->
+        <div class="feature-bar">
+          <button class="feature-item" data-feature="Scan">
+            <span class="feature-icon">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round">
+                <path d="M4 8V6a2 2 0 012-2h2M4 16v2a2 2 0 002 2h2M16 4h2a2 2 0 012 2v2M16 20h2a2 2 0 002-2v-2"/>
+                <rect x="7.5" y="7.5" width="3.5" height="3.5" rx="0.6"/>
+                <rect x="13" y="7.5" width="3.5" height="3.5" rx="0.6"/>
+                <rect x="7.5" y="13" width="3.5" height="3.5" rx="0.6"/>
+                <path d="M13 13h1.5M16.5 13v1.5M13 16.5h3.5"/>
+              </svg>
+            </span>
+            <span class="feature-title">Scan</span>
+            <span class="feature-desc">Your QR card<br />at the gate</span>
+          </button>
+
+          <button class="feature-item" data-feature="Borrow">
+            <span class="feature-icon">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 5.5A2.5 2.5 0 016.5 3H16v14H6.5A2.5 2.5 0 004 19.5V5.5z"/>
+                <path d="M4 19.5A2.5 2.5 0 016.5 17H11"/>
+                <rect x="13.5" y="13.5" width="7" height="7" rx="1.2"/>
+                <path d="M15.8 15.8h2.4M15.8 18.2h1.2"/>
+              </svg>
+            </span>
+            <span class="feature-title">Borrow</span>
+            <span class="feature-desc">Books in a<br />single scan</span>
+          </button>
+
+          <button class="feature-item" data-feature="Explore">
+            <span class="feature-icon">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 6.5L4 3.5v13l8 3.5 8-3.5v-13l-8 3z"/>
+                <path d="M12 6.5V20"/>
+                <path d="M7 8.5l2.5 1M14.5 9.5L17 8.5"/>
+              </svg>
+            </span>
+            <span class="feature-title">Explore</span>
+            <span class="feature-desc">Our 3D<br />Library</span>
+          </button>
+
+          <button class="feature-item" data-feature="Get Help">
+            <span class="feature-icon">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="4" y="5" width="16" height="14" rx="2.5"/>
+                <path d="M12 2.5V5"/>
+                <circle cx="9.2" cy="10.5" r="1" fill="currentColor"/>
+                <circle cx="14.8" cy="10.5" r="1" fill="currentColor"/>
+                <path d="M8.5 14.5h7"/>
+              </svg>
+            </span>
+            <span class="feature-title">Get Help</span>
+            <span class="feature-desc">From AI<br />Librarian</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- RIGHT COLUMN: FLOATING GLASS LOGIN CARD -->
+      <section class="login-col">
+        <div class="login-card">
+          <div class="login-header">
+            <h2 class="login-title">Welcome Back</h2>
+            <p class="login-sub">Log in to access your library account</p>
+          </div>
+
+          <!-- Segmented 2-Tab Bar -->
+          <div class="tab-bar" role="tablist">
+            <button class="tab-btn active" id="tabQrBtn" role="tab" aria-selected="true">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <rect x="3" y="3" width="7" height="7" rx="1"/>
+                <rect x="14" y="3" width="7" height="7" rx="1"/>
+                <rect x="3" y="14" width="7" height="7" rx="1"/>
+                <path d="M14 14h3v3h-3zM18 18h3v3h-3z"/>
+              </svg>
+              <span>QR Card Login</span>
+            </button>
+            <button class="tab-btn" id="tabIdBtn" role="tab" aria-selected="false">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+                <circle cx="12" cy="8" r="4"/>
+                <path d="M4 20c1.5-4 5-6 8-6s6.5 2 8 6" stroke-linecap="round"/>
+              </svg>
+              <span>Student ID Login</span>
+            </button>
+          </div>
+
+          <!-- Tab 1: QR Card Login -->
+          <div class="tab-panel active" id="panelQr">
+            <div class="qr-panel-box">
+              <div class="qr-viewfinder" id="qrViewfinder" style="overflow:hidden;">
+                <video id="qrCameraVideo" playsinline muted style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none;"></video>
+                <span class="vf-corner vf-tl"></span>
+                <span class="vf-corner vf-tr"></span>
+                <span class="vf-corner vf-bl"></span>
+                <span class="vf-corner vf-br"></span>
+                <div class="scan-laser"></div>
+
+                <!-- Centered 50x50 Crisp Minimalist QR SVG -->
+                <svg width="50" height="50" viewBox="0 0 50 50" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <!-- Top-Left Finder Eye -->
+                  <rect x="3" y="3" width="18" height="18" rx="3" stroke="#DCDFE1" stroke-width="3.2"/>
+                  <rect x="9" y="9" width="6" height="6" rx="1" fill="#DCDFE1"/>
+                  <!-- Top-Right Finder Eye -->
+                  <rect x="29" y="3" width="18" height="18" rx="3" stroke="#DCDFE1" stroke-width="3.2"/>
+                  <rect x="35" y="9" width="6" height="6" rx="1" fill="#DCDFE1"/>
+                  <!-- Bottom-Left Finder Eye -->
+                  <rect x="3" y="29" width="18" height="18" rx="3" stroke="#DCDFE1" stroke-width="3.2"/>
+                  <rect x="9" y="35" width="6" height="6" rx="1" fill="#DCDFE1"/>
+                  <!-- Bottom-Right Geometric Modules -->
+                  <rect x="29" y="29" width="5" height="5" rx="0.8" fill="#DCDFE1"/>
+                  <rect x="36" y="29" width="5" height="5" rx="0.8" fill="#DCDFE1"/>
+                  <rect x="43" y="29" width="4" height="10" rx="0.8" fill="#DCDFE1"/>
+                  <rect x="29" y="36" width="5" height="11" rx="0.8" fill="#DCDFE1"/>
+                  <rect x="36" y="36" width="5" height="5" rx="0.8" fill="#DCDFE1"/>
+                  <rect x="36" y="43" width="11" height="4" rx="0.8" fill="#DCDFE1"/>
+                </svg>
+              </div>
+
+              <p class="qr-prompt" id="qrPromptText">
+                Scan your library QR card<br />
+                to continue
+              </p>
+
+              <button class="btn-use-camera" id="useCameraBtn">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+                  <path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/>
+                  <circle cx="12" cy="13" r="4"/>
+                </svg>
+                <span id="cameraBtnLabel">Use Camera</span>
+              </button>
+
+              <div class="camera-demo-bar" id="cameraDemoBar">
+                <button class="btn-sim-scan" id="simScanBtn">Simulate Successful Scan (Jane Doe · 23-10045)</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab 2: Student ID / Email Login (Supabase Auth) -->
+          <div class="tab-panel" id="panelId">
+            <form class="id-panel-box" id="studentIdForm">
+              <div style="display:flex;gap:6px;margin-bottom:4px;">
+                <button type="button" id="authSignInModeBtn" style="flex:1;padding:6px;border-radius:7px;font-size:11.5px;font-weight:600;background:rgba(226,189,107,0.18);color:#E8C678;border:1px solid rgba(226,189,107,0.35);">Sign In</button>
+                <button type="button" id="authSignUpModeBtn" style="flex:1;padding:6px;border-radius:7px;font-size:11.5px;font-weight:600;background:rgba(255,255,255,0.03);color:#9BA1A6;border:1px solid rgba(255,255,255,0.08);">Create Account</button>
+              </div>
+              <div id="signupFields" hidden style="display:flex;flex-direction:column;gap:10px;">
+                <div class="form-field">
+                  <label class="form-label" for="fullNameInput">Full Name</label>
+                  <input class="form-input" id="fullNameInput" type="text" placeholder="e.g. Jane Doe" />
+                </div>
+                <div style="display:grid;grid-template-columns:1.2fr 0.8fr;gap:8px;">
+                  <div class="form-field">
+                    <label class="form-label" for="signupSidInput">Student ID</label>
+                    <input class="form-input" id="signupSidInput" type="text" placeholder="23-10045" />
+                  </div>
+                  <div class="form-field">
+                    <label class="form-label" for="signupDeptInput">Dept</label>
+                    <input class="form-input" id="signupDeptInput" type="text" placeholder="BSIT" value="BSIT" />
+                  </div>
+                </div>
+              </div>
+              <div class="form-field">
+                <label class="form-label" for="studentIdInput">Student Email or ID</label>
+                <input class="form-input" id="studentIdInput" type="text" placeholder="student@aclc.edu.ph or 23-10045" required />
+              </div>
+              <div class="form-field">
+                <label class="form-label" for="pinInput">Password</label>
+                <input class="form-input" id="pinInput" type="password" placeholder="Enter your password (6+ chars)" required />
+              </div>
+              <label class="form-remember">
+                <input type="checkbox" id="rememberSessionChk" checked />
+                <span>Remember this kiosk session</span>
+              </label>
+              <button type="submit" id="authSubmitBtn" class="btn-signin-gold">Sign In to Library</button>
+            </form>
+          </div>
+
+          <!-- OR Divider -->
+          <div class="or-divider">
+            <span class="or-line"></span>
+            <span class="or-text">OR</span>
+            <span class="or-line"></span>
+          </div>
+
+          <!-- Secondary Outline Switch Button -->
+          <button class="btn-secondary-switch" id="switchModeBtn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#B5BBC0" stroke-width="1.6">
+              <rect x="2" y="5" width="20" height="14" rx="2"/>
+              <path d="M6 9h2M10 9h2M14 9h2M18 9h0.5M6 13h2M10 13h2M14 13h2M8 16h8" stroke-linecap="round"/>
+            </svg>
+            <span id="switchModeLabel">Enter Student ID Instead</span>
+          </button>
+
+          <!-- Bottom Card Help Link -->
+          <div class="card-help-row">
+            Need help? Ask our
+            <button class="ai-link-btn" id="openAiBtn">
+              <span>AI Librarian</span>
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#A6ACB2" stroke-width="2">
+                <path d="M9 18l6-6-6-6"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- 3. BOTTOM FOOTER STATUS BAR -->
+    <footer class="bottom-footer">
+      <div class="footer-left">
+        <span class="status-pill">
+          <span class="status-dot"></span>
+          <span>Library is Open</span>
+        </span>
+        <span class="footer-sep"></span>
+        <span class="hours-text">Today 8:00 AM – 8:00 PM</span>
+        <button class="btn-hours" id="hoursBtn">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#C8CCCF" stroke-width="1.7">
+            <circle cx="12" cy="12" r="9"/>
+            <path d="M12 7v5l3 2" stroke-linecap="round"/>
+          </svg>
+          <span>View Library Hours</span>
+        </button>
+      </div>
+
+      <div class="footer-right">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#9EA4A9" stroke-width="1.7">
+          <rect x="5" y="11" width="14" height="10" rx="2"/>
+          <path d="M8 11V7a4 4 0 018 0v4"/>
+        </svg>
+        <span>Your data is safe and secured</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Reusable Dark-Gold Modal -->
+  <div class="modal-overlay" id="modalOverlay">
+    <div class="modal-card">
+      <button class="modal-close" id="modalClose" aria-label="Close">&times;</button>
+      <div id="modalContent"></div>
+    </div>
+  </div>
+
+  <!-- Toast Notifications -->
+  <div class="toast-stack" id="toastStack"></div>
+
+  <script>
+    /* ==========================================================================
+       1. PROCEDURAL CINEMATIC GRAND LIBRARY INTERIOR CANVAS
+       ========================================================================== */
+    const canvas = document.getElementById('libraryCanvas');
+    const ctx = canvas.getContext('2d');
+
+    function drawLibraryScene() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      // Base warm dark architectural backdrop
+      const baseGrad = ctx.createLinearGradient(0, 0, w, h);
+      baseGrad.addColorStop(0, '#0D0B0A');
+      baseGrad.addColorStop(0.5, '#19130F');
+      baseGrad.addColorStop(1, '#120F0D');
+      ctx.fillStyle = baseGrad;
+      ctx.fillRect(0, 0, w, h);
+
+      // 1. Far-Right Tall Sunlit Mullioned Windows
+      const winX = w * 0.72;
+      const winGrad = ctx.createLinearGradient(winX, 0, w, h * 0.78);
+      winGrad.addColorStop(0, '#DDE5EE');
+      winGrad.addColorStop(0.45, '#F4EFE4');
+      winGrad.addColorStop(0.8, '#FFF4DC');
+      winGrad.addColorStop(1, '#D8AE6C');
+      ctx.fillStyle = winGrad;
+      ctx.fillRect(winX, 0, w - winX, h * 0.76);
+
+      // Subtle distant architectural tower outside window
+      ctx.fillStyle = 'rgba(180, 188, 198, 0.35)';
+      ctx.fillRect(w * 0.895, h * 0.16, w * 0.016, h * 0.45);
+
+      // Window Mullions (dark steel grid)
+      ctx.strokeStyle = 'rgba(26, 22, 19, 0.75)';
+      ctx.lineWidth = Math.max(3, w * 0.003);
+      for (let i = 0; i < 4; i++) {
+        const mx = winX + (w - winX) * (i / 3.4);
+        ctx.beginPath();
+        ctx.moveTo(mx, 0);
+        ctx.lineTo(mx, h * 0.76);
+        ctx.stroke();
+      }
+      for (let j = 1; j <= 4; j++) {
+        const my = h * (j * 0.16);
+        ctx.beginPath();
+        ctx.moveTo(winX, my);
+        ctx.lineTo(w, my);
+        ctx.stroke();
+      }
+
+      // 2. Curved Multi-Story Rotunda Mezzanine Balconies
+      const drawCurvedBookshelfBand = (yTop, bandH, curveDepth, seed) => {
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(0, yTop);
+        ctx.quadraticCurveTo(w * 0.36, yTop + curveDepth, w * 0.64, yTop + curveDepth * 1.45);
+        ctx.lineTo(w * 0.64, yTop + bandH + curveDepth * 1.45);
+        ctx.quadraticCurveTo(w * 0.36, yTop + bandH + curveDepth, 0, yTop + bandH);
+        ctx.closePath();
+        ctx.fillStyle = '#1E1712';
+        ctx.fill();
+        ctx.clip();
+
+        // Warm recessed bookshelf shelves & colorful muted spines
+        const spineColors = ['#4B3222', '#6C492B', '#2C211A', '#8B6239', '#3C2A1E', '#573D28', '#22282B'];
+        const rows = 4;
+        for (let r = 0; r < rows; r++) {
+          const ry = yTop + (bandH / rows) * r;
+          // Warm shelf backlight
+          const glow = ctx.createLinearGradient(0, ry, 0, ry + bandH / rows);
+          glow.addColorStop(0, 'rgba(234, 182, 104, 0.22)');
+          glow.addColorStop(1, 'rgba(18, 13, 10, 0.45)');
+          ctx.fillStyle = glow;
+          ctx.fillRect(0, ry, w * 0.65, bandH / rows);
+
+          for (let bx = 8; bx < w * 0.63; bx += 9) {
+            const cIdx = Math.abs(Math.floor(Math.sin(bx * 0.17 + r * 3.1 + seed) * 100)) % spineColors.length;
+            const bh = (bandH / rows) * (0.62 + ((bx * 7 + r) % 5) * 0.06);
+            ctx.fillStyle = spineColors[cIdx];
+            ctx.fillRect(bx, ry + (bandH / rows) - bh, 6.5, bh);
+          }
+          // Shelf plank
+          ctx.fillStyle = '#15100C';
+          ctx.fillRect(0, ry + (bandH / rows) - 2, w * 0.65, 3);
+        }
+        ctx.restore();
+      };
+
+      // Upper Mezzanine Bookshelves
+      drawCurvedBookshelfBand(h * 0.08, h * 0.18, h * 0.06, 1);
+      // Lower Ground Bookshelves
+      drawCurvedBookshelfBand(h * 0.36, h * 0.24, h * 0.05, 2);
+
+      // Curved Mahogany Gallery Fascia + Glowing Warm LED Strips
+      const drawMezzanineTier = (yBase, thickness, curve) => {
+        // Dark mahogany fascia
+        ctx.beginPath();
+        ctx.moveTo(0, yBase);
+        ctx.quadraticCurveTo(w * 0.35, yBase + curve, w * 0.65, yBase + curve * 1.6);
+        ctx.lineTo(w * 0.65, yBase + thickness + curve * 1.6);
+        ctx.quadraticCurveTo(w * 0.35, yBase + thickness + curve, 0, yBase + thickness);
+        ctx.closePath();
+        const woodGrad = ctx.createLinearGradient(0, yBase, 0, yBase + thickness);
+        woodGrad.addColorStop(0, '#2C2017');
+        woodGrad.addColorStop(1, '#140F0B');
+        ctx.fillStyle = woodGrad;
+        ctx.fill();
+
+        // Recessed Warm LED Strip Light underneath
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(0, yBase + thickness + 1);
+        ctx.quadraticCurveTo(w * 0.35, yBase + thickness + curve + 1, w * 0.65, yBase + thickness + curve * 1.6 + 1);
+        ctx.strokeStyle = '#F4CA82';
+        ctx.lineWidth = 2.6;
+        ctx.shadowColor = '#EAB668';
+        ctx.shadowBlur = 16;
+        ctx.stroke();
+        ctx.restore();
+
+        // Glass Mezzanine Railing above fascia with specular highlight
+        ctx.beginPath();
+        ctx.moveTo(0, yBase - 34);
+        ctx.quadraticCurveTo(w * 0.35, yBase - 34 + curve, w * 0.65, yBase - 34 + curve * 1.6);
+        ctx.strokeStyle = 'rgba(215, 228, 238, 0.22)';
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+      };
+
+      drawMezzanineTier(h * 0.27, 22, h * 0.055);
+      drawMezzanineTier(h * 0.03, 18, h * 0.05);
+
+      // 3. Polished Atrium Floor with Warm Amber Sunbeam Reflections
+      const floorY = h * 0.65;
+      const floorGrad = ctx.createLinearGradient(0, floorY, w, h);
+      floorGrad.addColorStop(0, '#130F0C');
+      floorGrad.addColorStop(0.45, '#251B14');
+      floorGrad.addColorStop(0.75, '#3E2B1C');
+      floorGrad.addColorStop(1, '#14100D');
+      ctx.fillStyle = floorGrad;
+      ctx.fillRect(0, floorY, w, h - floorY);
+
+      // Diagonal Sunbeams pouring from the right windows across the floor
+      ctx.save();
+      const beamGrad = ctx.createLinearGradient(w * 0.85, h * 0.35, w * 0.28, h * 0.96);
+      beamGrad.addColorStop(0, 'rgba(255, 240, 200, 0.26)');
+      beamGrad.addColorStop(0.45, 'rgba(217, 162, 88, 0.16)');
+      beamGrad.addColorStop(1, 'rgba(217, 162, 88, 0)');
+      ctx.fillStyle = beamGrad;
+      ctx.beginPath();
+      ctx.moveTo(w * 0.72, h * 0.32);
+      ctx.lineTo(w, h * 0.52);
+      ctx.lineTo(w * 0.56, h);
+      ctx.lineTo(w * 0.18, h);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      // 4. Mid-ground Cozy Leather Reading Armchairs
+      const drawChair = (cx, cy, sc) => {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.scale(sc, sc);
+        ctx.fillStyle = '#2A1D15';
+        ctx.fillRect(-18, -14, 36, 20);
+        ctx.fillStyle = '#3B281B';
+        ctx.fillRect(-16, -24, 32, 12);
+        ctx.fillStyle = '#140E0A';
+        ctx.fillRect(-15, 6, 3, 12);
+        ctx.fillRect(12, 6, 3, 12);
+        ctx.restore();
+      };
+      drawChair(w * 0.34, h * 0.64, 0.9);
+      drawChair(w * 0.41, h * 0.65, 1.0);
+      drawChair(w * 0.48, h * 0.68, 1.15);
+
+      // 5. Right Foreground: Classical Bronze Bust Silhouette on Pedestal (facing left with gold rim light)
+      ctx.save();
+      const bustX = w * 0.945;
+      const bustY = h * 0.56;
+      // Dark pedestal
+      ctx.fillStyle = '#1C1612';
+      ctx.fillRect(bustX - 75, bustY + 62, 150, h - (bustY + 62));
+      ctx.fillStyle = '#2B211A';
+      ctx.fillRect(bustX - 82, bustY + 52, 164, 14);
+      // Warm rim-highlight on pedestal edge
+      ctx.fillStyle = 'rgba(216, 180, 120, 0.25)';
+      ctx.fillRect(bustX - 82, bustY + 52, 14, 14);
+
+      // Sculpted Bust Profile
+      ctx.beginPath();
+      ctx.moveTo(bustX - 38, bustY + 52);
+      ctx.quadraticCurveTo(bustX - 46, bustY + 18, bustX - 24, bustY - 12);
+      ctx.lineTo(bustX - 26, bustY - 46); // neck
+      ctx.lineTo(bustX - 36, bustY - 56); // chin
+      ctx.lineTo(bustX - 34, bustY - 68); // lips
+      ctx.lineTo(bustX - 42, bustY - 76); // nose tip
+      ctx.lineTo(bustX - 36, bustY - 92); // forehead
+      ctx.quadraticCurveTo(bustX - 40, bustY - 122, bustX - 10, bustY - 126); // curly crown
+      ctx.quadraticCurveTo(bustX + 26, bustY - 124, bustX + 30, bustY - 82);
+      ctx.quadraticCurveTo(bustX + 34, bustY - 36, bustX + 24, bustY - 14);
+      ctx.quadraticCurveTo(bustX + 54, bustY + 12, bustX + 52, bustY + 52);
+      ctx.closePath();
+      const bustGrad = ctx.createLinearGradient(bustX - 44, bustY - 110, bustX + 40, bustY + 40);
+      bustGrad.addColorStop(0, '#3D3127');
+      bustGrad.addColorStop(0.28, '#241E1A');
+      bustGrad.addColorStop(1, '#120F0D');
+      ctx.fillStyle = bustGrad;
+      ctx.fill();
+
+      // Subtle warm golden rim-light along forehead, nose, and left shoulder
+      ctx.strokeStyle = 'rgba(216, 180, 120, 0.55)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(bustX - 34, bustY - 110);
+      ctx.lineTo(bustX - 36, bustY - 92);
+      ctx.lineTo(bustX - 42, bustY - 76);
+      ctx.lineTo(bustX - 36, bustY - 56);
+      ctx.stroke();
+      ctx.restore();
+
+      // 6. Left Foreground & Bottom-Right Botanical Foliage Leaves
+      const drawLeaf = (lx, ly, angle, len, wid, color) => {
+        ctx.save();
+        ctx.translate(lx, ly);
+        ctx.rotate(angle);
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.quadraticCurveTo(len * 0.45, -wid, len, 0);
+        ctx.quadraticCurveTo(len * 0.45, wid, 0, 0);
+        ctx.fill();
+        ctx.restore();
+      };
+
+      // Left edge botanical silhouette
+      drawLeaf(-10, h * 0.22, 0.35, 130, 26, '#172116');
+      drawLeaf(-20, h * 0.38, 0.15, 155, 30, '#222F1D');
+      drawLeaf(-15, h * 0.56, -0.25, 140, 28, '#172116');
+      drawLeaf(-10, h * 0.78, -0.45, 165, 32, '#1E2A19');
+      // Bottom-right corner foliage
+      drawLeaf(w * 0.92, h * 0.98, -2.3, 145, 24, '#1B2818');
+      drawLeaf(w * 0.98, h * 0.92, -2.6, 160, 28, '#283622');
+    }
+
+    window.addEventListener('resize', drawLibraryScene);
+    drawLibraryScene();
+
+    /* ==========================================================================
+       2. SUPABASE AUTH, REAL QR CAMERA SCANNER & TAB SWITCHING
+       ========================================================================== */
+    const tabQrBtn = document.getElementById('tabQrBtn');
+    const tabIdBtn = document.getElementById('tabIdBtn');
+    const panelQr = document.getElementById('panelQr');
+    const panelId = document.getElementById('panelId');
+    const switchModeBtn = document.getElementById('switchModeBtn');
+    const switchModeLabel = document.getElementById('switchModeLabel');
+
+    let currentTab = 'qr';
+    let authMode = 'signin';
+
+    function getSupabaseCfg() {
+      const env = window.__ENV__ || {};
+      const url = String(env.SUPABASE_URL || '').trim().replace(/\/+$/, '');
+      const key = String(env.SUPABASE_ANON_KEY || '').trim();
+      return url && key ? { url, key } : null;
+    }
+
+    function saveSessionAndRedirect(sess, hash = '') {
+      const remember = document.getElementById('rememberSessionChk')?.checked ?? true;
+      try {
+        const serialized = JSON.stringify(sess);
+        if (remember) localStorage.setItem('aclc_student_session', serialized);
+        else sessionStorage.setItem('aclc_student_session', serialized);
+        localStorage.setItem('aclc_student_session', serialized);
+      } catch (_) {}
+      setTimeout(() => {
+        window.location.href = 'index.html' + (hash ? '#' + hash : '');
+      }, 300);
+    }
+
+    async function upsertMemberInSupabase(cfg, token, userId, name, sid, dept) {
+      try {
+        await fetch(`${cfg.url}/rest/v1/members?on_conflict=external_id`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            apikey: cfg.key,
+            Authorization: `Bearer ${token}`,
+            Prefer: 'resolution=merge-duplicates,return=minimal'
+          },
+          body: JSON.stringify([{
+            external_id: `student-${userId}`,
+            student_id: sid || '',
+            name: name,
+            dept: dept || 'BSIT',
+            status: 'Active',
+            auth_user_id: userId
+          }])
+        });
+      } catch (_) {}
+    }
+
+    function setTab(mode) {
+      currentTab = mode;
+      const isQr = mode === 'qr';
+      tabQrBtn.classList.toggle('active', isQr);
+      tabIdBtn.classList.toggle('active', !isQr);
+      tabQrBtn.setAttribute('aria-selected', String(isQr));
+      tabIdBtn.setAttribute('aria-selected', String(!isQr));
+      panelQr.classList.toggle('active', isQr);
+      panelId.classList.toggle('active', !isQr);
+      switchModeLabel.textContent = isQr ? 'Enter Student ID Instead' : 'Scan QR Card Instead';
+      if (!isQr) {
+        stopQrCamera();
+        document.getElementById('studentIdInput').focus();
+      }
+    }
+
+    tabQrBtn.addEventListener('click', () => setTab('qr'));
+    tabIdBtn.addEventListener('click', () => setTab('id'));
+    switchModeBtn.addEventListener('click', () => setTab(currentTab === 'qr' ? 'id' : 'qr'));
+
+    // Sign In / Create Account toggle
+    const authSignInModeBtn = document.getElementById('authSignInModeBtn');
+    const authSignUpModeBtn = document.getElementById('authSignUpModeBtn');
+    const signupFields = document.getElementById('signupFields');
+    const authSubmitBtn = document.getElementById('authSubmitBtn');
+
+    function setAuthMode(mode) {
+      authMode = mode;
+      const isUp = mode === 'signup';
+      signupFields.hidden = !isUp;
+      authSubmitBtn.textContent = isUp ? 'Create Student Account' : 'Sign In to Library';
+      authSignInModeBtn.style.background = isUp ? 'rgba(255,255,255,0.03)' : 'rgba(226,189,107,0.18)';
+      authSignInModeBtn.style.color = isUp ? '#9BA1A6' : '#E8C678';
+      authSignUpModeBtn.style.background = isUp ? 'rgba(226,189,107,0.18)' : 'rgba(255,255,255,0.03)';
+      authSignUpModeBtn.style.color = isUp ? '#E8C678' : '#9BA1A6';
+    }
+    authSignInModeBtn.addEventListener('click', () => setAuthMode('signin'));
+    authSignUpModeBtn.addEventListener('click', () => setAuthMode('signup'));
+
+    // Real Camera QR Card Scanner (reused from scanner.html)
+    let cameraActive = false;
+    let camStream = null;
+    let zxingReader = null;
+    let scanRaf = null;
+    const qrViewfinder = document.getElementById('qrViewfinder');
+    const qrCameraVideo = document.getElementById('qrCameraVideo');
+    const useCameraBtn = document.getElementById('useCameraBtn');
+    const cameraBtnLabel = document.getElementById('cameraBtnLabel');
+    const qrPromptText = document.getElementById('qrPromptText');
+    const cameraDemoBar = document.getElementById('cameraDemoBar');
+
+    function stopQrCamera() {
+      cameraActive = false;
+      if (scanRaf) { cancelAnimationFrame(scanRaf); scanRaf = null; }
+      if (zxingReader && typeof zxingReader.reset === 'function') {
+        try { zxingReader.reset(); } catch (_) {}
+        zxingReader = null;
+      }
+      if (camStream) {
+        camStream.getTracks().forEach((t) => t.stop());
+        camStream = null;
+      }
+      qrCameraVideo.style.display = 'none';
+      qrViewfinder.classList.remove('scanning');
+      cameraDemoBar.classList.remove('show');
+      cameraBtnLabel.textContent = 'Use Camera';
+      qrPromptText.innerHTML = 'Scan your library QR card<br />to continue';
+    }
+
+    async function handleQrLoginPayload(rawText) {
+      const raw = String(rawText || '').trim();
+      if (!raw) return;
+      stopQrCamera();
+      let sid = raw;
+      let name = '';
+      let dept = 'BSIT';
+      if (raw.startsWith('ACLC-LIBRARY|')) {
+        const parts = Object.fromEntries(raw.split('|').slice(1).map((p) => p.split(':')));
+        sid = parts.ID || sid;
+        name = parts.NAME || '';
+        dept = parts.DEPT || 'BSIT';
+      }
+      const cfg = getSupabaseCfg();
+      if (cfg && sid) {
+        try {
+          const r = await fetch(`${cfg.url}/rest/v1/members?student_id=eq.${encodeURIComponent(sid)}&select=name,student_id,dept,external_id&limit=1`, {
+            headers: { apikey: cfg.key, Authorization: `Bearer ${cfg.key}` }
+          });
+          if (r.ok) {
+            const rows = await r.json();
+            if (Array.isArray(rows) && rows[0]) {
+              name = rows[0].name || name;
+              dept = rows[0].dept || dept;
+            }
+          }
+        } catch (_) {}
+      }
+      const finalName = name || 'Jane Doe';
+      showToast(`Verified! Welcome back, ${finalName} (${sid}).`);
+      saveSessionAndRedirect({ fullName: finalName, studentId: sid, dept, guest: false, authMethod: 'qr' });
+    }
+
+    useCameraBtn.addEventListener('click', async () => {
+      if (cameraActive) { stopQrCamera(); return; }
+      cameraActive = true;
+      qrViewfinder.classList.add('scanning');
+      cameraDemoBar.classList.add('show');
+      cameraBtnLabel.textContent = 'Stop Camera';
+      qrPromptText.innerHTML = 'Camera active — align your QR card<br />inside the golden frame';
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showToast('Camera requires HTTPS or localhost. Use Demo Scan or Student ID Login.');
+        return;
+      }
+      try {
+        camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } } });
+        qrCameraVideo.srcObject = camStream;
+        qrCameraVideo.style.display = 'block';
+        await qrCameraVideo.play();
+        if ('BarcodeDetector' in window) {
+          const detector = new window.BarcodeDetector({ formats: ['qr_code'] });
+          const tick = async () => {
+            if (!cameraActive) return;
+            try {
+              const found = await detector.detect(qrCameraVideo);
+              if (found && found[0] && found[0].rawValue) {
+                await handleQrLoginPayload(found[0].rawValue);
+                return;
+              }
+            } catch (_) {}
+            scanRaf = requestAnimationFrame(tick);
+          };
+          scanRaf = requestAnimationFrame(tick);
+        } else if (window.ZXing && window.ZXing.BrowserMultiFormatReader) {
+          zxingReader = new window.ZXing.BrowserMultiFormatReader();
+          zxingReader.decodeFromVideoDevice(null, qrCameraVideo, (res) => {
+            if (cameraActive && res) handleQrLoginPayload(res.getText());
+          });
+        }
+      } catch (_) {
+        showToast('Camera permission denied — use Simulate Scan or Student ID Login.');
+      }
+    });
+
+    document.getElementById('simScanBtn').addEventListener('click', () => {
+      handleQrLoginPayload('ACLC-LIBRARY|ID:23-10045|NAME:Jane Doe|DEPT:BSIT');
+    });
+
+    // Student ID / Email Form Submit connected to Supabase Auth
+    document.getElementById('studentIdForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const rawId = document.getElementById('studentIdInput').value.trim();
+      const password = document.getElementById('pinInput').value.trim();
+      const fullName = document.getElementById('fullNameInput').value.trim();
+      const signupSid = document.getElementById('signupSidInput').value.trim();
+      const dept = document.getElementById('signupDeptInput').value.trim() || 'BSIT';
+
+      if (!rawId || password.length < 6) {
+        showToast('Enter your Student Email/ID and password (6+ characters).');
+        return;
+      }
+
+      const cfg = getSupabaseCfg();
+      let email = rawId.toLowerCase();
+
+      // If user entered a Student ID (e.g. 23-10045) instead of an email, look up in student_roster
+      if (!email.includes('@') && cfg) {
+        try {
+          const r = await fetch(`${cfg.url}/rest/v1/student_roster?student_id=eq.${encodeURIComponent(rawId)}&select=email,full_name&limit=1`, {
+            headers: { apikey: cfg.key, Authorization: `Bearer ${cfg.key}` }
+          });
+          if (r.ok) {
+            const rows = await r.json();
+            if (Array.isArray(rows) && rows[0] && rows[0].email) {
+              email = rows[0].email.trim().toLowerCase();
+            }
+          }
+        } catch (_) {}
+      }
+
+      if (cfg && email.includes('@')) {
+        authSubmitBtn.disabled = true;
+        try {
+          if (authMode === 'signup') {
+            if (!fullName) {
+              showToast('Please enter your Full Name to create an account.');
+              authSubmitBtn.disabled = false;
+              return;
+            }
+            const res = await fetch(`${cfg.url}/auth/v1/signup`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', apikey: cfg.key },
+              body: JSON.stringify({
+                email,
+                password,
+                data: { full_name: fullName, student_id: signupSid || rawId, dept }
+              })
+            });
+            const data = await res.json();
+            if (!res.ok) {
+              showToast(data.msg || data.error_description || 'Sign up failed.');
+              authSubmitBtn.disabled = false;
+              return;
+            }
+            const user = data.user || {};
+            if (data.access_token && user.id) {
+              await upsertMemberInSupabase(cfg, data.access_token, user.id, fullName, signupSid || rawId, dept);
+              showToast(`Account created for ${fullName}. Opening dashboard...`);
+              saveSessionAndRedirect({
+                email, fullName, studentId: signupSid || rawId, dept,
+                userId: user.id, accessToken: data.access_token, guest: false
+              });
+            } else {
+              showToast(`Check ${email} to confirm your account, then sign in.`);
+              authSubmitBtn.disabled = false;
+            }
+            return;
+          } else {
+            const res = await fetch(`${cfg.url}/auth/v1/token?grant_type=password`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', apikey: cfg.key },
+              body: JSON.stringify({ email, password })
+            });
+            const data = await res.json();
+            if (!res.ok || !data.access_token) {
+              showToast(data.error_description || data.msg || 'Invalid email or password.');
+              authSubmitBtn.disabled = false;
+              return;
+            }
+            const user = data.user || {};
+            const meta = user.user_metadata || {};
+            const resolvedName = meta.full_name || email.split('@')[0];
+            const resolvedSid = meta.student_id || rawId;
+            const resolvedDept = meta.dept || 'BSIT';
+            if (user.id && resolvedName) {
+              await upsertMemberInSupabase(cfg, data.access_token, user.id, resolvedName, resolvedSid, resolvedDept);
+            }
+            showToast(`Signed in as ${resolvedName}. Opening dashboard...`);
+            saveSessionAndRedirect({
+              email, fullName: resolvedName, studentId: resolvedSid, dept: resolvedDept,
+              userId: user.id, accessToken: data.access_token, guest: false
+            });
+            return;
+          }
+        } catch (_) {
+          authSubmitBtn.disabled = false;
+        }
+      }
+
+      // Offline / Kiosk ID fallback
+      showToast(`Signed in as ${rawId}. Redirecting to dashboard...`);
+      saveSessionAndRedirect({ fullName: fullName || 'Jane Doe', studentId: rawId, dept, guest: false });
+    });
+
+    /* ==========================================================================
+       3. MODALS (LIBRARY HOURS, AI LIBRARIAN, GUEST PREVIEW) & TOASTS
+       ========================================================================== */
+    const modalOverlay = document.getElementById('modalOverlay');
+    const modalContent = document.getElementById('modalContent');
+
+    function openModal(html) {
+      modalContent.innerHTML = html;
+      modalOverlay.classList.add('open');
+    }
+
+    function closeModal() {
+      modalOverlay.classList.remove('open');
+    }
+
+    document.getElementById('modalClose').addEventListener('click', closeModal);
+    modalOverlay.addEventListener('click', (e) => {
+      if (e.target === modalOverlay) closeModal();
+    });
+
+    function showToast(msg) {
+      const stack = document.getElementById('toastStack');
+      const t = document.createElement('div');
+      t.className = 'toast';
+      t.textContent = msg;
+      stack.appendChild(t);
+      setTimeout(() => {
+        t.style.opacity = '0';
+        t.style.transition = 'opacity 0.25s';
+        setTimeout(() => t.remove(), 260);
+      }, 2600);
+    }
+
+    // Weekly Library Hours Modal
+    document.getElementById('hoursBtn').addEventListener('click', () => {
+      openModal(`
+        <h3 style="font-family:var(--font-serif); font-size:22px; color:#F6F4EF; margin-bottom:4px;">Library Operating Hours</h3>
+        <p style="font-size:12.5px; color:#9BA1A6; margin-bottom:16px;">ACLC Main Campus Rotunda Library</p>
+        <div style="display:flex; flex-direction:column; gap:10px; font-size:13px; border-top:1px solid rgba(255,255,255,0.08); padding-top:14px;">
+          <div style="display:flex; justify-content:space-between;"><span style="color:#E8C678;">Monday – Friday</span><span>8:00 AM – 8:00 PM</span></div>
+          <div style="display:flex; justify-content:space-between;"><span style="color:#C3C7CA;">Saturday</span><span>9:00 AM – 5:00 PM</span></div>
+          <div style="display:flex; justify-content:space-between;"><span style="color:#8E9499;">Sunday & Holidays</span><span style="color:#8E9499;">Closed</span></div>
+        </div>
+        <div style="margin-top:16px; padding:10px 12px; border-radius:8px; background:rgba(94,185,140,0.1); border:1px solid rgba(94,185,140,0.25); font-size:12px; color:#95C6AC;">
+          ● Currently Open — Self-checkout kiosks remain available until 7:45 PM.
+        </div>
+      `);
+    });
+
+    // AI Librarian Quick Chat Modal
+    function openAiLibrarianModal() {
+      openModal(`
+        <h3 style="font-family:var(--font-serif); font-size:22px; color:#F6F4EF; margin-bottom:4px;">AI Librarian Assistant</h3>
+        <p style="font-size:12.5px; color:#9BA1A6; margin-bottom:14px;">Ask about QR cards, student logins, or book availability.</p>
+        <div style="display:flex; flex-direction:column; gap:7px; margin-bottom:12px;">
+          <button class="ai-q-btn" data-a="Lost your QR card? Switch to the Student ID Login tab or visit the Ground Floor Circulation Desk for a 2-minute digital reissue." style="text-align:left; padding:9px 12px; border-radius:8px; background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.09); color:#E2E6EA; font-size:12.5px;">I forgot my Library QR card</button>
+          <button class="ai-q-btn" data-a="Default Library PINs are set to your 6-digit birth date (MMDDYY). You can update it anytime in Settings." style="text-align:left; padding:9px 12px; border-radius:8px; background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.09); color:#E2E6EA; font-size:12.5px;">What is my default Student PIN?</button>
+          <button class="ai-q-btn" data-a="Guests can browse the full digital catalog and 3D floor map using the 'Browse as Guest' button at the top right." style="text-align:left; padding:9px 12px; border-radius:8px; background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.09); color:#E2E6EA; font-size:12.5px;">Can visitors browse without an account?</button>
+        </div>
+        <div id="aiModalAnswer" style="display:none; padding:11px 12px; border-radius:8px; background:rgba(216,180,103,0.1); border-left:2px solid #E8C678; font-size:12.5px; line-height:1.45; color:#F2EFE8;"></div>
+      `);
+      document.querySelectorAll('.ai-q-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const box = document.getElementById('aiModalAnswer');
+          box.textContent = btn.dataset.a;
+          box.style.display = 'block';
+        });
+      });
+    }
+
+    document.getElementById('openAiBtn').addEventListener('click', openAiLibrarianModal);
+
+    // Guest Catalog Preview Modal
+    document.getElementById('guestBtn').addEventListener('click', () => {
+      openModal(`
+        <h3 style="font-family:var(--font-serif); font-size:22px; color:#F6F4EF; margin-bottom:6px;">Browse as Guest</h3>
+        <p style="font-size:13px; color:#B5BBC0; line-height:1.5; margin-bottom:16px;">
+          Explore the ACLC Library catalog, study room availability, and 3D floor map without signing in. Borrowing and reservations require a student account.
+        </p>
+        <button onclick="closeModal(); showToast('Entered Guest Catalog Mode.'); saveSessionAndRedirect({ fullName: 'Guest Visitor', studentId: 'GUEST', dept: 'Visitor', guest: true });" class="btn-signin-gold">Continue as Guest</button>
+      `);
+    });
+
+    // Explore Library CTA & 4-Column Feature Glass Bar
+    document.getElementById('exploreBtn').addEventListener('click', () => {
+      showToast('Launching 3D Rotunda Library walkthrough...');
+      saveSessionAndRedirect({ fullName: 'Guest Visitor', studentId: 'GUEST', dept: 'Visitor', guest: true }, '3d-library');
+    });
+
+    const FEATURE_INFO = {
+      'Scan': 'Tap your digital or printed QR card at the entrance turnstile for instant check-in.',
+      'Borrow': 'Scan any book ISBN barcode at the kiosk to borrow in under 3 seconds.',
+      'Explore': 'Navigate shelves and locate available books in our interactive 3D Library.',
+      'Get Help': 'Chat 24/7 with our AI Librarian for citations, renewals, and shelf directions.'
+    };
+
+    document.querySelectorAll('.feature-item').forEach((item) => {
+      item.addEventListener('click', () => {
+        const key = item.dataset.feature;
+        if (key === 'Get Help') {
+          openAiLibrarianModal();
+        } else {
+          showToast(`${key}: ${FEATURE_INFO[key]}`);
+        }
+      });
+    });
+  </script>
+</body>
+</html>

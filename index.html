@@ -7,6 +7,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Cormorant+Garamond:wght@600;700&family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&display=swap" rel="stylesheet" />
+  <script src="./config/env.local.js" onerror="void 0"></script>
+  <script src="./config/env.js" onerror="void 0"></script>
   <script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js"></script>
 
   <style>
@@ -3015,9 +3017,170 @@
     const renewQa = document.querySelector(".qa-tile");
     if (renewQa) renewQa.setAttribute("onclick", "renewAllLoans()");
 
+    /* ==========================================================================
+       8. SUPABASE AUTH SESSION & LIVE POSTGREST HYDRATION
+       ========================================================================== */
+    function getSupabaseCfg() {
+      const env = window.__ENV__ || {};
+      const url = String(env.SUPABASE_URL || "").trim().replace(/\/+$/, "");
+      const key = String(env.SUPABASE_ANON_KEY || "").trim();
+      return url && key ? { url, key } : null;
+    }
+
+    function getStudentSession() {
+      try {
+        const raw = localStorage.getItem("aclc_student_session") || sessionStorage.getItem("aclc_student_session");
+        return raw ? JSON.parse(raw) : null;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function applySessionToStudent(sess) {
+      if (!sess || !sess.fullName) return;
+      const parts = String(sess.fullName).trim().split(/\s+/);
+      DATA.student.fullName = sess.fullName;
+      DATA.student.firstName = parts[0] || sess.fullName;
+      DATA.student.shortName = parts.length > 1 ? `${parts[0]} ${parts[parts.length - 1][0]}.` : parts[0];
+      DATA.student.idNumber = sess.studentId || (sess.guest ? "GUEST" : DATA.student.idNumber);
+      DATA.student.dept = sess.dept || DATA.student.dept;
+      DATA.student.role = sess.guest ? "Guest Visitor" : `Student · ${DATA.student.dept}`;
+    }
+
+    function resolveLocalCover(title, fallbackUrl) {
+      const hit = [...DATA.heroBooks, ...DATA.recommendations, ...DATA.catalog, ...DATA.readingHistory]
+        .find((b) => b.title && title && b.title.toLowerCase() === String(title).toLowerCase());
+      return (hit && hit.cover) || fallbackUrl || "images/the-hobbit.svg";
+    }
+
+    async function hydrateFromSupabase() {
+      const cfg = getSupabaseCfg();
+      const sess = getStudentSession();
+      if (sess) applySessionToStudent(sess);
+      renderHomeData();
+
+      if (!cfg) return;
+      const token = (sess && sess.accessToken) || cfg.key;
+      const headers = { apikey: cfg.key, Authorization: `Bearer ${token}` };
+
+      try {
+        const [bRes, lRes, rRes, sRes, nRes] = await Promise.all([
+          fetch(`${cfg.url}/rest/v1/books?select=*&order=id.desc`, { headers }),
+          fetch(`${cfg.url}/rest/v1/loans?returned_at=is.null&select=*&order=id.desc`, { headers }),
+          fetch(`${cfg.url}/rest/v1/reservations?select=*&order=id.desc`, { headers }),
+          fetch(`${cfg.url}/rest/v1/library_settings?select=*&limit=1`, { headers }),
+          fetch(`${cfg.url}/rest/v1/notifications?select=*&order=id.desc&limit=10`, { headers })
+        ]);
+
+        if (sRes.ok) {
+          const settings = await sRes.json();
+          if (Array.isArray(settings) && settings[0]) {
+            DATA.library.loanDays = Number(settings[0].loan_period_days || DATA.library.loanDays);
+            DATA.library.finePerDay = Number(settings[0].overdue_fine_rate || DATA.library.finePerDay);
+            DATA.library.loanLimit = Number(settings[0].max_concurrent_loans || DATA.library.loanLimit);
+          }
+        }
+
+        if (bRes.ok) {
+          const rows = await bRes.json();
+          if (Array.isArray(rows) && rows.length > 0) {
+            const mapped = rows.map((b) => ({
+              dbId: b.id,
+              title: b.title || "Untitled",
+              author: b.author || "ACLC Collection",
+              shelf: b.category ? `ACLC Commons · ${b.category}` : "ACLC Ormoc Commons",
+              isbn: b.isbn || "",
+              cover: resolveLocalCover(b.title, b.cover_url),
+              available: Number(b.available ?? b.copies ?? 1) > 0
+            }));
+            const seen = new Set(mapped.map((m) => m.title.toLowerCase()));
+            DATA.catalog = [...mapped, ...DATA.catalog.filter((c) => !seen.has(c.title.toLowerCase()))];
+          }
+        }
+
+        if (lRes.ok) {
+          const lRows = await lRes.json();
+          if (Array.isArray(lRows) && lRows.length > 0) {
+            const mine = sess && sess.fullName && !sess.guest
+              ? lRows.filter((l) => String(l.borrower_name || "").toLowerCase() === sess.fullName.toLowerCase())
+              : lRows;
+            if (mine.length > 0) {
+              DATA.loans = mine.map((l) => {
+                const dueMs = new Date(l.due_date).getTime();
+                const daysLeft = Number.isFinite(dueMs) ? Math.max(0, Math.ceil((dueMs - Date.now()) / 86400000)) : 7;
+                return {
+                  dbId: l.id,
+                  title: l.book_title,
+                  author: l.borrower_name || "ACLC Collection",
+                  dueDate: l.due_date,
+                  daysLeft,
+                  cover: resolveLocalCover(l.book_title, l.cover_url),
+                  renewed: Number(l.renewed_count || 0) > 0
+                };
+              });
+            }
+          }
+        }
+
+        if (rRes.ok) {
+          const rRows = await rRes.json();
+          if (Array.isArray(rRows) && rRows.length > 0) {
+            const active = rRows.filter((r) => String(r.status || "").toLowerCase() !== "cancelled");
+            if (active.length > 0) {
+              DATA.reservations = active.map((r) => ({
+                dbId: r.id,
+                title: r.book_title,
+                author: r.dept || "ACLC Commons",
+                queuePos: Number(r.queue_position || 1),
+                estReady: r.requested_date || "Soon",
+                cover: resolveLocalCover(r.book_title, ""),
+                active: true
+              }));
+            }
+          }
+        }
+
+        if (nRes.ok) {
+          const nRows = await nRes.json();
+          if (Array.isArray(nRows) && nRows.length > 0) {
+            DATA.notifications = nRows.map((n) => ({
+              id: String(n.id),
+              title: n.title,
+              detail: n.message,
+              unread: !n.is_read
+            }));
+          }
+        }
+
+        renderHomeData();
+        if (currentPanel !== "Home") showPanel(currentPanel);
+      } catch (_) {}
+    }
+
+    document.getElementById("profileBtn").addEventListener("click", () => {
+      const sess = getStudentSession();
+      openModal(`
+        <h3 style="font-size:16px;font-weight:700;color:#1B2A22;margin-bottom:4px;">${esc(DATA.student.fullName)}</h3>
+        <p style="font-size:12px;color:#65726B;margin-bottom:14px;">ID: ${esc(DATA.student.idNumber)} · ${esc(DATA.student.role)}${sess && sess.email ? ` · ${esc(sess.email)}` : ""}</p>
+        <div style="display:flex;gap:8px;">
+          <button type="button" onclick="closeModal(); navigateTo('My Card');" style="flex:1;padding:9px;background:#F3F4F0;border:1px solid #DDE2DA;color:#1B2A22;border-radius:8px;font-size:12px;font-weight:600;">View QR Card</button>
+          <button type="button" id="signOutPortalBtn" style="flex:1;padding:9px;background:#1B3025;color:#FFF;border-radius:8px;font-size:12px;font-weight:600;">${sess ? "Sign Out / Switch" : "Sign In Portal"}</button>
+        </div>
+      `);
+      document.getElementById("signOutPortalBtn").addEventListener("click", () => {
+        try {
+          localStorage.removeItem("aclc_student_session");
+          sessionStorage.removeItem("aclc_student_session");
+        } catch (_) {}
+        window.location.href = "login.html";
+      });
+    });
+
     renderHomeData();
     renderCarousel();
     renderRecommendations();
+    hydrateFromSupabase();
+    if (window.location.hash === "#3d-library") navigateTo("3D Library");
   </script>
 </body>
 </html>
