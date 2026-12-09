@@ -166,7 +166,7 @@
     }
     .lamp-hotspot:hover::after { opacity: 1; }
 
-    /* 1-Splice Forward-Tipping Book on The Books & Stacks (0:14) */
+    /* Perspective-Clipped Shelf Bays on The Books & Stacks (0:14) */
     .books-fx {
       position: absolute;
       inset: 0;
@@ -176,62 +176,35 @@
       transition: opacity 0.3s ease;
     }
     .books-fx.is-active { opacity: 1; }
-    .books-tip-zone {
+    .shelf-bay {
       position: absolute;
-      left: 95.46%;
-      top: 8.73%;
-      width: 2.31%;
-      height: 23.15%;
-      perspective: 260px;
+      inset: 0;
       cursor: pointer;
       pointer-events: none;
-      background: #17130F;
-      box-shadow: 0 0 0 1.5px rgba(232, 198, 120, 0.55);
-      border-radius: 2px;
+      perspective: 900px;
     }
-    .books-fx.is-active .books-tip-zone { pointer-events: auto; }
-    .books-tip-zone img.empty-slot {
+    .books-fx.is-active .shelf-bay { pointer-events: auto; }
+    .shelf-bay img {
       position: absolute;
       inset: 0;
       width: 100%;
       height: 100%;
-      object-fit: fill;
+      object-fit: contain;
       display: block;
-      z-index: 1;
     }
-    .books-tip-zone img.book-spine {
-      position: relative;
+    .shelf-bay img.bay-empty { z-index: 1; }
+    .shelf-bay img.bay-books {
       z-index: 2;
-      width: 100%;
-      height: 100%;
-      object-fit: fill;
-      display: block;
-      transform-origin: 50% 96%;
-      transform: rotateX(0deg) translateZ(0px);
-      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.32s ease, opacity 0.28s ease;
+      transform-origin: 50% 65%;
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.32s ease, filter 0.25s ease;
     }
-    .books-tip-zone:not(.is-taken):hover img.book-spine {
-      transform: rotateX(-38deg) translateZ(16px);
-      box-shadow: 0 14px 24px rgba(0, 0, 0, 0.72);
+    .shelf-bay:not(.is-taken):hover img.bay-books {
+      transform: rotateX(-12deg) translateZ(16px);
+      filter: brightness(1.08);
     }
-    .books-tip-zone.is-taken img.book-spine {
+    .shelf-bay.is-taken img.bay-books {
       opacity: 0;
-      transform: rotateX(-48deg) translateZ(26px) scale(0.94);
-      pointer-events: none;
-    }
-    .books-tip-zone::after {
-      content: "Tip book";
-      position: absolute;
-      right: 115%;
-      top: 6px;
-      white-space: nowrap;
-      font-size: 9.5px;
-      font-weight: 600;
-      color: #F5F6F2;
-      background: rgba(11, 18, 14, 0.86);
-      border: 1px solid rgba(232, 198, 120, 0.55);
-      padding: 2px 7px;
-      border-radius: 999px;
+      transform: rotateX(-18deg) translateZ(24px);
       pointer-events: none;
     }
 
@@ -561,23 +534,31 @@
           </div>
         </div>
 
-        <!-- Interactive 1-Splice Forward Book Tips on The Books & Stacks (0:14) - click to make slot empty -->
+        <!-- Perspective-Clipped Shelf Bays on The Books & Stacks (0:14) - click any bay to empty it -->
         <div class="books-fx" id="booksFx">
-          <div class="books-tip-zone" style="left:95.46%;top:8.73%;width:2.31%;height:23.15%;" title="Hover to tip · Click to take LAW EACH DAY">
-            <img class="empty-slot" src="images/law-book-empty.jpg" alt="" />
-            <img class="book-spine" src="images/law-book-splice.jpg" alt="LAW EACH DAY book" />
+          <div class="shelf-bay" style="clip-path:polygon(35.5% 19.8%, 64.6% 13.8%, 64.6% 38.2%, 35.5% 41.2%);" title="Applied Science (Top) · Hover to tip · Click to empty">
+            <img class="bay-empty" src="images/tour-14s-empty.jpg" alt="" />
+            <img class="bay-books" src="images/tour-14s-lit.jpg" alt="" />
           </div>
-          <div class="books-tip-zone" style="left:57.59%;top:44.44%;width:5.80%;height:17.46%;" title="Hover to tip · Click to take ENGLISH">
-            <img class="empty-slot" src="images/english-book-empty.jpg" alt="" />
-            <img class="book-spine" src="images/english-book-splice.jpg" alt="ENGLISH book" />
+          <div class="shelf-bay" style="clip-path:polygon(36.3% 44.5%, 64.9% 41.8%, 64.9% 66.8%, 36.3% 66.4%);" title="Applied Science (Middle) · Hover to tip · Click to empty">
+            <img class="bay-empty" src="images/tour-14s-empty.jpg" alt="" />
+            <img class="bay-books" src="images/tour-14s-lit.jpg" alt="" />
           </div>
-          <div class="books-tip-zone" style="left:76.19%;top:75.93%;width:4.61%;height:23.02%;" title="Hover to tip · Click to take Auditing">
-            <img class="empty-slot" src="images/auditing-book-empty.jpg" alt="" />
-            <img class="book-spine" src="images/auditing-book-splice.jpg" alt="Auditing book" />
+          <div class="shelf-bay" style="clip-path:polygon(36.5% 69.2%, 65.2% 70.6%, 65.2% 95.8%, 36.5% 90.8%);" title="Applied Science (Bottom) · Hover to tip · Click to empty">
+            <img class="bay-empty" src="images/tour-14s-empty.jpg" alt="" />
+            <img class="bay-books" src="images/tour-14s-lit.jpg" alt="" />
           </div>
-          <div class="books-tip-zone" style="left:53.94%;top:17.59%;width:6.40%;height:20.37%;" title="Hover to tip · Click to take Applied Science book">
-            <img class="empty-slot" src="images/science-book-empty.jpg" alt="" />
-            <img class="book-spine" src="images/science-book-splice.jpg" alt="Applied Science book" />
+          <div class="shelf-bay" style="clip-path:polygon(69.2% 11.2%, 100% 4.5%, 100% 34.0%, 69.2% 36.8%);" title="Right Shelf (Top) · Hover to tip · Click to empty">
+            <img class="bay-empty" src="images/tour-14s-empty.jpg" alt="" />
+            <img class="bay-books" src="images/tour-14s-lit.jpg" alt="" />
+          </div>
+          <div class="shelf-bay" style="clip-path:polygon(69.4% 40.5%, 100% 38.5%, 100% 69.2%, 69.4% 68.2%);" title="Right Shelf (Middle) · Hover to tip · Click to empty">
+            <img class="bay-empty" src="images/tour-14s-empty.jpg" alt="" />
+            <img class="bay-books" src="images/tour-14s-lit.jpg" alt="" />
+          </div>
+          <div class="shelf-bay" style="clip-path:polygon(69.4% 71.5%, 100% 73.5%, 100% 100%, 69.4% 99.5%);" title="Right Shelf (Bottom) · Hover to tip · Click to empty">
+            <img class="bay-empty" src="images/tour-14s-empty.jpg" alt="" />
+            <img class="bay-books" src="images/tour-14s-lit.jpg" alt="" />
           </div>
         </div>
 
@@ -682,13 +663,7 @@
     const tableStopBtns = Array.from(document.querySelectorAll(".t3d-btn[data-stop]"));
 
     STOPS.forEach((s) => { const i = new Image(); i.src = s.lit; });
-    [
-      "images/tour-09s-off.jpg",
-      "images/law-book-splice.jpg",
-      "images/english-book-splice.jpg",
-      "images/auditing-book-splice.jpg",
-      "images/science-book-splice.jpg"
-    ].forEach((src) => {
+    ["images/tour-09s-off.jpg", "images/tour-14s-empty.jpg"].forEach((src) => {
       const i = new Image(); i.src = src;
     });
 
@@ -801,8 +776,8 @@
     document.getElementById("lampRight").addEventListener("click", toggleStudyLights);
     padLightsBtn.addEventListener("click", toggleStudyLights);
 
-    document.querySelectorAll(".books-tip-zone").forEach((zone) => {
-      zone.addEventListener("click", () => zone.classList.toggle("is-taken"));
+    document.querySelectorAll(".shelf-bay").forEach((bay) => {
+      bay.addEventListener("click", () => bay.classList.toggle("is-taken"));
     });
 
     tableStopBtns.forEach((b) => b.addEventListener("click", (e) => {
