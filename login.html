@@ -1072,7 +1072,7 @@
                 <button type="button" id="authSignInModeBtn" style="flex:1;padding:6px;border-radius:7px;font-size:11.5px;font-weight:600;background:rgba(226,189,107,0.18);color:#E8C678;border:1px solid rgba(226,189,107,0.35);">Sign In</button>
                 <button type="button" id="authSignUpModeBtn" style="flex:1;padding:6px;border-radius:7px;font-size:11.5px;font-weight:600;background:rgba(255,255,255,0.03);color:#9BA1A6;border:1px solid rgba(255,255,255,0.08);">Create Account</button>
               </div>
-              <div id="signupFields" hidden style="display:flex;flex-direction:column;gap:10px;">
+              <div id="signupFields" hidden style="display:none;flex-direction:column;gap:10px;">
                 <div class="form-field">
                   <label class="form-label" for="fullNameInput">Full Name</label>
                   <input class="form-input" id="fullNameInput" type="text" placeholder="e.g. Jane Doe" />
@@ -1089,8 +1089,8 @@
                 </div>
               </div>
               <div class="form-field">
-                <label class="form-label" for="studentIdInput">Student Email or ID</label>
-                <input class="form-input" id="studentIdInput" type="text" placeholder="student@aclc.edu.ph or 23-10045" required />
+                <label class="form-label" id="emailFieldLabel" for="studentIdInput">Email</label>
+                <input class="form-input" id="studentIdInput" type="email" placeholder="student@aclc.edu.ph" required />
               </div>
               <div class="form-field">
                 <label class="form-label" for="pinInput">Password</label>
@@ -1512,6 +1512,9 @@
       authMode = mode;
       const isUp = mode === 'signup';
       signupFields.hidden = !isUp;
+      signupFields.style.display = isUp ? 'flex' : 'none';
+      const emailLbl = document.getElementById('emailFieldLabel');
+      if (emailLbl) emailLbl.textContent = isUp ? 'Student Email' : 'Email';
       authSubmitBtn.textContent = isUp ? 'Create Student Account' : 'Sign In to Library';
       authSignInModeBtn.style.background = isUp ? 'rgba(255,255,255,0.03)' : 'rgba(226,189,107,0.18)';
       authSignInModeBtn.style.color = isUp ? '#9BA1A6' : '#E8C678';
