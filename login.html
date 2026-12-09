@@ -71,9 +71,17 @@
     }
 
     #libraryCanvas {
+      display: none;
+    }
+    .scene-photo {
+      position: absolute;
+      inset: 0;
       width: 100%;
       height: 100%;
-      display: block;
+      object-fit: cover;
+      object-position: center;
+      filter: brightness(0.92) contrast(1.06);
+      transform: scale(1.02);
     }
 
     /* Left-to-right & vertical readability lighting overlays */
@@ -864,6 +872,7 @@
        FULL-BLEED PROCEDURAL GRAND LIBRARY BACKGROUND SCENE
        ======================================================================== -->
   <div class="scene-bg" aria-hidden="true">
+    <img class="scene-photo" src="images/login-bg-real.jpg" alt="" />
     <canvas id="libraryCanvas"></canvas>
     <div class="vignette-lr"></div>
     <div class="vignette-tb"></div>
@@ -876,23 +885,7 @@
     <!-- 1. TOP HEADER BAR -->
     <header class="top-header">
       <div class="brand-lockup">
-        <!-- Ornate Circular Crest (44x44) -->
-        <svg class="brand-crest" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <circle cx="32" cy="32" r="29" fill="#121311" stroke="#D6B36A" stroke-width="1.6"/>
-          <circle cx="32" cy="32" r="24.5" stroke="#9C7D3F" stroke-width="1.1"/>
-          <!-- Filigree notches & 4-point accent dots -->
-          <circle cx="32" cy="5.5" r="1.4" fill="#E5C77E"/>
-          <circle cx="32" cy="58.5" r="1.4" fill="#E5C77E"/>
-          <circle cx="5.5" cy="32" r="1.4" fill="#E5C77E"/>
-          <circle cx="58.5" cy="32" r="1.4" fill="#E5C77E"/>
-          <!-- Laurel arcs -->
-          <path d="M16 44C12 36 13 24 20 17" stroke="#C8A65B" stroke-width="1.4" stroke-linecap="round"/>
-          <path d="M48 44C52 36 51 24 44 17" stroke="#C8A65B" stroke-width="1.4" stroke-linecap="round"/>
-          <!-- Brushed-gold open book emblem at center -->
-          <path d="M21 25.5Q26.5 23 32 26Q37.5 23 43 25.5V40Q37.5 37.5 32 40.5Q26.5 37.5 21 40Z" fill="#181A17" stroke="#E5C77E" stroke-width="1.5" stroke-linejoin="round"/>
-          <path d="M32 26V40.5" stroke="#E5C77E" stroke-width="1.3"/>
-          <path d="M24.5 30H29.5M24.5 34H29.5M34.5 30H39.5M34.5 34H39.5" stroke="#D6B36A" stroke-width="1" stroke-linecap="round"/>
-        </svg>
+        <img class="brand-crest" src="images/aclc-logo-no-rim.png" alt="ACLC Crest" style="width:42px;height:42px;object-fit:contain;border-radius:50%;" />
 
         <!-- Wordmark: ACLC [tiny vertical decorative ornament] LIBRARY -->
         <div class="brand-wordmark">
