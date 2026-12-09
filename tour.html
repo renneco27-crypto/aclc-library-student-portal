@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ACLC Library — Interactive Video Scroll Tour (0:03 – 0:52)</title>
+  <title>ACLC Library — Interactive Video Tour (0:03 – 0:52)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&display=swap" rel="stylesheet" />
@@ -18,17 +18,13 @@
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
     html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
       background: var(--bg-dark);
       color: var(--ink);
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-      overflow-x: clip;
       -webkit-font-smoothing: antialiased;
-    }
-
-    /* Tall scroll track driving continuous 3s -> 52s video scrubbing + 1.4x zoom */
-    .tour-track {
-      position: relative;
-      height: 620vh;
     }
 
     .tour-stage {
@@ -66,7 +62,6 @@
       z-index: 4;
     }
 
-    /* Top Navigation */
     .top-bar {
       position: fixed;
       top: 0;
@@ -134,7 +129,6 @@
       border-color: transparent;
     }
 
-    /* Editorial Caption Overlay ("words on that part") */
     .caption-wrap {
       position: absolute;
       left: 6vw;
@@ -143,7 +137,12 @@
       z-index: 10;
       max-width: 680px;
       pointer-events: none;
-      transition: opacity 0.28s ease, transform 0.28s ease;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+
+    .caption-wrap.is-moving {
+      opacity: 0.35;
+      transform: translateY(6px);
     }
 
     .stop-tag {
@@ -182,7 +181,6 @@
       text-shadow: 0 2px 12px rgba(0, 0, 0, 0.7);
     }
 
-    /* Bottom Timeline & Timestamp Jump Bar */
     .hud-bottom {
       position: fixed;
       left: 0;
@@ -245,20 +243,6 @@
       font-variant-numeric: tabular-nums;
     }
 
-    .progress-bar {
-      width: 96px;
-      height: 4px;
-      border-radius: 99px;
-      background: rgba(255, 255, 255, 0.14);
-      overflow: hidden;
-    }
-
-    .progress-fill {
-      height: 100%;
-      width: 0%;
-      background: linear-gradient(90deg, #C8A65B, #E8C678);
-    }
-
     @media (prefers-reduced-motion: reduce) {
       .video-wrap { transform: none !important; }
     }
@@ -280,26 +264,24 @@
     </a>
 
     <div class="top-actions">
-      <button type="button" class="pill-btn" id="autoPlayBtn">Auto-Fast-Forward</button>
+      <button type="button" class="pill-btn" id="nextStopBtn">Next Stop ↓</button>
       <a class="pill-btn" href="login.html">Welcome Portal</a>
       <a class="pill-btn gold" href="index.html">Open Dashboard</a>
     </div>
   </header>
 
-  <main class="tour-track" id="tourTrack">
-    <div class="tour-stage">
-      <div class="video-wrap" id="videoWrap">
-        <video id="tourVideo" src="media/tour.mp4" poster="images/tour-03s.jpg" muted playsinline preload="auto"></video>
-      </div>
-
-      <div class="stage-vignette" aria-hidden="true"></div>
-
-      <section class="caption-wrap" aria-live="polite">
-        <div class="stop-tag" id="stopTag">0:03 · STOP 1 OF 5</div>
-        <h1 class="stop-title" id="stopTitle">Step Inside the Library</h1>
-        <p class="stop-desc" id="stopDesc">Scroll down to fast-forward the walkthrough continuously from 0:03 to 0:52 with a 1.4× forward zoom.</p>
-      </section>
+  <main class="tour-stage" id="tourStage">
+    <div class="video-wrap" id="videoWrap">
+      <video id="tourVideo" src="media/tour.mp4" poster="images/tour-03s.jpg" muted playsinline preload="auto"></video>
     </div>
+
+    <div class="stage-vignette" aria-hidden="true"></div>
+
+    <section class="caption-wrap" id="captionWrap" aria-live="polite">
+      <div class="stop-tag" id="stopTag">0:03 · ENTRANCE</div>
+      <h1 class="stop-title" id="stopTitle">Step Inside the Library</h1>
+      <p class="stop-desc" id="stopDesc">Scroll once to fast-forward smoothly to the next section and zoom in.</p>
+    </section>
   </main>
 
   <footer class="hud-bottom">
@@ -314,172 +296,188 @@
     <div class="zoom-meter">
       <span id="timeReadout">0:03</span>
       <span>·</span>
-      <span id="zoomReadout">1.00×</span>
-      <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+      <span id="zoomReadout">1.40×</span>
+      <span>·</span>
+      <span id="stateReadout">Scroll ↓ / ↑</span>
     </div>
   </footer>
 
   <script>
     const STOPS = [
       {
-        p: 0.00,
         sec: 3,
         label: "0:03 · ENTRANCE",
         title: "Step Inside the Library",
-        desc: "Starting at 3 seconds — scroll down to fast-forward smoothly through the ACLC College Learning Commons.",
-        origin: "50% 48%"
+        desc: "Starting at 3 seconds — scroll down once to fast-forward to the Study Tables.",
+        origin: "50% 48%",
+        zoom: 1.12
       },
       {
-        p: 0.22,
         sec: 9,
         label: "0:09 · STUDY TABLES",
         title: "The Study Tables",
         desc: "Quiet, sunlit reading tables designed for solo focus, group research, and laptop study sessions.",
-        origin: "48% 58%"
+        origin: "48% 58%",
+        zoom: 1.40
       },
       {
-        p: 0.42,
         sec: 14,
         label: "0:14 · THE BOOKS",
         title: "The Books & Stacks",
         desc: "Browse curated academic references, fiction, and course reserves — every volume indexed for instant ISBN & QR lookup.",
-        origin: "52% 46%"
+        origin: "52% 46%",
+        zoom: 1.40
       },
       {
-        p: 0.78,
         sec: 39,
         label: "0:39 · LIBRARIAN RECEPTION",
         title: "Librarian Reception",
-        desc: "Fast-forwarding down the aisle to the reception desk for instant check-outs, renewals, and clearance.",
-        origin: "50% 50%"
+        desc: "Your circulation desk for instant QR check-outs, renewals, and clearance verification.",
+        origin: "50% 50%",
+        zoom: 1.40
       },
       {
-        p: 1.00,
         sec: 52,
         label: "0:52 · LIBRARY OPENING",
         title: "Welcome to the Library Opening",
-        desc: "Your Learning Commons is open Mon–Sat, 8:00 AM – 6:00 PM. Ready to borrow, reserve, and explore.",
-        origin: "50% 45%"
+        desc: "ACLC Learning Commons is open Mon–Sat, 8:00 AM – 6:00 PM. Ready to borrow, reserve, and explore.",
+        origin: "50% 45%",
+        zoom: 1.40
       }
     ];
 
-    const MAX_ZOOM = 1.4; // 1.4x forward zoom
-    const track = document.getElementById("tourTrack");
     const video = document.getElementById("tourVideo");
     const videoWrap = document.getElementById("videoWrap");
+    const captionWrap = document.getElementById("captionWrap");
     const stopTag = document.getElementById("stopTag");
     const stopTitle = document.getElementById("stopTitle");
     const stopDesc = document.getElementById("stopDesc");
     const timeReadout = document.getElementById("timeReadout");
     const zoomReadout = document.getElementById("zoomReadout");
-    const progressFill = document.getElementById("progressFill");
+    const stateReadout = document.getElementById("stateReadout");
+    const nextStopBtn = document.getElementById("nextStopBtn");
     const chips = Array.from(document.querySelectorAll(".stop-chip"));
-    const autoPlayBtn = document.getElementById("autoPlayBtn");
 
-    let targetProgress = 0;
-    let smoothProgress = 0;
-    let smoothTime = 3;
-    let activeStop = -1;
-    let autoPlay = false;
+    let currentIdx = 0;
+    let currentTime = STOPS[0].sec;
+    let currentZoom = STOPS[0].zoom;
+    let animId = null;
+    let wheelLockUntil = 0;
 
     const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
-    const fmtTime = (sec) => {
-      const s = Math.max(0, Math.round(sec));
-      return `0:${String(s).padStart(2, "0")}`;
-    };
+    const easeInOutCubic = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+    const fmtTime = (sec) => `0:${String(Math.max(0, Math.round(sec))).padStart(2, "0")}`;
 
-    // Piecewise linear mapping so scroll hits 3s -> 9s -> 14s -> 39s -> 52s continuously
-    function progressToVideoTime(p) {
-      for (let i = 0; i < STOPS.length - 1; i++) {
-        const a = STOPS[i];
-        const b = STOPS[i + 1];
-        if (p <= b.p) {
-          const t = (p - a.p) / Math.max(0.0001, b.p - a.p);
-          return a.sec + t * (b.sec - a.sec);
-        }
-      }
-      return STOPS[STOPS.length - 1].sec;
-    }
-
-    function updateScrollTarget() {
-      const maxScroll = Math.max(1, track.offsetHeight - window.innerHeight);
-      targetProgress = clamp(window.scrollY / maxScroll, 0, 1);
-    }
-
-    function applyStopText(p) {
-      let idx = 0;
-      for (let i = 0; i < STOPS.length; i++) {
-        if (p >= STOPS[i].p - 0.06) idx = i;
-      }
-      if (idx === activeStop) return;
-      activeStop = idx;
+    function setStopUI(idx, moving) {
       const s = STOPS[idx];
       stopTag.textContent = s.label;
       stopTitle.textContent = s.title;
       stopDesc.textContent = s.desc;
-      videoWrap.style.transformOrigin = s.origin;
+      captionWrap.classList.toggle("is-moving", moving);
       chips.forEach((c, i) => c.classList.toggle("active", i === idx));
+      nextStopBtn.textContent = idx < STOPS.length - 1 ? "Next Stop ↓" : "Restart ↑";
+    }
+
+    function applyFrame(t, zoom, origin) {
+      if (video.readyState >= 1 && !video.seeking && Math.abs(video.currentTime - t) > 0.025) {
+        video.currentTime = clamp(t, 0, video.duration || 55.9);
+      }
+      videoWrap.style.transformOrigin = origin;
+      videoWrap.style.transform = `scale(${zoom.toFixed(4)})`;
+      timeReadout.textContent = fmtTime(t);
+      zoomReadout.textContent = `${zoom.toFixed(2)}×`;
+    }
+
+    function goToStop(targetIdx) {
+      targetIdx = clamp(targetIdx, 0, STOPS.length - 1);
+      if (animId) cancelAnimationFrame(animId);
+
+      const startIdx = currentIdx;
+      const startTime = currentTime;
+      const startZoom = currentZoom;
+      const endStop = STOPS[targetIdx];
+      const deltaSec = Math.abs(endStop.sec - startTime);
+
+      // Fast-forward duration proportional to gap (e.g. 6s->~1.0s, 25s->~2.4s)
+      const durationMs = clamp(750 + deltaSec * 72, 800, 2500);
+      const t0 = performance.now();
+      currentIdx = targetIdx;
+      setStopUI(targetIdx, deltaSec > 0.1);
+      stateReadout.textContent = endStop.sec >= startTime ? "Fast-forwarding..." : "Rewinding...";
+
+      function tick(now) {
+        const raw = clamp((now - t0) / durationMs, 0, 1);
+        const eased = easeInOutCubic(raw);
+
+        currentTime = startTime + (endStop.sec - startTime) * eased;
+        // Pull back slightly mid-travel then zoom smoothly into 1.4x on arrival
+        const travelDip = Math.sin(raw * Math.PI) * 0.18;
+        currentZoom = clamp((startZoom + (endStop.zoom - startZoom) * eased) - travelDip, 1.0, 1.45);
+
+        applyFrame(currentTime, currentZoom, endStop.origin);
+
+        if (raw < 1) {
+          animId = requestAnimationFrame(tick);
+        } else {
+          animId = null;
+          currentTime = endStop.sec;
+          currentZoom = endStop.zoom;
+          // Exact final frame lock
+          if (video.readyState >= 1) video.currentTime = endStop.sec;
+          applyFrame(currentTime, currentZoom, endStop.origin);
+          setStopUI(targetIdx, false);
+          stateReadout.textContent = "Stopped · Scroll ↓ / ↑";
+        }
+      }
+      animId = requestAnimationFrame(tick);
     }
 
     video.addEventListener("loadedmetadata", () => {
-      video.currentTime = 3;
+      video.pause();
+      video.currentTime = STOPS[0].sec;
+      applyFrame(STOPS[0].sec, STOPS[0].zoom, STOPS[0].origin);
     });
 
-    function render() {
-      if (autoPlay) {
-        const maxScroll = Math.max(1, track.offsetHeight - window.innerHeight);
-        const nextY = window.scrollY + 3.2;
-        if (nextY >= maxScroll) {
-          autoPlay = false;
-          autoPlayBtn.textContent = "Replay Tour";
-        } else {
-          window.scrollTo(0, nextY);
-        }
+    // Single wheel / scroll gesture advances or rewinds one stop
+    window.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      const now = performance.now();
+      if (now < wheelLockUntil || Math.abs(e.deltaY) < 12) return;
+      wheelLockUntil = now + 520;
+      if (e.deltaY > 0 && currentIdx < STOPS.length - 1) goToStop(currentIdx + 1);
+      else if (e.deltaY < 0 && currentIdx > 0) goToStop(currentIdx - 1);
+    }, { passive: false });
+
+    // Touch swipe support for mobile
+    let touchY = null;
+    window.addEventListener("touchstart", (e) => { touchY = e.touches[0].clientY; }, { passive: true });
+    window.addEventListener("touchend", (e) => {
+      if (touchY === null) return;
+      const dy = touchY - e.changedTouches[0].clientY;
+      touchY = null;
+      if (Math.abs(dy) < 30) return;
+      if (dy > 0 && currentIdx < STOPS.length - 1) goToStop(currentIdx + 1);
+      else if (dy < 0 && currentIdx > 0) goToStop(currentIdx - 1);
+    }, { passive: true });
+
+    // Keyboard arrows
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowDown" || e.key === "PageDown" || e.key === " ") {
+        e.preventDefault();
+        if (currentIdx < STOPS.length - 1) goToStop(currentIdx + 1);
+      } else if (e.key === "ArrowUp" || e.key === "PageUp") {
+        e.preventDefault();
+        if (currentIdx > 0) goToStop(currentIdx - 1);
       }
-
-      // Exponential lerp damping for smooth scroll scrubbing + 1.4x zoom
-      smoothProgress += (targetProgress - smoothProgress) * 0.14;
-      const targetSec = progressToVideoTime(smoothProgress);
-      smoothTime += (targetSec - smoothTime) * 0.22;
-
-      if (video.readyState >= 1 && !video.seeking && Math.abs(video.currentTime - smoothTime) > 0.03) {
-        video.currentTime = clamp(smoothTime, 0, video.duration || 55);
-      }
-
-      // 1.00x -> 1.40x zoom as you scroll forward
-      const zoom = 1 + smoothProgress * (MAX_ZOOM - 1);
-      videoWrap.style.transform = `scale(${zoom.toFixed(4)})`;
-
-      applyStopText(smoothProgress);
-      timeReadout.textContent = fmtTime(smoothTime);
-      zoomReadout.textContent = `${zoom.toFixed(2)}×`;
-      progressFill.style.width = `${(smoothProgress * 100).toFixed(1)}%`;
-
-      requestAnimationFrame(render);
-    }
-
-    chips.forEach((chip) => {
-      chip.addEventListener("click", () => {
-        autoPlay = false;
-        autoPlayBtn.textContent = "Auto-Fast-Forward";
-        const idx = Number(chip.dataset.stop);
-        const maxScroll = Math.max(1, track.offsetHeight - window.innerHeight);
-        window.scrollTo({ top: STOPS[idx].p * maxScroll, behavior: "smooth" });
-      });
     });
 
-    autoPlayBtn.addEventListener("click", () => {
-      const maxScroll = Math.max(1, track.offsetHeight - window.innerHeight);
-      if (window.scrollY >= maxScroll - 8) window.scrollTo(0, 0);
-      autoPlay = !autoPlay;
-      autoPlayBtn.textContent = autoPlay ? "Pause Tour" : "Auto-Fast-Forward";
+    chips.forEach((c) => c.addEventListener("click", () => goToStop(Number(c.dataset.stop))));
+    nextStopBtn.addEventListener("click", () => {
+      goToStop(currentIdx < STOPS.length - 1 ? currentIdx + 1 : 0);
     });
 
-    window.addEventListener("scroll", updateScrollTarget, { passive: true });
-    window.addEventListener("resize", updateScrollTarget);
-    updateScrollTarget();
-    applyStopText(0);
-    requestAnimationFrame(render);
+    setStopUI(0, false);
+    applyFrame(STOPS[0].sec, STOPS[0].zoom, STOPS[0].origin);
   </script>
 </body>
 </html>
