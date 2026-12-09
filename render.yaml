@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: aclc-library-student-portal
+    runtime: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: python serve_lan.py --port $PORT
+    envVars:
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_ANON_KEY
+        sync: false
+      - key: NVIDIA_API_KEY
+        sync: false

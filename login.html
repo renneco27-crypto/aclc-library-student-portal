@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600&family=Inter:wght@400;500;600&family=Playfair+Display:wght@400;500;600&display=swap" rel="stylesheet" />
-  <script src="./config/env.local.js" onerror="void 0"></script>
+  <script src="/env.js" onerror="void 0"></script>
   <script src="./config/env.js" onerror="void 0"></script>
   <script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js"></script>
 
@@ -1462,7 +1462,8 @@
         localStorage.setItem('aclc_student_session', serialized);
       } catch (_) {}
       setTimeout(() => {
-        window.location.href = 'index.html' + (hash ? '#' + hash : '');
+        const baseDest = (session && session.isAdmin) ? '/admin' : '/dashboard';
+      window.location.href = baseDest + (hash ? '#' + hash : '');
       }, 300);
     }
 
@@ -1677,18 +1678,41 @@
               authSubmitBtn.disabled = false;
               return;
             }
+            // Strict Master Student Roster Gatekeeper (Part 1 & Part 2)
+            const apiBase = window.location.protocol.startsWith('http') ? '' : 'http://127.0.0.1:8080';
+            const verRes = await fetch(`${apiBase}/api/roster/verify`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ email, full_name: fullName, student_id: signupSid })
+            });
+            const verData = await verRes.json().catch(() => ({}));
+            if (!verRes.ok || !verData.found) {
+              showToast(verData.error || 'Student account not found');
+              authSubmitBtn.disabled = false;
+              return;
+            }
+            const rosterStudent = verData.student || {};
+            const verifiedSid = signupSid || rosterStudent.student_id || rawId;
+            const verifiedDept = dept || rosterStudent.course || 'BSIT';
+
             const res = await fetch(`${cfg.url}/auth/v1/signup`, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json', apikey: cfg.key },
               body: JSON.stringify({
                 email,
                 password,
-                data: { full_name: fullName, student_id: signupSid || rawId, dept }
+                data: { full_name: fullName, student_id: verifiedSid, dept: verifiedDept }
               })
             });
             const data = await res.json();
             if (!res.ok) {
-              showToast(data.msg || data.error_description || 'Sign up failed.');
+              const errMsg = String(data.msg || data.error_description || 'Sign up failed.');
+              if (errMsg.toLowerCase().includes('already registered') || errMsg.toLowerCase().includes('already exists')) {
+                showToast('Account already registered, please sign in.');
+                setAuthMode('signin');
+              } else {
+                showToast(errMsg);
+              }
               authSubmitBtn.disabled = false;
               return;
             }
@@ -1725,10 +1749,18 @@
             if (user.id && resolvedName) {
               await upsertMemberInSupabase(cfg, data.access_token, user.id, resolvedName, resolvedSid, resolvedDept);
             }
-            showToast(`Signed in as ${resolvedName}. Opening dashboard...`);
+            const isAdmin = email.toLowerCase() === 'test@aclc.ormoc' || String(meta.role || '').toLowerCase().includes('admin');
+            showToast(`Signed in as ${isAdmin ? 'Librarian Admin' : resolvedName}. Opening ${isAdmin ? 'Admin Portal' : 'dashboard'}...`);
             saveSessionAndRedirect({
-              email, fullName: resolvedName, studentId: resolvedSid, dept: resolvedDept,
-              userId: user.id, accessToken: data.access_token, guest: false
+              email,
+              fullName: isAdmin ? 'Librarian Admin' : resolvedName,
+              studentId: isAdmin ? 'ADMIN' : resolvedSid,
+              dept: isAdmin ? 'Administration' : resolvedDept,
+              role: isAdmin ? 'Librarian Admin' : `Student · ${resolvedDept}`,
+              isAdmin,
+              userId: user.id,
+              accessToken: data.access_token,
+              guest: false
             });
             return;
           }

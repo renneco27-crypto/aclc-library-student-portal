@@ -1,29 +1,61 @@
-"""Serve the ACLC Library Student Portal on LAN + Full Library Backend + NVIDIA NIM AI Librarian.
+"""ACLC Library Student Portal & Admin Backend Server (Local LAN + Render Production).
 
-Bridges:
-  - Static frontend from this workspace (index.html, login.html, tour.html, images/, media/)
-  - Full Library Management System backend from C:\\Users\\yuze2\\Desktop\\library management system
-    (/api/state/sync, /api/state/push, /api/books, /api/members/*, /api/scan/*, /api/isbn, /api/parse-id, /api/auth/*)
+Features:
+  - Clean extensionless URLs: / & /login -> login.html, /dashboard & /admin -> index.html, /tour -> tour.html
+  - 301 redirects from *.html -> extensionless URLs
+  - Dynamic /env.js injected from .env & Render environment variables (zero secrets in frontend files)
+  - Server-side Supabase REST bridge (using SUPABASE_SERVICE_ROLE_KEY from env) for:
+      * Student Excel Roster (/api/roster, /api/roster/verify)
+      * Student Dashboard & Dual-Guardrail Reserve Cart (/api/student/dashboard, /api/student/lock-reserve)
+      * Admin Reservation Queue FIFO + Guardrail (/api/admin/overview, /api/admin/approve-issue)
+      * Admin Fine Assignment, Pay & Print Receipt, & Book Return (/api/admin/assign-fine, /api/admin/pay-fine, /api/admin/return-loan)
+  - HTTP Range (206 Partial Content) support for smooth media/tour.mp4 scrubbing
+  - Mounted LibraryDB backend (/api/state/*, /api/scan/*, /api/isbn, /api/parse-id)
   - NVIDIA NIM AI Librarian proxy (POST /api/ai/ask)
-
-Usage:
-  python serve_lan.py              # HTTP on 0.0.0.0:8080
-  python serve_lan.py --port 8000  # Custom port
-  python serve_lan.py --https      # HTTPS if .certs/cert.pem & .certs/key.pem exist
 """
 
 import argparse
+import datetime
 import http.server
 import json
+import mimetypes
 import os
+import re
 import socket
 import ssl
 import sys
 import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
+from urllib.parse import parse_qs, urlparse
 
-BACKEND_ROOT = Path(r"C:\Users\yuze2\Desktop\library management system")
+CLEAN_ROUTE_MAP = {
+    "/": "login.html",
+    "/login": "login.html",
+    "/dashboard": "index.html",
+    "/admin": "index.html",
+    "/3d-library": "index.html",
+    "/tour": "tour.html",
+}
+
+HTML_REDIRECT_MAP = {
+    "/login.html": "/login",
+    "/index.html": "/dashboard",
+    "/tour.html": "/tour",
+}
+
+PUBLIC_CLIENT_ENV_KEYS = (
+    "APP_NAME",
+    "APP_ENV",
+    "STORAGE_MODE",
+    "START_CLEAN_SLATE",
+    "SUPABASE_URL",
+    "SUPABASE_ANON_KEY",
+    "LOAN_PERIOD_DAYS",
+    "OVERDUE_FINE_RATE",
+    "MAX_CONCURRENT_LOANS",
+)
 
 
 def load_dotenv(env_path: Path) -> dict:
@@ -50,13 +82,68 @@ def get_lan_ip() -> str:
         sock.close()
 
 
+class SupabaseAdminClient:
+    """Server-side Supabase PostgREST client using SUPABASE_SERVICE_ROLE_KEY (never exposed to browser)."""
+
+    def __init__(self, url: str, service_key: str, anon_key: str = ""):
+        self.url = (url or "").rstrip("/")
+        self.key = (service_key or anon_key or "").strip()
+
+    @property
+    def enabled(self) -> bool:
+        return bool(self.url and self.key)
+
+    def req(self, method: str, path: str, body=None, prefer: str = "return=representation"):
+        if not self.enabled:
+            return 503, {"error": "Supabase is not configured in environment."}
+        full_url = f"{self.url}/rest/v1/{path.lstrip('/')}"
+        headers = {
+            "apikey": self.key,
+            "Authorization": f"Bearer {self.key}",
+            "Accept": "application/json",
+        }
+        data = None
+        if body is not None:
+            headers["Content-Type"] = "application/json"
+            headers["Prefer"] = prefer
+            data = json.dumps(body).encode("utf-8")
+        r = urllib.request.Request(full_url, data=data, headers=headers, method=method)
+        try:
+            with urllib.request.urlopen(r, timeout=15.0) as resp:
+                raw = resp.read().decode("utf-8")
+                return resp.status, (json.loads(raw) if raw.strip() else {})
+        except urllib.error.HTTPError as exc:
+            raw = exc.read().decode("utf-8", errors="ignore")
+            try:
+                return exc.code, json.loads(raw)
+            except Exception:
+                return exc.code, {"error": raw or str(exc)}
+        except Exception as exc:
+            return 502, {"error": str(exc)}
+
+    def get_unpaid_fines_for(self, student_name: str, student_id: str = ""):
+        status, rows = self.req("GET", "fine_logs?paid=eq.0&select=*&order=id.desc")
+        if status >= 400 or not isinstance(rows, list):
+            return 0.0, []
+        name_l = (student_name or "").strip().lower()
+        id_l = (student_id or "").strip().lower()
+        matched = []
+        for r in rows:
+            bn = str(r.get("borrower_name") or "").strip().lower()
+            mk = str(r.get("member_key") or "").strip().lower()
+            if (name_l and bn == name_l) or (id_l and id_l != "guest" and mk == id_l):
+                matched.append(r)
+        total = sum(float(r.get("amount") or 0) for r in matched)
+        return round(total, 2), matched
+
+
 def ask_nvidia_librarian(question: str, context: dict, api_key: str) -> dict:
-    """Call NVIDIA NIM (nemotron-3.5-lightning / fallback) using live student + library context."""
+    """Call NVIDIA NIM using live student + library context."""
     q = (question or "").strip()[:400]
     if not q:
         return {"ok": False, "error": "Please enter a question."}
     if not api_key:
-        return {"ok": False, "error": "NVIDIA_API_KEY is not configured in .env."}
+        return {"ok": False, "error": "NVIDIA_API_KEY is not configured in environment."}
 
     student = context.get("student") or {}
     loans = context.get("loans") or []
@@ -86,9 +173,7 @@ def ask_nvidia_librarian(question: str, context: dict, api_key: str) -> dict:
         f"Current unpaid fines: PHP {fine_total}. "
         f"Active loans ({len(loans)}): {loan_summary}. "
         f"Active reservations: {res_summary}. "
-        f"Available catalog titles: {avail_books}. "
-        "Students can also explore the 3D Library interactive walkthrough (Entrance 0:03, Study Tables 0:09, Books & Stacks 0:14, Reception 0:39, Opening 0:52), "
-        "scan their Digital Library QR Card, renew loans, or pay fines directly in this dashboard."
+        f"Available catalog titles: {avail_books}."
     )
 
     models_to_try = [
@@ -139,50 +224,97 @@ def ask_nvidia_librarian(question: str, context: dict, api_key: str) -> dict:
     return {"ok": False, "error": last_err}
 
 
-def build_handler(root: Path, api_key: str, backend_env: dict, https_enabled: bool = False):
-    if BACKEND_ROOT.exists() and str(BACKEND_ROOT) not in sys.path:
-        sys.path.insert(0, str(BACKEND_ROOT))
+def build_public_env(merged_env: dict) -> dict:
+    pub = {}
+    for k in PUBLIC_CLIENT_ENV_KEYS:
+        val = (os.getenv(k) or merged_env.get(k) or "").strip()
+        if val:
+            pub[k] = val
+    return pub
 
+
+def serve_file_with_range(handler, file_path: Path) -> bool:
+    """Serve a static file with HTTP 206 Range support (for smooth MP4 scrubbing)."""
+    if not file_path.exists() or not file_path.is_file():
+        return False
+    size = file_path.stat().st_size
+    ctype, _ = mimetypes.guess_type(str(file_path))
+    ctype = ctype or "application/octet-stream"
+    range_hdr = handler.headers.get("Range")
+    if range_hdr and range_hdr.startswith("bytes="):
+        m = re.match(r"bytes=(\d*)-(\d*)", range_hdr.strip())
+        if m:
+            start = int(m.group(1)) if m.group(1) else 0
+            end = int(m.group(2)) if m.group(2) else size - 1
+            start = max(0, min(start, size - 1))
+            end = max(start, min(end, size - 1))
+            length = end - start + 1
+            handler.send_response(206)
+            handler.send_header("Content-Type", ctype)
+            handler.send_header("Accept-Ranges", "bytes")
+            handler.send_header("Content-Range", f"bytes {start}-{end}/{size}")
+            handler.send_header("Content-Length", str(length))
+            handler.send_header("Access-Control-Allow-Origin", "*")
+            handler.end_headers()
+            with file_path.open("rb") as f:
+                f.seek(start)
+                remaining = length
+                while remaining > 0:
+                    chunk = f.read(min(65536, remaining))
+                    if not chunk:
+                        break
+                    handler.wfile.write(chunk)
+                    remaining -= len(chunk)
+            return True
+    handler.send_response(200)
+    handler.send_header("Content-Type", ctype)
+    handler.send_header("Accept-Ranges", "bytes")
+    handler.send_header("Content-Length", str(size))
+    handler.send_header("Access-Control-Allow-Origin", "*")
+    handler.end_headers()
+    with file_path.open("rb") as f:
+        while True:
+            chunk = f.read(65536)
+            if not chunk:
+                break
+            handler.wfile.write(chunk)
+    return True
+
+
+def build_handler(root: Path, api_key: str, merged_env: dict, https_enabled: bool = False):
+    if str(root) not in sys.path:
+        sys.path.insert(0, str(root))
+
+    public_env = build_public_env(merged_env)
+    supa = SupabaseAdminClient(
+        url=os.getenv("SUPABASE_URL") or merged_env.get("SUPABASE_URL", ""),
+        service_key=os.getenv("SUPABASE_SERVICE_ROLE_KEY") or merged_env.get("SUPABASE_SERVICE_ROLE_KEY", ""),
+        anon_key=os.getenv("SUPABASE_ANON_KEY") or merged_env.get("SUPABASE_ANON_KEY", ""),
+    )
+
+    db = None
+    BaseHandler = None
     try:
         from python.db import LibraryDB
         from python.server import ScanBroker, create_handler
 
-        db_path = Path(backend_env.get("DB_PATH") or str(BACKEND_ROOT / "db" / "library.db"))
-        db = LibraryDB(db_path, schema_path=BACKEND_ROOT / "db" / "schema.sql")
-        admin_email = (os.getenv("ADMIN_EMAIL") or backend_env.get("ADMIN_EMAIL") or "").strip()
-        admin_pw = (os.getenv("ADMIN_PASSWORD") or backend_env.get("ADMIN_PASSWORD") or "").strip()
-        if admin_email and admin_pw:
-            db.ensure_admin(admin_email, admin_pw)
-
+        db_path = Path(os.getenv("DB_PATH") or merged_env.get("DB_PATH") or str(root / "db" / "library.db"))
+        db_path.parent.mkdir(parents=True, exist_ok=True)
+        db = LibraryDB(db_path, schema_path=root / "db" / "schema.sql")
         broker = ScanBroker()
-        open_lib = backend_env.get("OPEN_LIBRARY_API_URL", "https://openlibrary.org/api/books")
+        open_lib = os.getenv("OPEN_LIBRARY_API_URL") or merged_env.get("OPEN_LIBRARY_API_URL", "https://openlibrary.org/api/books")
         BaseHandler = create_handler(
             root_dir=root,
             broker=broker,
             open_library_url=open_lib,
-            env_vals=backend_env,
+            env_vals=merged_env,
             cors_origin="*",
             db=db,
             lan_scan_only=False,
             https_enabled=https_enabled,
         )
-
-        class UnifiedPortalHandler(BaseHandler):
-            def do_POST(self) -> None:
-                if self.path.split("?")[0] == "/api/ai/ask":
-                    length = int(self.headers.get("Content-Length", "0") or "0")
-                    body = self.rfile.read(min(length, 65536))
-                    try:
-                        data = json.loads(body.decode("utf-8"))
-                    except Exception:
-                        return self._send_json({"ok": False, "error": "Invalid JSON body."}, status=400)
-                    result = ask_nvidia_librarian(data.get("question", ""), data.get("context") or {}, api_key)
-                    return self._send_json(result, status=200 if result.get("ok") else 502)
-                return super().do_POST()
-
-        return UnifiedPortalHandler, db
     except Exception as exc:
-        print(f"[WARN] Could not mount LibraryDB backend ({exc}); running static + AI proxy only.")
+        print(f"[WARN] SQLite LibraryDB fallback ({exc}); running Supabase + /env.js + AI proxy.")
 
         class FallbackHandler(http.server.SimpleHTTPRequestHandler):
             def __init__(self, *args, **kwargs):
@@ -200,37 +332,317 @@ def build_handler(root: Path, api_key: str, backend_env: dict, https_enabled: bo
             def do_OPTIONS(self) -> None:
                 self.send_response(204)
                 self.send_header("Access-Control-Allow-Origin", "*")
-                self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-                self.send_header("Access-Control-Allow-Headers", "Content-Type")
+                self.send_header("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS")
+                self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization")
                 self.end_headers()
 
             def do_POST(self) -> None:
-                if self.path.split("?")[0] == "/api/ai/ask":
-                    length = int(self.headers.get("Content-Length", "0") or "0")
-                    body = self.rfile.read(min(length, 65536))
-                    try:
-                        data = json.loads(body.decode("utf-8"))
-                    except Exception:
-                        return self._send_json({"ok": False, "error": "Invalid JSON body."}, 400)
-                    result = ask_nvidia_librarian(data.get("question", ""), data.get("context") or {}, api_key)
-                    return self._send_json(result, 200 if result.get("ok") else 502)
                 return self._send_json({"ok": False, "error": "Not found"}, 404)
 
-        return FallbackHandler, None
+        BaseHandler = FallbackHandler
+
+    class UnifiedPortalHandler(BaseHandler):
+        def _read_json(self) -> dict:
+            length = int(self.headers.get("Content-Length", "0") or "0")
+            body = self.rfile.read(min(length, 131072))
+            return json.loads(body.decode("utf-8")) if body else {}
+
+        def do_GET(self) -> None:
+            parsed = urlparse(self.path)
+            path = parsed.path
+            qs = parse_qs(parsed.query)
+            query = f"?{parsed.query}" if parsed.query else ""
+
+            # 1. Dynamic /env.js from .env / Render env vars
+            if path in ("/env.js", "/config/env.local.js"):
+                payload = f"window.__ENV__ = Object.assign({{}}, window.__ENV__ || {{}}, {json.dumps(public_env)});\n".encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "application/javascript; charset=utf-8")
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("Content-Length", str(len(payload)))
+                self.send_header("Access-Control-Allow-Origin", "*")
+                self.end_headers()
+                self.wfile.write(payload)
+                return
+
+            # 2. Server-side Supabase Roster & Admin Overview & Student Dashboard
+            if path == "/api/roster":
+                st, rows = supa.req("GET", "student_roster?select=*&order=created_at.desc")
+                return self._send_json({"ok": st < 400, "roster": rows if isinstance(rows, list) else []}, status=200 if st < 400 else st)
+
+            if path == "/api/admin/overview":
+                _, books = supa.req("GET", "books?select=*&order=id.desc")
+                _, loans = supa.req("GET", "loans?select=*&order=id.desc")
+                _, reservations = supa.req("GET", "reservations?select=*&order=id.asc")
+                _, fine_logs = supa.req("GET", "fine_logs?select=*&order=id.desc")
+                _, roster = supa.req("GET", "student_roster?select=*&order=created_at.desc")
+                _, members = supa.req("GET", "members?select=*&order=id.desc")
+                books = books if isinstance(books, list) else []
+                loans = loans if isinstance(loans, list) else []
+                reservations = reservations if isinstance(reservations, list) else []
+                fine_logs = fine_logs if isinstance(fine_logs, list) else []
+                roster = roster if isinstance(roster, list) else []
+                members = members if isinstance(members, list) else []
+
+                # Map unpaid fines by borrower_name for Admin-Side Guardrail
+                unpaid_by_name = {}
+                money_collected = 0.0
+                outstanding_fines = 0.0
+                for fl in fine_logs:
+                    amt = float(fl.get("amount") or 0)
+                    if int(fl.get("paid") or 0) == 1:
+                        money_collected += amt
+                    else:
+                        outstanding_fines += amt
+                        bn = str(fl.get("borrower_name") or "").strip().lower()
+                        unpaid_by_name[bn] = round(unpaid_by_name.get(bn, 0.0) + amt, 2)
+
+                return self._send_json({
+                    "ok": True,
+                    "books": books,
+                    "loans": loans,
+                    "reservations": reservations,
+                    "fine_logs": fine_logs,
+                    "roster": roster,
+                    "members": members,
+                    "unpaid_by_name": unpaid_by_name,
+                    "money_collected": round(money_collected, 2),
+                    "outstanding_fines": round(outstanding_fines, 2),
+                })
+
+            if path == "/api/student/dashboard":
+                name = (qs.get("name", [""])[0]).strip()
+                sid = (qs.get("id", [""])[0]).strip()
+                _, loans = supa.req("GET", "loans?select=*&order=id.desc")
+                _, reservations = supa.req("GET", "reservations?select=*&order=id.asc")
+                unpaid_total, unpaid_fines = supa.get_unpaid_fines_for(name, sid)
+                name_l = name.lower()
+                my_loans = [l for l in (loans if isinstance(loans, list) else []) if str(l.get("borrower_name") or "").strip().lower() == name_l] if name_l else []
+                my_res = [r for r in (reservations if isinstance(reservations, list) else []) if str(r.get("requester_name") or "").strip().lower() == name_l and str(r.get("status") or "").lower() not in ("cancelled", "fulfilled")] if name_l else []
+                return self._send_json({
+                    "ok": True,
+                    "loans": my_loans,
+                    "reservations": my_res,
+                    "fines": unpaid_fines,
+                    "fine_total": unpaid_total,
+                })
+
+            # 3. 301 Redirect *.html -> clean extensionless URLs
+            if path in HTML_REDIRECT_MAP:
+                target = HTML_REDIRECT_MAP[path] + query
+                self.send_response(301)
+                self.send_header("Location", target)
+                self.end_headers()
+                return
+
+            # 4. Clean extensionless URL routing (/, /login, /dashboard, /admin, /tour)
+            clean_path = path.rstrip("/") or "/"
+            if clean_path in CLEAN_ROUTE_MAP:
+                target_file = root / CLEAN_ROUTE_MAP[clean_path]
+                if serve_file_with_range(self, target_file):
+                    return
+
+            # 5. Range-enabled media streaming (MP4 fast-forward seeking)
+            if path.startswith("/media/") and path.lower().endswith(".mp4"):
+                media_file = (root / path.lstrip("/")).resolve()
+                if str(media_file).startswith(str(root.resolve())) and serve_file_with_range(self, media_file):
+                    return
+
+            return super().do_GET()
+
+        def do_POST(self) -> None:
+            path = self.path.split("?")[0]
+
+            if path == "/api/ai/ask":
+                try:
+                    data = self._read_json()
+                except Exception:
+                    return self._send_json({"ok": False, "error": "Invalid JSON body."}, status=400)
+                result = ask_nvidia_librarian(data.get("question", ""), data.get("context") or {}, api_key)
+                return self._send_json(result, status=200 if result.get("ok") else 502)
+
+            if path == "/api/roster":
+                try:
+                    data = self._read_json()
+                except Exception:
+                    return self._send_json({"ok": False, "error": "Invalid JSON body."}, status=400)
+                full_name = str(data.get("full_name") or data.get("fullName") or "").strip()
+                email = str(data.get("email") or "").strip().lower()
+                student_id = str(data.get("student_id") or data.get("studentId") or "").strip() or f"2026-{int(datetime.datetime.now().timestamp()) % 100000:05d}"
+                course = str(data.get("course") or data.get("dept") or "BSIT").strip()
+                if not full_name:
+                    return self._send_json({"ok": False, "error": "Full Name is required."}, status=400)
+                st, res = supa.req("POST", "student_roster", {"student_id": student_id, "full_name": full_name, "email": email, "course": course})
+                return self._send_json({"ok": st < 400, "row": res, "error": res.get("message") if isinstance(res, dict) else None}, status=200 if st < 400 else st)
+
+            if path == "/api/roster/verify":
+                try:
+                    data = self._read_json()
+                except Exception:
+                    return self._send_json({"ok": False, "error": "Invalid JSON body."}, status=400)
+                email = str(data.get("email") or "").strip().lower()
+                full_name = str(data.get("full_name") or data.get("fullName") or "").strip().lower()
+                student_id = str(data.get("student_id") or data.get("studentId") or "").strip().lower()
+                st, rows = supa.req("GET", "student_roster?select=*")
+                if st >= 400 or not isinstance(rows, list):
+                    return self._send_json({"ok": False, "error": "Roster lookup failed."}, status=502)
+                hit = None
+                for r in rows:
+                    r_email = str(r.get("email") or "").strip().lower()
+                    r_name = str(r.get("full_name") or "").strip().lower()
+                    r_id = str(r.get("student_id") or "").strip().lower()
+                    if (email and r_email == email) or (full_name and r_name == full_name) or (student_id and r_id == student_id):
+                        hit = r
+                        break
+                if not hit:
+                    return self._send_json({"ok": False, "found": False, "error": "Student account not found"}, status=404)
+                return self._send_json({"ok": True, "found": True, "student": hit})
+
+            if path == "/api/student/lock-reserve":
+                try:
+                    data = self._read_json()
+                except Exception:
+                    return self._send_json({"ok": False, "error": "Invalid JSON body."}, status=400)
+                student_name = str(data.get("student_name") or "").strip()
+                student_id = str(data.get("student_id") or "").strip()
+                dept = str(data.get("dept") or "BSIT").strip()
+                items = data.get("items") or []
+                if not student_name or not items:
+                    return self._send_json({"ok": False, "error": "Student name and at least 1 book are required."}, status=400)
+                # Dual Guardrail (Server + Client check)
+                unpaid_total, unpaid_fines = supa.get_unpaid_fines_for(student_name, student_id)
+                if unpaid_total > 0:
+                    return self._send_json({
+                        "ok": False,
+                        "blocked": True,
+                        "error": f"Unpaid fine of PHP {unpaid_total:.2f} — Library Clearance required before reserving.",
+                        "unpaid_total": unpaid_total,
+                        "fines": unpaid_fines,
+                    }, status=403)
+                today = datetime.date.today().isoformat()
+                inserted = []
+                for idx, item in enumerate(items, start=1):
+                    payload = {
+                        "book_title": str(item.get("title") or "").strip(),
+                        "requester_name": student_name,
+                        "dept": dept,
+                        "requested_date": today,
+                        "status": "Pending",
+                        "queue_position": idx,
+                    }
+                    if item.get("dbId"):
+                        payload["book_id"] = item["dbId"]
+                    st, row = supa.req("POST", "reservations", payload)
+                    if st < 400:
+                        inserted.append(row[0] if isinstance(row, list) and row else row)
+                return self._send_json({"ok": True, "inserted": inserted, "count": len(inserted)})
+
+            if path == "/api/admin/approve-issue":
+                try:
+                    data = self._read_json()
+                except Exception:
+                    return self._send_json({"ok": False, "error": "Invalid JSON body."}, status=400)
+                res_id = data.get("reservation_id")
+                book_title = str(data.get("book_title") or "").strip()
+                borrower_name = str(data.get("requester_name") or data.get("borrower_name") or "").strip()
+                book_id = data.get("book_id")
+                # Admin-Side Guardrail (Part 5B)
+                unpaid_total, _ = supa.get_unpaid_fines_for(borrower_name)
+                if unpaid_total > 0:
+                    return self._send_json({
+                        "ok": False,
+                        "blocked": True,
+                        "error": f"Cannot approve: {borrower_name} has an unresolved fine of PHP {unpaid_total:.2f}.",
+                        "unpaid_total": unpaid_total,
+                    }, status=403)
+                today = datetime.date.today()
+                due = today + datetime.timedelta(days=int(public_env.get("LOAN_PERIOD_DAYS") or 14))
+                loan_payload = {
+                    "book_title": book_title,
+                    "borrower_name": borrower_name,
+                    "borrowed_date": today.isoformat(),
+                    "due_date": due.isoformat(),
+                    "status": "Borrowed",
+                    "receipt_no": f"REC-{int(datetime.datetime.now().timestamp()) % 1000000:06d}",
+                }
+                if book_id:
+                    loan_payload["book_id"] = book_id
+                st, loan_row = supa.req("POST", "loans", loan_payload)
+                if st >= 400:
+                    return self._send_json({"ok": False, "error": str(loan_row)}, status=st)
+                if res_id:
+                    supa.req("PATCH", f"reservations?id=eq.{res_id}", {"status": "Fulfilled"})
+                return self._send_json({"ok": True, "loan": loan_row[0] if isinstance(loan_row, list) and loan_row else loan_row})
+
+            if path == "/api/admin/assign-fine":
+                try:
+                    data = self._read_json()
+                except Exception:
+                    return self._send_json({"ok": False, "error": "Invalid JSON body."}, status=400)
+                borrower_name = str(data.get("borrower_name") or "").strip()
+                book_title = str(data.get("book_title") or "").strip()
+                amount = float(data.get("amount") or 50.0)
+                due_date = str(data.get("due_date") or datetime.date.today().isoformat())
+                if not borrower_name or amount <= 0:
+                    return self._send_json({"ok": False, "error": "Borrower name and positive amount are required."}, status=400)
+                payload = {
+                    "member_key": borrower_name.lower(),
+                    "borrower_name": borrower_name,
+                    "book_title": book_title or "Overdue Book",
+                    "due_date": due_date,
+                    "overdue_days": max(1, int(amount // max(1, float(public_env.get("OVERDUE_FINE_RATE") or 5)))),
+                    "amount": amount,
+                    "paid": 0,
+                }
+                st, row = supa.req("POST", "fine_logs", payload)
+                return self._send_json({"ok": st < 400, "fine": row[0] if isinstance(row, list) and row else row}, status=200 if st < 400 else st)
+
+            if path == "/api/admin/pay-fine":
+                try:
+                    data = self._read_json()
+                except Exception:
+                    return self._send_json({"ok": False, "error": "Invalid JSON body."}, status=400)
+                fine_id = data.get("fine_id")
+                borrower_name = str(data.get("borrower_name") or "").strip()
+                now_iso = datetime.datetime.now(datetime.timezone.utc).isoformat()
+                if fine_id:
+                    st, row = supa.req("PATCH", f"fine_logs?id=eq.{fine_id}", {"paid": 1, "paid_at": now_iso})
+                elif borrower_name:
+                    q = urllib.parse.quote(borrower_name, safe="")
+                    st, row = supa.req("PATCH", f"fine_logs?borrower_name=eq.{q}&paid=eq.0", {"paid": 1, "paid_at": now_iso})
+                else:
+                    return self._send_json({"ok": False, "error": "fine_id or borrower_name required."}, status=400)
+                return self._send_json({"ok": st < 400, "paid_at": now_iso, "updated": row}, status=200 if st < 400 else st)
+
+            if path == "/api/admin/return-loan":
+                try:
+                    data = self._read_json()
+                except Exception:
+                    return self._send_json({"ok": False, "error": "Invalid JSON body."}, status=400)
+                loan_id = data.get("loan_id")
+                if not loan_id:
+                    return self._send_json({"ok": False, "error": "loan_id is required."}, status=400)
+                now_iso = datetime.datetime.now(datetime.timezone.utc).isoformat()
+                st, row = supa.req("PATCH", f"loans?id=eq.{loan_id}", {"status": "Returned", "returned_at": now_iso})
+                return self._send_json({"ok": st < 400, "returned_at": now_iso, "loan": row}, status=200 if st < 400 else st)
+
+            return super().do_POST()
+
+    return UnifiedPortalHandler, db
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Serve ACLC Library Portal + Backend + AI Librarian on LAN")
-    parser.add_argument("--port", type=int, default=8080, help="Port to bind (default: 8080)")
+    default_port = int(os.getenv("PORT", "8080"))
+    parser = argparse.ArgumentParser(description="Serve ACLC Library Portal + Supabase Backend + AI Librarian")
+    parser.add_argument("--port", type=int, default=default_port, help="Port to bind (default: $PORT or 8080)")
     parser.add_argument("--https", action="store_true", help="Enable HTTPS using .certs/cert.pem & key.pem")
     args = parser.parse_args()
 
     root = Path(__file__).resolve().parent
-    local_env = load_dotenv(root / ".env")
-    backend_env = load_dotenv(BACKEND_ROOT / ".env") if BACKEND_ROOT.exists() else {}
-    api_key = (os.getenv("NVIDIA_API_KEY") or local_env.get("NVIDIA_API_KEY") or "").strip()
+    merged_env = load_dotenv(root / ".env")
+    api_key = (os.getenv("NVIDIA_API_KEY") or merged_env.get("NVIDIA_API_KEY") or "").strip()
 
-    handler_cls, db = build_handler(root, api_key, backend_env, https_enabled=args.https)
+    handler_cls, db = build_handler(root, api_key, merged_env, https_enabled=args.https)
     server = http.server.ThreadingHTTPServer(("0.0.0.0", args.port), handler_cls)
 
     scheme = "http"
@@ -244,11 +656,12 @@ def main() -> None:
             scheme = "https"
 
     lan_ip = get_lan_ip()
-    print(f"\nACLC Library Portal + Full Backend + AI Librarian running on LAN:")
-    print(f"  This PC  : {scheme}://localhost:{args.port}/login.html")
-    print(f"  Dashboard: {scheme}://localhost:{args.port}/index.html")
-    print(f"  Phone    : {scheme}://{lan_ip}:{args.port}/login.html")
-    print(f"  Backend  : {'LibraryDB mounted (' + str(BACKEND_ROOT) + ')' if db else 'Static + AI only'}")
+    print(f"\nACLC Library Portal + Supabase Backend + AI Librarian running:")
+    print(f"  Login    : {scheme}://localhost:{args.port}/login")
+    print(f"  Dashboard: {scheme}://localhost:{args.port}/dashboard")
+    print(f"  Admin    : {scheme}://localhost:{args.port}/admin")
+    print(f"  Phone LAN: {scheme}://{lan_ip}:{args.port}/login")
+    print(f"  Supabase : {'Configured from env' if (os.getenv('SUPABASE_URL') or merged_env.get('SUPABASE_URL')) else 'Missing SUPABASE_URL'}")
     print(f"  AI Proxy : {'NVIDIA NIM ready' if api_key else 'Local fallback (no NVIDIA_API_KEY)'}\n")
 
     try:

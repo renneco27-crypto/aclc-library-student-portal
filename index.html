@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Cormorant+Garamond:wght@600;700&family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&display=swap" rel="stylesheet" />
-  <script src="./config/env.local.js" onerror="void 0"></script>
+  <script src="/env.js" onerror="void 0"></script>
   <script src="./config/env.js" onerror="void 0"></script>
   <script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js"></script>
 
@@ -1977,6 +1977,9 @@
             </button>
           </div>
 
+          <button class="btn-scan" id="reserveCartBtn" style="display:none;background:#C8A95C;color:#14241C;font-weight:700;">
+            <span>Reserve Cart (<span id="reserveCartCount">0</span>)</span>
+          </button>
           <button class="btn-scan" id="headerScanBtn">
             <!-- White 3D isometric cube inside viewfinder brackets -->
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
@@ -2043,6 +2046,15 @@
              CENTER MAIN COLUMN
              ================================================================ -->
         <div class="center-col">
+          <!-- Pending Fine Alert Banner (Part 5A Client-Side Guardrail) -->
+          <div id="pendingFineBanner" style="display:none;background:#FEF2F2;border:1px solid #FECACA;border-left:4px solid #DC2626;border-radius:12px;padding:12px 16px;margin-bottom:12px;align-items:center;justify-content:space-between;gap:12px;">
+            <div>
+              <div style="font-size:13px;font-weight:700;color:#991B1B;">Pending Fine Alert: <span id="pendingFineBannerAmt">₱0.00</span></div>
+              <div style="font-size:11.5px;color:#7F1D1D;margin-top:2px;">New book reservations are blocked until your balance is settled with the Librarian.</div>
+            </div>
+            <button type="button" class="p-btn" style="background:#B91C1C;" onclick="openClearanceReceiptModal()">View Clearance Receipt</button>
+          </div>
+
           <!-- 1. Greeting Row & KPI Pill -->
           <section class="greeting-row">
             <div>
@@ -2383,8 +2395,9 @@
     const getUnreadNotifs = () => DATA.notifications.filter((n) => n.unread);
     const getTimeGreeting = () => {
       const h = new Date().getHours();
-      return h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
+      return h < 12 ? "Magandang umaga" : h < 18 ? "Magandang hapon" : "Magandang gabi";
     };
+    DATA.reserveCart = [];
     function pushActivity(title, event, icon = "book") {
       const now = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
       DATA.activity.unshift({ title, event, time: `Today, ${now}`, icon });
@@ -2549,6 +2562,19 @@
       payBtn.disabled = fineTotal <= 0;
       payBtn.textContent = fineTotal > 0 ? "Pay Fine" : "Settled";
       payBtn.style.opacity = fineTotal > 0 ? "1" : "0.55";
+
+      const fineBanner = document.getElementById("pendingFineBanner");
+      if (fineBanner) {
+        fineBanner.style.display = fineTotal > 0 ? "flex" : "none";
+        const amtEl = document.getElementById("pendingFineBannerAmt");
+        if (amtEl) amtEl.textContent = php(fineTotal);
+      }
+      const cartBtn = document.getElementById("reserveCartBtn");
+      const cartCnt = document.getElementById("reserveCartCount");
+      if (cartBtn && cartCnt) {
+        cartCnt.textContent = (DATA.reserveCart || []).length;
+        cartBtn.style.display = (DATA.reserveCart || []).length > 0 ? "inline-flex" : "none";
+      }
 
       const resBadge = document.getElementById("sidebarResBadge");
       resBadge.textContent = activeRes.length;
@@ -2765,21 +2791,8 @@
         <button id="holdBtn" style="width:100%;padding:10px;background:#1B3025;color:#FFF;border-radius:8px;font-size:12.5px;font-weight:600;">${isAvail ? "Place Hold" : "Join Queue"}</button>
       `);
       document.getElementById("holdBtn").addEventListener("click", () => {
-        if (!DATA.reservations.some((r) => r.title === book.title && r.active)) {
-          DATA.reservations.unshift({
-            title: book.title,
-            author: book.author || "ACLC Collection",
-            queuePos: isAvail ? 1 : DATA.reservations.length + 1,
-            estReady: isAvail ? "Ready for pickup (24h)" : "In queue",
-            cover: book.cover || EMPTY_COVER_SVG,
-            active: true
-          });
-          persistReservationToSupabase(book.title, isAvail ? "hold" : "reserve");
-        }
-        pushActivity(book.title, isAvail ? "Hold placed (24h)" : "Joined reservation queue", "bookmark");
-        renderHomeData();
         closeModal();
-        showToast(`${isAvail ? "Hold placed" : "Joined queue"} for "${book.title}"!`);
+        addToReserveCart(book);
       });
     }
 
@@ -3027,13 +3040,14 @@
 
     const PANELS = {
       "My Loans": () => head("My Loans", `Books you have out right now (${DATA.loans.length} of ${DATA.library.loanLimit} limit). Renewals extend each by 7 days.`) +
-        card("", DATA.loans.map((l) => row(
+        card("", DATA.loans.length ? DATA.loans.map((l) => row(
           l.cover,
           l.title,
           `${l.author} · Due ${l.dueDate}`,
+          `<span class="p-tag warn">Not Returned Yet</span>` +
           `<span class="p-tag ${l.daysLeft <= 2 ? "warn" : ""}">${l.daysLeft} days left</span>` +
           `<button class="p-btn ghost" data-act="renew" data-t="${esc(l.title)}" ${l.renewed ? 'disabled style="opacity:.5"' : ""}>${l.renewed ? "Renewed" : "Renew"}</button>`
-        )).join("")),
+        )).join("") : '<p class="p-s">No active loans right now.</p>'),
       "Reservations": () => {
         const list = getActiveReservations();
         return head("Reservations", "We hold a reserved book for 24 hours once it comes back.") +
@@ -3214,31 +3228,15 @@
               : `<button class="p-btn ghost" data-act="reserve" data-t="${esc(b.title)}">Reserve</button>`
           )).join(""));
       },
-      "Admin": () => {
-        const snap = DATA.backendState || { books: [], members: [], loans: [] };
-        const totalCopies = (snap.books || []).reduce((s, b) => s + Number(b.copies || 1), 0);
-        const availCopies = (snap.books || []).reduce((s, b) => s + Number(b.available || 0), 0);
-        return head("Librarian Admin Portal", "Connected to ACLC Library Backend (LibraryDB + Supabase).") +
-          `<div class="adm-tabs" id="admTabs">
-            <button type="button" class="adm-tab active" data-adm-tab="overview">Overview</button>
-            <button type="button" class="adm-tab" data-adm-tab="books">Books (${(snap.books || []).length})</button>
-            <button type="button" class="adm-tab" data-adm-tab="circulation">Circulation (${(snap.loans || []).length})</button>
-            <button type="button" class="adm-tab" data-adm-tab="members">Members &amp; Clearance (${(snap.members || []).length})</button>
-            <button type="button" class="adm-tab" data-adm-tab="settings">Backend Settings</button>
-          </div>
-          <div id="admBody">
-            <div class="p-grid">
-              ${card("", `<div class="p-stat">${(snap.books || []).length}</div><div class="p-s">Catalog Titles (${totalCopies} copies)</div>`)}
-              ${card("", `<div class="p-stat">${availCopies}</div><div class="p-s">Available Copies</div>`)}
-              ${card("", `<div class="p-stat">${(snap.members || []).length}</div><div class="p-s">Registered Members</div>`)}
-              ${card("", `<div class="p-stat">${(snap.loans || []).length}</div><div class="p-s">Active Loans</div>`)}
-            </div>
-            ${card("Quick Backend Actions", `<div class="adm-actions">
-              <button type="button" class="p-btn" id="admRefreshBtn">Sync from LibraryDB</button>
-              <button type="button" class="p-btn ghost" id="admExportCsvBtn">Export Catalog CSV</button>
-            </div>`)}
-          </div>`;
-      },
+      "Admin": () => head("Librarian Admin Portal", "Live Supabase backend: Roster Verification, FIFO Reservation Queue, Dual Fine Guardrails, Receipts, and Analytics.") +
+        `<div class="adm-tabs" id="admTabs">
+          <button type="button" class="adm-tab active" data-adm-tab="roster">Student Excel Roster</button>
+          <button type="button" class="adm-tab" data-adm-tab="queue">Reservation Queue</button>
+          <button type="button" class="adm-tab" data-adm-tab="loans">Loan &amp; History</button>
+          <button type="button" class="adm-tab" data-adm-tab="reports">Reports &amp; Analytics</button>
+          <button type="button" class="adm-tab" data-adm-tab="books">Catalog &amp; Books</button>
+        </div>
+        <div id="admBody"><p class="p-s">Loading live Supabase data…</p></div>`,
       "Help": () => head("Help", `Library hours: ${DATA.library.hours}. Loan limit: ${DATA.library.loanLimit} books for ${DATA.library.loanDays} days.`) +
         card("", `<p class="p-s" style="margin-bottom:12px">For anything else, the AI Librarian can answer questions and take actions for you.</p><button class="p-btn" data-act="ai">Ask AI Librarian</button>`)
     };
@@ -3617,25 +3615,8 @@
         return;
       }
       if (act === "hold" || act === "reserve") {
-        const existing = DATA.reservations.find((r) => r.title === title && r.active);
-        if (existing) {
-          showToast(`You already have an active ${act} for ${title}.`);
-          return;
-        }
         const bookObj = DATA.catalog.find((c) => c.title === title) || { title, author: "ACLC Collection", cover: EMPTY_COVER_SVG };
-        DATA.reservations.unshift({
-          title: bookObj.title,
-          author: bookObj.author || "ACLC Collection",
-          queuePos: act === "hold" ? 1 : DATA.reservations.length + 1,
-          estReady: act === "hold" ? "Ready for pickup (24h)" : "In queue",
-          cover: bookObj.cover || EMPTY_COVER_SVG,
-          active: true
-        });
-        pushActivity(title, act === "hold" ? "Hold placed (24h)" : "Joined reservation queue", "bookmark");
-        persistReservationToSupabase(bookObj.title, act);
-        renderHomeData();
-        if (currentPanel === "Reservations") showPanel("Reservations");
-        showToast(act === "hold" ? `${title} is on hold for 24 hours.` : `Joined reservation queue for ${title}.`);
+        addToReserveCart(bookObj);
         return;
       }
       if (act === "shelf") {
@@ -4206,7 +4187,7 @@
         localStorage.removeItem("aclc_student_session");
         sessionStorage.removeItem("aclc_student_session");
       } catch (_) {}
-      window.location.href = "login.html";
+      window.location.href = "/login";
     });
 
     document.addEventListener("click", (e) => {
@@ -4248,12 +4229,210 @@
       }
     }
 
+    function openClearanceReceiptModal(overrideTotal) {
+      const total = Number(overrideTotal ?? getFineTotal());
+      openModal(`
+        <div style="border:1.5px solid #FECACA;border-radius:12px;padding:16px;background:#FFFBFB;">
+          <div style="display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #FEE2E2;padding-bottom:10px;margin-bottom:12px;">
+            <div>
+              <div style="font-size:11px;font-weight:700;letter-spacing:0.08em;color:#B91C1C;text-transform:uppercase;">ACLC Library Clearance Receipt</div>
+              <h3 style="font-size:17px;font-weight:700;color:#1B2A22;margin-top:2px;">Reservation Blocked — Unpaid Fine</h3>
+            </div>
+            <span class="p-tag warn" style="background:#FEE2E2;color:#991B1B;">HOLD</span>
+          </div>
+          <div style="font-size:12.5px;color:#374151;display:flex;flex-direction:column;gap:6px;margin-bottom:14px;">
+            <div><strong>Student:</strong> ${esc(DATA.student.fullName)} (${esc(DATA.student.idNumber)})</div>
+            <div><strong>Unpaid Balance:</strong> <span style="color:#B91C1C;font-weight:700;font-size:15px;">${php(total)}</span></div>
+            <div><strong>Reason:</strong> Outstanding overdue fine must be settled at the Librarian Desk before placing new reservations.</div>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button type="button" class="p-btn ghost" style="flex:1;" onclick="closeModal()">Close</button>
+            <button type="button" class="p-btn" style="flex:1;background:#B91C1C;" onclick="closeModal(); navigateTo('Fines');">View Fines</button>
+          </div>
+        </div>
+      `);
+    }
+
+    function addToReserveCart(book) {
+      if (!book || !book.title) return;
+      if (!DATA.reserveCart.some((b) => b.title === book.title)) {
+        DATA.reserveCart.push(book);
+        renderHomeData();
+        showToast(`Added "${book.title}" to Reserve Cart (${DATA.reserveCart.length}).`);
+      } else {
+        showToast(`"${book.title}" is already in your Reserve Cart.`);
+      }
+    }
+
+    function openReserveCartModal() {
+      const items = DATA.reserveCart || [];
+      openModal(`
+        <h3 style="font-size:16.5px;font-weight:700;color:#1B2A22;margin-bottom:4px;">Reserve Cart (${items.length})</h3>
+        <p style="font-size:12px;color:#65726B;margin-bottom:12px;">Confirm your selected titles to enter the FIFO reservation queue.</p>
+        <div style="display:flex;flex-direction:column;gap:8px;max-height:220px;overflow-y:auto;margin-bottom:14px;">
+          ${items.length ? items.map((b, i) => `
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;background:#F6F8F5;border-radius:8px;">
+              <div>
+                <div style="font-size:12.5px;font-weight:700;color:#1B2A22;">${esc(b.title)}</div>
+                <div style="font-size:11px;color:#65726B;">${esc(b.author || "ACLC Collection")}</div>
+              </div>
+              <button type="button" class="p-btn ghost" style="padding:4px 8px;font-size:11px;" data-rm-cart="${i}">Remove</button>
+            </div>`).join("") : '<p class="p-s">Your Reserve Cart is empty.</p>'}
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button type="button" class="p-btn ghost" style="flex:1;" onclick="closeModal()">Continue Browsing</button>
+          <button type="button" class="p-btn" id="lockReserveBtn" style="flex:1;" ${!items.length ? 'disabled style="opacity:.5"' : ""}>Lock and Reserve</button>
+        </div>
+      `);
+
+      modalBody.querySelectorAll("[data-rm-cart]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          DATA.reserveCart.splice(Number(btn.dataset.rmCart), 1);
+          renderHomeData();
+          openReserveCartModal();
+        });
+      });
+
+      document.getElementById("lockReserveBtn")?.addEventListener("click", async () => {
+        // Client-Side Guardrail (Part 5A)
+        const unpaid = getFineTotal();
+        if (unpaid > 0) {
+          openClearanceReceiptModal(unpaid);
+          return;
+        }
+        const btn = document.getElementById("lockReserveBtn");
+        btn.disabled = true;
+        btn.textContent = "Locking…";
+        try {
+          const resp = await fetch(`${API_BASE}/api/student/lock-reserve`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              student_name: DATA.student.fullName,
+              student_id: DATA.student.idNumber,
+              dept: DATA.student.dept,
+              items: DATA.reserveCart
+            })
+          });
+          const res = await resp.json();
+          if (resp.status === 403 || res.blocked) {
+            openClearanceReceiptModal(res.unpaid_total || unpaid);
+            return;
+          }
+          if (!resp.ok || !res.ok) {
+            showToast(res.error || "Could not lock reservations.");
+            btn.disabled = false;
+            btn.textContent = "Lock and Reserve";
+            return;
+          }
+          DATA.reserveCart.forEach((b, idx) => {
+            DATA.reservations.unshift({
+              title: b.title,
+              author: b.author || "ACLC Collection",
+              queuePos: idx + 1,
+              estReady: "In FIFO Queue",
+              cover: b.cover || EMPTY_COVER_SVG,
+              active: true
+            });
+            pushActivity(b.title, "Locked & reserved in queue", "bookmark");
+          });
+          DATA.reserveCart = [];
+          renderHomeData();
+          closeModal();
+          showToast(`Locked & reserved ${res.count || items.length} title(s) in queue!`);
+          if (currentPanel === "Reservations") showPanel("Reservations");
+        } catch (err) {
+          showToast("Server unreachable — start serve_lan.py to sync reservations.");
+          btn.disabled = false;
+          btn.textContent = "Lock and Reserve";
+        }
+      });
+    }
+
+    document.getElementById("reserveCartBtn")?.addEventListener("click", openReserveCartModal);
+
+    async function syncStudentLiveDashboard() {
+      if (!DATA.student.fullName || DATA.student.fullName === "Guest Visitor") return;
+      try {
+        const res = await fetch(`${API_BASE}/api/student/dashboard?name=${encodeURIComponent(DATA.student.fullName)}&id=${encodeURIComponent(DATA.student.idNumber)}`);
+        if (!res.ok) return;
+        const d = await res.json();
+        if (!d || !d.ok) return;
+        const activeLoans = (d.loans || []).filter((l) => !l.returned_at && String(l.status || "").toLowerCase() !== "returned");
+        DATA.loans = activeLoans.map((l) => {
+          const dueMs = new Date(l.due_date).getTime();
+          const daysLeft = Number.isFinite(dueMs) ? Math.max(0, Math.ceil((dueMs - Date.now()) / 86400000)) : 14;
+          return {
+            dbId: l.id,
+            title: l.book_title,
+            author: l.borrower_name || "ACLC Collection",
+            dueDate: l.due_date,
+            daysLeft,
+            cover: resolveLocalCover(l.book_title, l.cover_url),
+            renewed: Number(l.renewed_count || 0) > 0
+          };
+        });
+        DATA.reservations = (d.reservations || []).map((r, i) => ({
+          dbId: r.id,
+          title: r.book_title,
+          author: r.dept || "ACLC Commons",
+          queuePos: Number(r.queue_position || i + 1),
+          estReady: r.requested_date || "In Queue",
+          cover: resolveLocalCover(r.book_title, ""),
+          active: true
+        }));
+        DATA.fines = (d.fines || []).map((f) => ({
+          id: String(f.id),
+          title: f.book_title || "Overdue Fine",
+          detail: `Due ${f.due_date || "N/A"} · ${f.overdue_days || 1} day(s)`,
+          amount: Number(f.amount || 0),
+          paid: Number(f.paid || 0) === 1,
+          cover: resolveLocalCover(f.book_title, "")
+        }));
+        renderHomeData();
+        if (currentPanel !== "Home" && currentPanel !== "Admin") showPanel(currentPanel);
+      } catch (_) {}
+    }
+
+    function openOfficialReceiptModal(borrower, bookTitle, amount, paidAt) {
+      const receiptId = "RCP-" + String(Date.now()).slice(-6);
+      const html = `
+        <div id="officialReceiptBox" style="border:1.5px solid #D5DCD3;border-radius:12px;padding:18px;background:#FFFFFF;">
+          <div style="text-align:center;border-bottom:1px dashed #CBD5CE;padding-bottom:10px;margin-bottom:12px;">
+            <img src="images/aclc-logo.png" alt="ACLC" style="width:36px;height:36px;object-fit:contain;margin:0 auto 4px;display:block;" />
+            <div style="font-family:'Playfair Display',serif;font-size:16px;font-weight:700;color:#16281F;">ACLC College of Ormoc Library</div>
+            <div style="font-size:10.5px;letter-spacing:0.1em;color:#65726B;text-transform:uppercase;">Official Fine Payment Receipt</div>
+          </div>
+          <div style="font-size:12.5px;color:#1B2A22;display:flex;flex-direction:column;gap:6px;margin-bottom:14px;">
+            <div style="display:flex;justify-content:space-between;"><span>Receipt No.:</span><strong>${esc(receiptId)}</strong></div>
+            <div style="display:flex;justify-content:space-between;"><span>Student:</span><strong>${esc(borrower)}</strong></div>
+            <div style="display:flex;justify-content:space-between;"><span>Book:</span><strong>${esc(bookTitle)}</strong></div>
+            <div style="display:flex;justify-content:space-between;"><span>Amount Paid:</span><strong style="color:#166534;font-size:15px;">${php(amount)}</strong></div>
+            <div style="display:flex;justify-content:space-between;"><span>Status:</span><strong style="color:#166534;">PAID / CLEARED</strong></div>
+            <div style="display:flex;justify-content:space-between;"><span>Date:</span><span>${esc(new Date(paidAt || Date.now()).toLocaleString())}</span></div>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button type="button" class="p-btn ghost" style="flex:1;" onclick="closeModal()">Close</button>
+            <button type="button" class="p-btn" style="flex:1;" id="doPrintReceiptBtn">Print Receipt</button>
+          </div>
+        </div>
+      `;
+      openModal(html);
+      document.getElementById("doPrintReceiptBtn")?.addEventListener("click", () => {
+        const w = window.open("", "_blank", "width=460,height=560");
+        if (!w) return window.print();
+        w.document.write(`<!DOCTYPE html><html><head><title>Receipt ${receiptId}</title><style>body{font-family:Inter,sans-serif;padding:24px;}</style></head><body>${document.getElementById("officialReceiptBox").outerHTML}<script>setTimeout(()=>window.print(),200);<\/script></body></html>`);
+        w.document.close();
+      });
+    }
+
     function initAdminPanel() {
       const tabsEl = document.getElementById("admTabs");
       const bodyEl = document.getElementById("admBody");
       if (!tabsEl || !bodyEl) return;
 
-      let activeTab = "overview";
+      let activeTab = "roster";
+      let overviewCache = null;
 
       async function apiJson(url, opts) {
         const fullUrl = url.startsWith("http") ? url : `${API_BASE}${url}`;
@@ -4261,362 +4440,195 @@
         return r.json();
       }
 
-      function downloadCsv(filename, rows) {
-        const csv = rows.map((r) => r.map((v) => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")).join("\n");
-        const a = document.createElement("a");
-        a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
-        a.download = filename;
-        a.click();
-      }
-
-      function exportBooksXls(books) {
-        const xEsc = (v) => String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-        const headers = ["Title", "Author", "ISBN", "Category", "Copies", "Available", "Cover URL"];
-        const mkRow = (cells, isHeader) => "<Row>" + cells.map((c) => {
-          const isNum = !isHeader && typeof c === "number" && Number.isFinite(c);
-          return `<Cell><Data ss:Type="${isNum ? "Number" : "String"}">${xEsc(c)}</Data></Cell>`;
-        }).join("") + "</Row>";
-        const bodyRows = books.map((b) => mkRow([
-          b.title || "", b.author || "", b.isbn || "", b.category || "General",
-          Number(b.copies || 1), Number(b.available ?? b.copies ?? 1), b.cover_url || ""
-        ], false)).join("");
-        const xml = `<?xml version="1.0"?><?mso-application progid="Excel.Sheet"?>` +
-          `<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">` +
-          `<Worksheet ss:Name="Books"><Table>${mkRow(headers, true)}${bodyRows}</Table></Worksheet></Workbook>`;
-        const a = document.createElement("a");
-        a.href = URL.createObjectURL(new Blob([xml], { type: "application/vnd.ms-excel" }));
-        a.download = "ACLC_Library_Catalog.xls";
-        a.click();
-      }
-
-      function parseSpreadsheetRows(textContent) {
-        const rawText = String(textContent || "").trim();
-        if (!rawText) return [];
-        if (rawText.startsWith("<")) {
-          const doc = new DOMParser().parseFromString(rawText, "text/xml");
-          const rowNodes = Array.from(doc.getElementsByTagName("Row"));
-          const matrix = rowNodes.map((r) => {
-            const out = [];
-            let col = 0;
-            Array.from(r.getElementsByTagName("Cell")).forEach((cell) => {
-              const idxAttr = cell.getAttribute("ss:Index") || cell.getAttribute("Index");
-              if (idxAttr) col = Math.max(0, Number(idxAttr) - 1);
-              const d = cell.getElementsByTagName("Data")[0];
-              out[col] = d ? d.textContent.trim() : "";
-              col++;
-            });
-            return out;
-          });
-          if (matrix.length < 2) return [];
-          const hdrs = matrix[0].map((h) => String(h || "").toLowerCase().trim());
-          return matrix.slice(1).map((vals) => {
-            const obj = {};
-            hdrs.forEach((h, i) => { obj[h] = vals[i] ?? ""; });
-            return obj;
-          });
-        }
-        // CSV fallback
-        const lines = rawText.split(/\r?\n/).filter(Boolean);
-        if (lines.length < 2) return [];
-        const splitCsv = (line) => {
-          const res = [];
-          let cur = "", inQ = false;
-          for (let i = 0; i < line.length; i++) {
-            const ch = line[i];
-            if (ch === '"') { inQ = !inQ; continue; }
-            if (ch === "," && !inQ) { res.push(cur.trim()); cur = ""; continue; }
-            cur += ch;
-          }
-          res.push(cur.trim());
-          return res;
-        };
-        const hdrs = splitCsv(lines[0]).map((h) => h.toLowerCase());
-        return lines.slice(1).map((line) => {
-          const vals = splitCsv(line);
-          const obj = {};
-          hdrs.forEach((h, i) => { obj[h] = vals[i] ?? ""; });
-          return obj;
-        });
-      }
-
-      async function handleExcelImport(file, targetTab) {
-        if (!file) return;
-        const txt = await file.text();
-        const rows = parseSpreadsheetRows(txt);
-        if (!rows.length) return showToast("No book rows found in that file.");
-        let imported = 0;
-        for (const r of rows) {
-          const title = r.title || r["book title"] || "";
-          const isbn = r.isbn || r["isbn/barcode"] || r.barcode || `IMP-${Date.now()}-${imported}`;
-          if (!title) continue;
-          const payload = {
-            title,
-            author: r.author || "ACLC Collection",
-            isbn,
-            category: r.category || r.genre || "General",
-            copies: Math.max(1, Number(r.copies || 1)),
-            available: Math.max(0, Number(r.available ?? r.copies ?? 1)),
-            coverUrl: r["cover url"] || r.cover_url || r.cover || ""
-          };
-          if (window.location.protocol.startsWith("http")) {
-            const res = await apiJson("/api/state/push", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ action: "upsertBook", data: payload })
-            });
-            if (res && res.ok) imported++;
-          } else {
-            DATA.catalog.unshift({
-              title: payload.title,
-              author: payload.author,
-              shelf: `ACLC Commons · ${payload.category}`,
-              isbn: payload.isbn,
-              cover: resolveLocalCover(payload.title, payload.coverUrl),
-              available: payload.available > 0
-            });
-            imported++;
-          }
-        }
-        await syncLocalBackend();
-        renderTab(targetTab);
-        showToast(`Imported ${imported} book${imported === 1 ? "" : "s"} from ${file.name}!`);
+      async function loadOverview() {
+        overviewCache = await apiJson("/api/admin/overview");
+        return overviewCache;
       }
 
       async function renderTab(tab) {
         activeTab = tab;
         tabsEl.querySelectorAll(".adm-tab").forEach((b) => b.classList.toggle("active", b.dataset.admTab === tab));
-        const snap = DATA.backendState || (await syncLocalBackend()) || { books: [], members: [], loans: [] };
-
-        if (tab === "overview") {
-          const totalCopies = snap.books.reduce((s, b) => s + Number(b.copies || 1), 0);
-          const availCopies = snap.books.reduce((s, b) => s + Number(b.available || 0), 0);
-          bodyEl.innerHTML = `<div class="p-grid">
-            ${card("", `<div class="p-stat">${snap.books.length}</div><div class="p-s">Catalog Titles (${totalCopies} copies)</div>`)}
-            ${card("", `<div class="p-stat">${availCopies}</div><div class="p-s">Available Copies</div>`)}
-            ${card("", `<div class="p-stat">${snap.members.length}</div><div class="p-s">Registered Members</div>`)}
-            ${card("", `<div class="p-stat">${snap.loans.length}</div><div class="p-s">Active Loans</div>`)}
-          </div>` +
-          card("Quick Backend Actions", `<div class="adm-actions">
-            <button type="button" class="p-btn" id="admRefreshBtn">Sync from LibraryDB</button>
-            <button type="button" class="p-btn ghost" id="admExportXlsBtn">Export Excel (.xls)</button>
-            <button type="button" class="p-btn ghost" id="admExportCsvBtn">Export CSV</button>
-            <label class="p-btn ghost" style="cursor:pointer;">Import Excel (.xls/.csv)<input type="file" id="admImportFile" accept=".xls,.xml,.csv" hidden /></label>
-          </div>`);
-          document.getElementById("admRefreshBtn")?.addEventListener("click", async () => {
-            await syncLocalBackend();
-            renderTab("overview");
-            showToast("Synced with LibraryDB.");
-          });
-          document.getElementById("admExportXlsBtn")?.addEventListener("click", () => exportBooksXls(snap.books));
-          document.getElementById("admImportFile")?.addEventListener("change", (e) => handleExcelImport(e.target.files[0], "overview"));
-          document.getElementById("admExportCsvBtn")?.addEventListener("click", () => {
-            downloadCsv("aclc-library-catalog.csv", [
-              ["ID", "Title", "Author", "ISBN", "Category", "Copies", "Available"],
-              ...snap.books.map((b) => [b.id, b.title, b.author, b.isbn, b.category, b.copies, b.available])
-            ]);
-          });
+        bodyEl.innerHTML = '<p class="p-s">Syncing live Supabase records…</p>';
+        const ov = await loadOverview();
+        if (!ov || !ov.ok) {
+          bodyEl.innerHTML = `<div class="adm-banner">Could not load Supabase Admin data. Make sure <code>serve_lan.py</code> is running with <code>SUPABASE_URL</code> and <code>SUPABASE_SERVICE_ROLE_KEY</code> in <code>.env</code>.</div>`;
           return;
         }
 
-        if (tab === "books") {
-          bodyEl.innerHTML = card("Register / Add Book", `
+        // TAB 1: Student Excel Roster (Part 1)
+        if (tab === "roster") {
+          const roster = ov.roster || [];
+          bodyEl.innerHTML = card("Add Student to Master Roster", `
             <div class="adm-form">
-              <div class="adm-field"><label>ISBN / Barcode</label><input class="adm-input" id="admIsbn" placeholder="9780062315007" /></div>
-              <div class="adm-field"><label>Title</label><input class="adm-input" id="admTitle" placeholder="Book title" /></div>
-              <div class="adm-field"><label>Author</label><input class="adm-input" id="admAuthor" placeholder="Author name" /></div>
-              <div class="adm-field"><label>Category</label><input class="adm-input" id="admCat" value="General" /></div>
-              <div class="adm-field"><label>Copies</label><input class="adm-input" id="admCopies" type="number" min="1" value="1" /></div>
+              <div class="adm-field"><label>Full Name</label><input class="adm-input" id="rFullName" placeholder="Raffy Tulfo" /></div>
+              <div class="adm-field"><label>Email</label><input class="adm-input" id="rEmail" type="email" placeholder="raffy@aclc.edu.ph" /></div>
+              <div class="adm-field"><label>Student ID (optional)</label><input class="adm-input" id="rSid" placeholder="2026-00123" /></div>
+              <div class="adm-field"><label>Course / Dept</label><input class="adm-input" id="rCourse" value="BSIT" /></div>
             </div>
             <div class="adm-actions">
-              <button type="button" class="p-btn ghost" id="admIsbnLookup">Lookup ISBN</button>
-              <button type="button" class="p-btn" id="admSaveBook">Register Book</button>
-              <button type="button" class="p-btn ghost" id="admBooksXlsBtn">Export Excel (.xls)</button>
-              <label class="p-btn ghost" style="cursor:pointer;">Import Excel (.xls/.csv)<input type="file" id="admBooksImport" accept=".xls,.xml,.csv" hidden /></label>
+              <button type="button" class="p-btn" id="rAddBtn">Add to Roster</button>
+              <button type="button" class="p-btn ghost" id="rRefreshBtn">Refresh Roster</button>
             </div>
-          `) + card(`Catalog in LibraryDB (${snap.books.length})`, snap.books.length
-            ? snap.books.map((b) => row(
-                resolveLocalCover(b.title, b.cover_url),
-                b.title,
-                `${b.author || "Unknown"} · ISBN ${b.isbn || "N/A"} · ${b.category || "General"}`,
-                `<span class="p-tag">${b.available}/${b.copies} avail</span><button type="button" class="p-btn ghost" data-del-isbn="${esc(b.isbn || b.id)}">Delete</button>`
-              )).join("")
-            : '<p class="p-s">No books in LibraryDB yet.</p>');
+          `) + card(`Master Student Excel Roster (${roster.length})`, roster.length
+            ? roster.map((s) => `<div class="p-row"><div class="p-main"><div class="p-t">${esc(s.full_name)}</div><div class="p-s">${esc(s.email || "No email")} · ID ${esc(s.student_id)} · ${esc(s.course || "BSIT")}</div></div><span class="p-tag">Verified</span></div>`).join("")
+            : '<p class="p-s">No students in master roster yet.</p>');
 
-          document.getElementById("admBooksXlsBtn")?.addEventListener("click", () => exportBooksXls(snap.books));
-          document.getElementById("admBooksImport")?.addEventListener("change", (e) => handleExcelImport(e.target.files[0], "books"));
-          document.getElementById("admIsbnLookup").addEventListener("click", async () => {
-            const isbn = document.getElementById("admIsbn").value.trim();
-            if (!isbn) return showToast("Enter an ISBN first.");
-            const res = await apiJson(`/api/isbn?isbn=${encodeURIComponent(isbn)}`);
-            if (res && res.ok && res.book) {
-              document.getElementById("admTitle").value = res.book.title || "";
-              document.getElementById("admAuthor").value = res.book.author || "";
-              showToast("ISBN metadata loaded!");
-            } else {
-              showToast(res.error || "ISBN not found on OpenLibrary.");
-            }
-          });
-
-          document.getElementById("admSaveBook").addEventListener("click", async () => {
-            const payload = {
-              code: document.getElementById("admIsbn").value.trim(),
-              isbn: document.getElementById("admIsbn").value.trim(),
-              title: document.getElementById("admTitle").value.trim(),
-              author: document.getElementById("admAuthor").value.trim(),
-              category: document.getElementById("admCat").value.trim() || "General",
-              copies: Number(document.getElementById("admCopies").value || 1)
-            };
-            const res = await apiJson("/api/scan/register-book", {
+          document.getElementById("rAddBtn")?.addEventListener("click", async () => {
+            const full_name = document.getElementById("rFullName").value.trim();
+            const email = document.getElementById("rEmail").value.trim();
+            const student_id = document.getElementById("rSid").value.trim();
+            const course = document.getElementById("rCourse").value.trim() || "BSIT";
+            if (!full_name) return showToast("Full Name is required.");
+            const res = await apiJson("/api/roster", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify(payload)
+              body: JSON.stringify({ full_name, email, student_id, course })
             });
-            if (res && res.ok) {
-              await syncLocalBackend();
-              renderTab("books");
-              showToast("Book registered in LibraryDB.");
-            } else {
-              showToast(res.error || "Could not register book.");
-            }
+            if (res.ok) { showToast(`Added ${full_name} to Student Roster!`); renderTab("roster"); }
+            else showToast(res.error || "Could not add student.");
           });
-
-          bodyEl.querySelectorAll("[data-del-isbn]").forEach((btn) => {
-            btn.addEventListener("click", async () => {
-              const res = await apiJson("/api/state/push", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ action: "deleteBook", data: { isbn: btn.dataset.delIsbn } })
-              });
-              if (res && res.ok) {
-                await syncLocalBackend();
-                renderTab("books");
-                showToast("Book removed.");
-              }
-            });
-          });
+          document.getElementById("rRefreshBtn")?.addEventListener("click", () => renderTab("roster"));
           return;
         }
 
-        if (tab === "circulation") {
-          bodyEl.innerHTML = card("Issue / Return Book", `
-            <div class="adm-form">
-              <div class="adm-field"><label>Book Barcode / ISBN</label><input class="adm-input" id="admCircCode" placeholder="Scan or enter ISBN" /></div>
-              <div class="adm-field"><label>Student ID / Name</label><input class="adm-input" id="admCircMember" placeholder="23-10045 or Juan Dela Cruz" /></div>
+        // TAB 2: Reservation Queue (FIFO + Admin-Side Guardrail — Part 4 & Part 5B)
+        if (tab === "queue") {
+          const pending = (ov.reservations || []).filter((r) => !["fulfilled", "cancelled"].includes(String(r.status || "").toLowerCase()));
+          const unpaidMap = ov.unpaid_by_name || {};
+          bodyEl.innerHTML = card(`FIFO Reservation Queue (${pending.length})`, `
+            <div class="adm-actions" style="margin-top:0;margin-bottom:10px;">
+              <button type="button" class="p-btn ghost" id="qRefreshBtn">Refresh Queue</button>
             </div>
-            <div class="adm-actions">
-              <button type="button" class="p-btn" id="admBorrowBtn">Issue Book</button>
-              <button type="button" class="p-btn ghost" id="admReturnBtn">Return Book</button>
-            </div>
-          `) + card(`Active Loans (${snap.loans.length})`, snap.loans.length
-            ? snap.loans.map((l) => row(
-                resolveLocalCover(l.book_title || l.title, ""),
-                l.book_title || l.title || "Loan",
-                `Borrower: ${l.borrower_name || l.member_name || "Student"} · Due ${l.due_date || "N/A"}`,
-                `<button type="button" class="p-btn ghost" data-ret-loan="${esc(l.id)}" data-ret-code="${esc(l.isbn || l.barcode || "")}">Return</button>`
-              )).join("")
-            : '<p class="p-s">No active loans in LibraryDB.</p>');
-
-          document.getElementById("admBorrowBtn").addEventListener("click", async () => {
-            const code = document.getElementById("admCircCode").value.trim();
-            const memberInput = document.getElementById("admCircMember").value.trim();
-            const res = await apiJson("/api/scan/borrow", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ code, memberInput })
-            });
-            showToast(res.ok ? "Book issued!" : (res.error || "Issue failed."));
-            if (res.ok) { await syncLocalBackend(); renderTab("circulation"); }
-          });
-
-          document.getElementById("admReturnBtn").addEventListener("click", async () => {
-            const code = document.getElementById("admCircCode").value.trim();
-            const res = await apiJson("/api/scan/return", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ code })
-            });
-            showToast(res.ok ? "Book returned!" : (res.error || "Return failed."));
-            if (res.ok) { await syncLocalBackend(); renderTab("circulation"); }
-          });
-
-          bodyEl.querySelectorAll("[data-ret-loan]").forEach((btn) => {
-            btn.addEventListener("click", async () => {
-              const res = await apiJson("/api/scan/return", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ loanId: btn.dataset.retLoan, code: btn.dataset.retCode })
-              });
-              showToast(res.ok ? "Book returned!" : (res.error || "Return failed."));
-              if (res.ok) { await syncLocalBackend(); renderTab("circulation"); }
-            });
-          });
-          return;
-        }
-
-        if (tab === "members") {
-          bodyEl.innerHTML = card("Clearance, Smart ID Parser & Fine Payment", `
-            <div class="adm-form">
-              <div class="adm-field"><label>Student ID / Raw ID Text</label><input class="adm-input" id="admMemQuery" placeholder="23-10045 or Juan Dela Cruz BSIT" /></div>
-              <div class="adm-field"><label>Amount Tendered (₱)</label><input class="adm-input" id="admMemPaid" type="number" min="0" placeholder="Optional" /></div>
-            </div>
-            <div class="adm-actions">
-              <button type="button" class="p-btn ghost" id="admParseIdBtn">Parse ID</button>
-              <button type="button" class="p-btn" id="admCheckClrBtn">Check Clearance</button>
-              <button type="button" class="p-btn ghost" id="admPayFinesBtn">Pay Member Fines</button>
-            </div>
-            <div class="adm-banner" id="admClrOut" style="margin-top:10px;display:none;"></div>
-          `) + card(`Members (${snap.members.length})`, snap.members.length
-            ? snap.members.map((m) => `<div class="p-row"><div class="p-main"><div class="p-t">${esc(m.name)}</div><div class="p-s">${esc(m.student_id)} · ${esc(m.dept)}</div></div><span class="p-tag">${esc(m.status || "Active")}</span></div>`).join("")
-            : '<p class="p-s">No registered members yet.</p>');
-
-          const outEl = document.getElementById("admClrOut");
-          document.getElementById("admParseIdBtn").addEventListener("click", async () => {
-            const q = document.getElementById("admMemQuery").value.trim();
-            const res = await apiJson("/api/parse-id", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: q }) });
-            outEl.style.display = "block";
-            outEl.textContent = res.ok ? `Parsed → Name: ${res.full_name || "N/A"} | ID: ${res.student_id || "N/A"} | Dept: ${res.department || "N/A"}` : (res.error || "Could not parse ID.");
-          });
-          document.getElementById("admCheckClrBtn").addEventListener("click", async () => {
-            const q = document.getElementById("admMemQuery").value.trim();
-            const res = await apiJson(`/api/members/clearance?query=${encodeURIComponent(q)}`);
-            outEl.style.display = "block";
-            outEl.textContent = res.ok
-              ? `Clearance: ${res.cleared ? "CLEARED" : "HOLD"} · Overdue loans: ${(res.overdue_loans || []).length} · Total due: ₱${Number(res.total_due || 0).toFixed(2)}`
-              : (res.error || "Lookup failed.");
-          });
-          document.getElementById("admPayFinesBtn").addEventListener("click", async () => {
-            const q = document.getElementById("admMemQuery").value.trim();
-            const tendered = document.getElementById("admMemPaid").value.trim();
-            const res = await apiJson("/api/members/pay-fines", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ query: q, tendered: tendered || undefined }) });
-            outEl.style.display = "block";
-            outEl.textContent = res.ok ? `Fines settled! Paid: ₱${Number(res.paid_amount || 0).toFixed(2)}` : (res.error || "Payment failed.");
-          });
-          return;
-        }
-
-        if (tab === "settings") {
-          let gmailTxt = "Checking Gmail integration...";
-          try {
-            const g = await apiJson("/api/integrations/gmail/status");
-            gmailTxt = g.configured ? "Gmail Apps Script configured & ready." : "Gmail Apps Script not configured in .env.";
-          } catch (_) { gmailTxt = "Backend unreachable."; }
-
-          bodyEl.innerHTML = card("Admin Session & Integrations", `
-            <div class="adm-banner" style="margin-bottom:12px;">${esc(gmailTxt)}</div>
-            <div class="adm-form">
-              <div class="adm-field"><label>Admin Email</label><input class="adm-input" id="admLoginEmail" type="email" placeholder="librarian@aclc.edu.ph" /></div>
-              <div class="adm-field"><label>Password</label><input class="adm-input" id="admLoginPass" type="password" placeholder="Password" /></div>
-            </div>
-            <div class="adm-actions">
-              <button type="button" class="p-btn" id="admLoginBtn">Sign In to Backend</button>
-            </div>
+            ${pending.length ? pending.map((r, idx) => {
+              const reqName = r.requester_name || "Student";
+              const unpaid = Number(unpaidMap[reqName.trim().toLowerCase()] || 0);
+              const isFirst = idx === 0;
+              return `<div class="p-row" style="flex-wrap:wrap;">
+                <div class="p-main">
+                  <div class="p-t">#${idx + 1} · ${esc(r.book_title)}</div>
+                  <div class="p-s">Student: <strong>${esc(reqName)}</strong> (${esc(r.dept || "BSIT")}) · Requested ${esc(r.requested_date || "")}</div>
+                  ${unpaid > 0 ? `<div style="margin-top:4px;font-size:11.5px;font-weight:700;color:#B91C1C;">⚠️ Unresolved ${php(unpaid)} fine — Admin Guardrail Active</div>` : ""}
+                </div>
+                <div style="display:flex;align-items:center;gap:6px;">
+                  ${isFirst && unpaid <= 0 ? '<span class="p-tag">Eligible / First in Line</span>' : ""}
+                  <button type="button" class="p-btn" data-approve-res="${esc(r.id)}" data-res-title="${esc(r.book_title)}" data-res-user="${esc(reqName)}" data-res-bookid="${esc(r.book_id || "")}" ${unpaid > 0 ? 'disabled style="opacity:.45;cursor:not-allowed;background:#991B1B;" title="Blocked by unresolved fine"' : ""}>Approve and Issue</button>
+                </div>
+              </div>`;
+            }).join("") : '<p class="p-s">Reservation queue is empty.</p>'}
           `);
-          document.getElementById("admLoginBtn").addEventListener("click", async () => {
-            const email = document.getElementById("admLoginEmail").value.trim();
-            const password = document.getElementById("admLoginPass").value;
-            const res = await apiJson("/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, password }) });
-            showToast(res.ok ? "Backend admin session active!" : (res.error || "Sign in failed."));
+          document.getElementById("qRefreshBtn")?.addEventListener("click", () => renderTab("queue"));
+          bodyEl.querySelectorAll("[data-approve-res]").forEach((btn) => {
+            btn.addEventListener("click", async () => {
+              const res = await apiJson("/api/admin/approve-issue", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  reservation_id: Number(btn.dataset.approveRes),
+                  book_title: btn.dataset.resTitle,
+                  requester_name: btn.dataset.resUser,
+                  book_id: btn.dataset.resBookid ? Number(btn.dataset.resBookid) : undefined
+                })
+              });
+              if (res.ok) { showToast(`Approved & issued "${btn.dataset.resTitle}" to ${btn.dataset.resUser}!`); renderTab("queue"); }
+              else showToast(res.error || "Approval blocked.");
+            });
           });
+          return;
+        }
+
+        // TAB 3: Loan & History (Assign Fine ₱50, Pay and Print Receipt, Mark as Returned — Part 5 & Part 6)
+        if (tab === "loans") {
+          const loans = ov.loans || [];
+          const fineLogs = ov.fine_logs || [];
+          bodyEl.innerHTML = card(`Loan & History (${loans.length})`, `
+            <div class="adm-actions" style="margin-top:0;margin-bottom:10px;">
+              <button type="button" class="p-btn ghost" id="lRefreshBtn">Refresh Loans</button>
+            </div>
+            ${loans.length ? loans.map((l) => {
+              const isReturned = Boolean(l.returned_at) || String(l.status || "").toLowerCase() === "returned";
+              const openFine = fineLogs.find((f) => Number(f.paid || 0) === 0 && String(f.borrower_name || "").toLowerCase() === String(l.borrower_name || "").toLowerCase());
+              return `<div class="p-row" style="flex-wrap:wrap;">
+                <div class="p-main">
+                  <div class="p-t">${esc(l.book_title)}</div>
+                  <div class="p-s">Borrower: <strong>${esc(l.borrower_name)}</strong> · Due ${esc(l.due_date || "N/A")} ${openFine ? `· <strong style="color:#B91C1C;">Unpaid Fine: ${php(openFine.amount)}</strong>` : ""}</div>
+                </div>
+                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                  <span class="p-tag ${isReturned ? "" : "warn"}">${isReturned ? "Returned" : "Not Returned Yet"}</span>
+                  ${!isReturned ? `<button type="button" class="p-btn ghost" data-assign-fine="${esc(l.id)}" data-f-user="${esc(l.borrower_name)}" data-f-book="${esc(l.book_title)}" data-f-due="${esc(l.due_date || "")}">Assign Fine (₱50)</button>` : ""}
+                  ${openFine ? `<button type="button" class="p-btn" style="background:#B45309;" data-pay-print="${esc(openFine.id)}" data-p-user="${esc(l.borrower_name)}" data-p-book="${esc(openFine.book_title || l.book_title)}" data-p-amt="${esc(openFine.amount)}">Pay and Print</button>` : ""}
+                  ${!isReturned ? `<button type="button" class="p-btn" data-mark-ret="${esc(l.id)}">Mark as Returned</button>` : ""}
+                </div>
+              </div>`;
+            }).join("") : '<p class="p-s">No loans recorded yet.</p>'}
+          `);
+
+          document.getElementById("lRefreshBtn")?.addEventListener("click", () => renderTab("loans"));
+          bodyEl.querySelectorAll("[data-assign-fine]").forEach((btn) => {
+            btn.addEventListener("click", async () => {
+              const rawAmt = prompt(`Assign overdue fine (₱) for ${btn.dataset.fUser}:`, "50");
+              const amount = Number(rawAmt);
+              if (!rawAmt || !Number.isFinite(amount) || amount <= 0) return;
+              const res = await apiJson("/api/admin/assign-fine", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ borrower_name: btn.dataset.fUser, book_title: btn.dataset.fBook, due_date: btn.dataset.fDue, amount })
+              });
+              if (res.ok) { showToast(`Assigned ${php(amount)} fine to ${btn.dataset.fUser}.`); renderTab("loans"); }
+              else showToast(res.error || "Could not assign fine.");
+            });
+          });
+          bodyEl.querySelectorAll("[data-pay-print]").forEach((btn) => {
+            btn.addEventListener("click", async () => {
+              const res = await apiJson("/api/admin/pay-fine", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ fine_id: Number(btn.dataset.payPrint), borrower_name: btn.dataset.pUser })
+              });
+              if (res.ok) {
+                showToast(`Settled ${php(btn.dataset.pAmt)} fine for ${btn.dataset.pUser}!`);
+                openOfficialReceiptModal(btn.dataset.pUser, btn.dataset.pBook, Number(btn.dataset.pAmt), res.paid_at);
+                renderTab("loans");
+              } else showToast(res.error || "Payment failed.");
+            });
+          });
+          bodyEl.querySelectorAll("[data-mark-ret]").forEach((btn) => {
+            btn.addEventListener("click", async () => {
+              const res = await apiJson("/api/admin/return-loan", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ loan_id: Number(btn.dataset.markRet) })
+              });
+              if (res.ok) { showToast("Book marked as returned!"); renderTab("loans"); }
+              else showToast(res.error || "Return failed.");
+            });
+          });
+          return;
+        }
+
+        // TAB 4: Reports & Analytics (Money Collected — Part 7)
+        if (tab === "reports") {
+          const activeLoansCount = (ov.loans || []).filter((l) => !l.returned_at && String(l.status || "").toLowerCase() !== "returned").length;
+          const paidLogs = (ov.fine_logs || []).filter((f) => Number(f.paid || 0) === 1);
+          bodyEl.innerHTML = `<div class="p-grid">
+            ${card("", `<div class="p-stat" style="color:#166534;">${php(ov.money_collected || 0)}</div><div class="p-s">Money Collected (Real-Time)</div>`)}
+            ${card("", `<div class="p-stat" style="color:#B45309;">${php(ov.outstanding_fines || 0)}</div><div class="p-s">Outstanding Unpaid Fines</div>`)}
+            ${card("", `<div class="p-stat">${activeLoansCount}</div><div class="p-s">Active Loans</div>`)}
+            ${card("", `<div class="p-stat">${(ov.roster || []).length}</div><div class="p-s">Verified Roster Students</div>`)}
+          </div>` + card(`Collected Payments (${paidLogs.length})`, paidLogs.length
+            ? paidLogs.map((f) => `<div class="p-row"><div class="p-main"><div class="p-t">${esc(f.borrower_name)} · ${esc(f.book_title)}</div><div class="p-s">Paid ${esc(f.paid_at ? new Date(f.paid_at).toLocaleString() : "Today")}</div></div><span class="p-tag">${php(f.amount)}</span></div>`).join("")
+            : '<p class="p-s">No fine payments collected yet.</p>');
+          return;
+        }
+
+        // TAB 5: Catalog & Books
+        if (tab === "books") {
+          const books = dedupeCatalog((ov.books || []).map((b) => ({ ...b, title: b.title || "Untitled" })));
+          bodyEl.innerHTML = card(`Catalog Books (${books.length} unique titles)`, books.slice(0, 60).map((b) => row(
+            resolveLocalCover(b.title, b.cover_url),
+            b.title,
+            `${b.author || "ACLC Collection"} · ISBN ${b.isbn || "N/A"} · ${b.category || "General"}`,
+            `<span class="p-tag">${b.available ?? 1}/${b.copies ?? 1} avail</span>`
+          )).join(""));
         }
       }
 
@@ -4633,8 +4645,9 @@
       renderHomeData();
       if (currentPanel !== "Home") showPanel(currentPanel);
     });
-    hydrateFromSupabase();
-    if (window.location.hash === "#3d-library") navigateTo("3D Library");
+    hydrateFromSupabase().then(() => syncStudentLiveDashboard());
+    if (window.location.pathname.endsWith("/admin") || window.location.hash === "#admin") navigateTo("Admin");
+    else if (window.location.pathname.endsWith("/3d-library") || window.location.hash === "#3d-library") navigateTo("3D Library");
   </script>
 </body>
 </html>
