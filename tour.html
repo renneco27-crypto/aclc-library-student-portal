@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ACLC Library — Interactive Scroll Tour (0:03 – 0:52)</title>
+  <title>ACLC Library — Interactive Video Scroll Tour (0:03 – 0:52)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&display=swap" rel="stylesheet" />
@@ -11,7 +11,6 @@
     :root {
       --bg-dark: #0B120E;
       --gold: #E8C678;
-      --gold-dim: #C8A65B;
       --ink: #F5F6F2;
       --muted: #B6C0BA;
     }
@@ -26,10 +25,10 @@
       -webkit-font-smoothing: antialiased;
     }
 
-    /* Tall scroll track driving the 5-stop 1.4x zoom tour */
+    /* Tall scroll track driving continuous 3s -> 52s video scrubbing + 1.4x zoom */
     .tour-track {
       position: relative;
-      height: 580vh;
+      height: 620vh;
     }
 
     .tour-stage {
@@ -42,29 +41,26 @@
       background: #080E0B;
     }
 
-    /* Stacked 1080p still frames */
-    .frame-layer {
+    .video-wrap {
       position: absolute;
       inset: 0;
-      opacity: 0;
-      will-change: transform, opacity;
-      pointer-events: none;
+      will-change: transform;
+      transform-origin: 50% 50%;
     }
 
-    .frame-layer img {
+    .video-wrap video {
       width: 100%;
       height: 100%;
       object-fit: cover;
       display: block;
-      user-select: none;
+      background: #080E0B;
     }
 
-    /* Atmospheric vignette so editorial text stays crisp over any frame */
     .stage-vignette {
       position: absolute;
       inset: 0;
       background:
-        linear-gradient(180deg, rgba(8, 14, 11, 0.72) 0%, rgba(8, 14, 11, 0.14) 28%, rgba(8, 14, 11, 0.18) 60%, rgba(8, 14, 11, 0.88) 100%),
+        linear-gradient(180deg, rgba(8, 14, 11, 0.72) 0%, rgba(8, 14, 11, 0.12) 28%, rgba(8, 14, 11, 0.18) 60%, rgba(8, 14, 11, 0.88) 100%),
         radial-gradient(ellipse at center, transparent 48%, rgba(6, 10, 8, 0.65) 100%);
       pointer-events: none;
       z-index: 4;
@@ -147,6 +143,7 @@
       z-index: 10;
       max-width: 680px;
       pointer-events: none;
+      transition: opacity 0.28s ease, transform 0.28s ease;
     }
 
     .stop-tag {
@@ -263,7 +260,7 @@
     }
 
     @media (prefers-reduced-motion: reduce) {
-      .frame-layer { transform: none !important; }
+      .video-wrap { transform: none !important; }
     }
 
     @media (max-width: 720px) {
@@ -283,7 +280,7 @@
     </a>
 
     <div class="top-actions">
-      <button type="button" class="pill-btn" id="autoPlayBtn">Auto-Scroll Tour</button>
+      <button type="button" class="pill-btn" id="autoPlayBtn">Auto-Fast-Forward</button>
       <a class="pill-btn" href="login.html">Welcome Portal</a>
       <a class="pill-btn gold" href="index.html">Open Dashboard</a>
     </div>
@@ -291,19 +288,16 @@
 
   <main class="tour-track" id="tourTrack">
     <div class="tour-stage">
-      <!-- 5 Extracted 1080p Video Frames -->
-      <div class="frame-layer" id="frame0"><img src="images/tour-03s.jpg" alt="Library entrance at 3 seconds" /></div>
-      <div class="frame-layer" id="frame1"><img src="images/tour-09s.jpg" alt="Study tables at 9 seconds" /></div>
-      <div class="frame-layer" id="frame2"><img src="images/tour-14s.jpg" alt="Book stacks at 14 seconds" /></div>
-      <div class="frame-layer" id="frame3"><img src="images/tour-39s.jpg" alt="Librarian reception at 39 seconds" /></div>
-      <div class="frame-layer" id="frame4"><img src="images/tour-52s.jpg" alt="Library opening at 52 seconds" /></div>
+      <div class="video-wrap" id="videoWrap">
+        <video id="tourVideo" src="media/tour.mp4" poster="images/tour-03s.jpg" muted playsinline preload="auto"></video>
+      </div>
 
       <div class="stage-vignette" aria-hidden="true"></div>
 
       <section class="caption-wrap" aria-live="polite">
         <div class="stop-tag" id="stopTag">0:03 · STOP 1 OF 5</div>
         <h1 class="stop-title" id="stopTitle">Step Inside the Library</h1>
-        <p class="stop-desc" id="stopDesc">Scroll down to glide forward at 1.4× zoom speed through the ACLC College Learning Commons.</p>
+        <p class="stop-desc" id="stopDesc">Scroll down to fast-forward the walkthrough continuously from 0:03 to 0:52 with a 1.4× forward zoom.</p>
       </section>
     </div>
   </main>
@@ -318,62 +312,65 @@
     </nav>
 
     <div class="zoom-meter">
+      <span id="timeReadout">0:03</span>
+      <span>·</span>
       <span id="zoomReadout">1.00×</span>
       <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
-      <span id="scrollHint">Scroll to zoom</span>
     </div>
   </footer>
 
   <script>
     const STOPS = [
       {
-        id: "frame0",
-        time: "0:03",
-        label: "0:03 · STOP 1 OF 5",
+        p: 0.00,
+        sec: 3,
+        label: "0:03 · ENTRANCE",
         title: "Step Inside the Library",
-        desc: "Starting at the 3-second mark — scroll forward to glide through the ACLC College Learning Commons at 1.4× zoom speed.",
+        desc: "Starting at 3 seconds — scroll down to fast-forward smoothly through the ACLC College Learning Commons.",
         origin: "50% 48%"
       },
       {
-        id: "frame1",
-        time: "0:09",
-        label: "0:09 · STOP 2 OF 5 · STUDY TABLES",
+        p: 0.22,
+        sec: 9,
+        label: "0:09 · STUDY TABLES",
         title: "The Study Tables",
         desc: "Quiet, sunlit reading tables designed for solo focus, group research, and laptop study sessions.",
         origin: "48% 58%"
       },
       {
-        id: "frame2",
-        time: "0:14",
-        label: "0:14 · STOP 3 OF 5 · THE BOOKS",
+        p: 0.42,
+        sec: 14,
+        label: "0:14 · THE BOOKS",
         title: "The Books & Stacks",
         desc: "Browse curated academic references, fiction, and course reserves — every volume indexed for instant ISBN & QR lookup.",
         origin: "52% 46%"
       },
       {
-        id: "frame3",
-        time: "0:39",
-        label: "0:39 · STOP 4 OF 5 · LIBRARIAN RECEPTION",
+        p: 0.78,
+        sec: 39,
+        label: "0:39 · LIBRARIAN RECEPTION",
         title: "Librarian Reception",
-        desc: "Scan your Digital Library Card at the reception desk for fast check-outs, renewals, and clearance verification.",
+        desc: "Fast-forwarding down the aisle to the reception desk for instant check-outs, renewals, and clearance.",
         origin: "50% 50%"
       },
       {
-        id: "frame4",
-        time: "0:52",
-        label: "0:52 · STOP 5 OF 5 · LIBRARY OPENING",
+        p: 1.00,
+        sec: 52,
+        label: "0:52 · LIBRARY OPENING",
         title: "Welcome to the Library Opening",
         desc: "Your Learning Commons is open Mon–Sat, 8:00 AM – 6:00 PM. Ready to borrow, reserve, and explore.",
         origin: "50% 45%"
       }
     ];
 
-    const ZOOM_SPEED = 1.4; // 1.4x forward zoom factor
+    const MAX_ZOOM = 1.4; // 1.4x forward zoom
     const track = document.getElementById("tourTrack");
-    const frames = STOPS.map((s) => document.getElementById(s.id));
+    const video = document.getElementById("tourVideo");
+    const videoWrap = document.getElementById("videoWrap");
     const stopTag = document.getElementById("stopTag");
     const stopTitle = document.getElementById("stopTitle");
     const stopDesc = document.getElementById("stopDesc");
+    const timeReadout = document.getElementById("timeReadout");
     const zoomReadout = document.getElementById("zoomReadout");
     const progressFill = document.getElementById("progressFill");
     const chips = Array.from(document.querySelectorAll(".stop-chip"));
@@ -381,30 +378,57 @@
 
     let targetProgress = 0;
     let smoothProgress = 0;
+    let smoothTime = 3;
     let activeStop = -1;
     let autoPlay = false;
 
     const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
+    const fmtTime = (sec) => {
+      const s = Math.max(0, Math.round(sec));
+      return `0:${String(s).padStart(2, "0")}`;
+    };
+
+    // Piecewise linear mapping so scroll hits 3s -> 9s -> 14s -> 39s -> 52s continuously
+    function progressToVideoTime(p) {
+      for (let i = 0; i < STOPS.length - 1; i++) {
+        const a = STOPS[i];
+        const b = STOPS[i + 1];
+        if (p <= b.p) {
+          const t = (p - a.p) / Math.max(0.0001, b.p - a.p);
+          return a.sec + t * (b.sec - a.sec);
+        }
+      }
+      return STOPS[STOPS.length - 1].sec;
+    }
 
     function updateScrollTarget() {
       const maxScroll = Math.max(1, track.offsetHeight - window.innerHeight);
       targetProgress = clamp(window.scrollY / maxScroll, 0, 1);
     }
 
-    function applyStopText(idx) {
+    function applyStopText(p) {
+      let idx = 0;
+      for (let i = 0; i < STOPS.length; i++) {
+        if (p >= STOPS[i].p - 0.06) idx = i;
+      }
       if (idx === activeStop) return;
       activeStop = idx;
       const s = STOPS[idx];
       stopTag.textContent = s.label;
       stopTitle.textContent = s.title;
       stopDesc.textContent = s.desc;
+      videoWrap.style.transformOrigin = s.origin;
       chips.forEach((c, i) => c.classList.toggle("active", i === idx));
     }
+
+    video.addEventListener("loadedmetadata", () => {
+      video.currentTime = 3;
+    });
 
     function render() {
       if (autoPlay) {
         const maxScroll = Math.max(1, track.offsetHeight - window.innerHeight);
-        const nextY = window.scrollY + 2.4;
+        const nextY = window.scrollY + 3.2;
         if (nextY >= maxScroll) {
           autoPlay = false;
           autoPlayBtn.textContent = "Replay Tour";
@@ -413,35 +437,22 @@
         }
       }
 
-      // Exponential lerp damping for buttery-smooth 1.4x scroll zoom
-      smoothProgress += (targetProgress - smoothProgress) * 0.12;
+      // Exponential lerp damping for smooth scroll scrubbing + 1.4x zoom
+      smoothProgress += (targetProgress - smoothProgress) * 0.14;
+      const targetSec = progressToVideoTime(smoothProgress);
+      smoothTime += (targetSec - smoothTime) * 0.22;
 
-      const count = STOPS.length;
-      const scaled = smoothProgress * (count - 1);
-      const currentIdx = Math.min(count - 1, Math.round(scaled));
-      applyStopText(currentIdx);
+      if (video.readyState >= 1 && !video.seeking && Math.abs(video.currentTime - smoothTime) > 0.03) {
+        video.currentTime = clamp(smoothTime, 0, video.duration || 55);
+      }
 
-      // Compute per-frame opacity + 1.0 -> 1.4x forward zoom
-      let displayZoom = 1.0;
-      frames.forEach((el, i) => {
-        const dist = scaled - i; // 0 when centered on stop i, +1 when reaching stop i+1
-        let opacity = 0;
-        let scale = 1.0;
+      // 1.00x -> 1.40x zoom as you scroll forward
+      const zoom = 1 + smoothProgress * (MAX_ZOOM - 1);
+      videoWrap.style.transform = `scale(${zoom.toFixed(4)})`;
 
-        if (dist >= -1 && dist <= 1) {
-          opacity = 1 - Math.abs(dist);
-          // Smooth forward zoom at 1.4x speed as user scrolls into & through this stop
-          const localProgress = clamp((dist + 0.5) / 1.5, 0, 1);
-          scale = 1 + localProgress * (ZOOM_SPEED - 1);
-        }
-        if (i === currentIdx) displayZoom = scale;
-
-        el.style.opacity = opacity.toFixed(4);
-        el.style.transformOrigin = STOPS[i].origin;
-        el.style.transform = `scale(${scale.toFixed(4)})`;
-      });
-
-      zoomReadout.textContent = `${displayZoom.toFixed(2)}×`;
+      applyStopText(smoothProgress);
+      timeReadout.textContent = fmtTime(smoothTime);
+      zoomReadout.textContent = `${zoom.toFixed(2)}×`;
       progressFill.style.width = `${(smoothProgress * 100).toFixed(1)}%`;
 
       requestAnimationFrame(render);
@@ -450,11 +461,10 @@
     chips.forEach((chip) => {
       chip.addEventListener("click", () => {
         autoPlay = false;
-        autoPlayBtn.textContent = "Auto-Scroll Tour";
+        autoPlayBtn.textContent = "Auto-Fast-Forward";
         const idx = Number(chip.dataset.stop);
         const maxScroll = Math.max(1, track.offsetHeight - window.innerHeight);
-        const y = (idx / (STOPS.length - 1)) * maxScroll;
-        window.scrollTo({ top: y, behavior: "smooth" });
+        window.scrollTo({ top: STOPS[idx].p * maxScroll, behavior: "smooth" });
       });
     });
 
@@ -462,7 +472,7 @@
       const maxScroll = Math.max(1, track.offsetHeight - window.innerHeight);
       if (window.scrollY >= maxScroll - 8) window.scrollTo(0, 0);
       autoPlay = !autoPlay;
-      autoPlayBtn.textContent = autoPlay ? "Pause Tour" : "Auto-Scroll Tour";
+      autoPlayBtn.textContent = autoPlay ? "Pause Tour" : "Auto-Fast-Forward";
     });
 
     window.addEventListener("scroll", updateScrollTarget, { passive: true });
