@@ -23,7 +23,9 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: radial-gradient(ellipse at 50% 35%, #16261D 0%, var(--mat-bg) 55%, var(--mat-deep) 100%);
+      background:
+        linear-gradient(rgba(8, 14, 10, 0.84), rgba(8, 14, 10, 0.90)),
+        url("images/tour-14s-lit.jpg") center / cover no-repeat;
       color: var(--ink);
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
       -webkit-font-smoothing: antialiased;
@@ -500,8 +502,8 @@
 
       <div class="frame-mat">
         <div class="video-wrap" id="videoWrap">
-          <video id="tourVideo" src="media/tour.mp4" poster="images/tour-03s-lit.jpg" muted playsinline preload="auto"></video>
-          <img class="lit-still is-visible" id="litStill" src="images/tour-03s-lit.jpg" alt="Relit library interior" />
+          <video id="tourVideo" src="media/tour.mp4" poster="images/tour-14s-lit.jpg" muted playsinline preload="auto"></video>
+          <img class="lit-still is-visible" id="litStill" src="images/tour-14s-lit.jpg" alt="Relit library interior" />
         </div>
 
         <div class="frame-vignette" aria-hidden="true"></div>
