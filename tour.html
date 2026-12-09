@@ -119,13 +119,17 @@
     .study-fx {
       position: absolute;
       inset: 0;
-      z-index: 4;
+      z-index: 10;
       pointer-events: none;
       opacity: 0;
       transition: opacity 0.3s ease;
     }
     .study-fx.is-active {
       opacity: 1;
+    }
+    .study-fx.is-active .lamp-hotspot,
+    .study-fx.is-active .book-splice-zone,
+    .study-fx.is-active .table-3d-pad {
       pointer-events: auto;
     }
 
@@ -169,14 +173,15 @@
       top: 3.97%;
       width: 13.99%;
       height: 18.92%;
+      z-index: 12;
       cursor: pointer;
       overflow: hidden;
       border-radius: 2px;
-      box-shadow: inset 0 0 0 1px rgba(232, 198, 120, 0);
+      box-shadow: inset 0 0 0 1px rgba(232, 198, 120, 0.22);
       transition: box-shadow 0.2s;
     }
     .book-splice-zone:hover {
-      box-shadow: inset 0 0 0 1.5px rgba(232, 198, 120, 0.75);
+      box-shadow: inset 0 0 0 1.5px rgba(232, 198, 120, 0.9), 0 0 18px rgba(232, 198, 120, 0.35);
     }
     .book-splice-zone img {
       position: absolute;
@@ -407,41 +412,41 @@
         <div class="video-wrap" id="videoWrap">
           <video id="tourVideo" src="media/tour.mp4" poster="images/tour-03s-lit.jpg" muted playsinline preload="auto"></video>
           <img class="lit-still is-visible" id="litStill" src="images/tour-03s-lit.jpg" alt="Relit library interior" />
+        </div>
 
-          <!-- Interactive Study Tables Layer (Lights + Cropped Book Splice + 3D Tabletop Div) -->
-          <div class="study-fx" id="studyFx">
-            <button type="button" class="lamp-hotspot" id="lampLeft" style="left:24.5%;top:6%;width:14%;height:11%;" aria-label="Toggle table lights" data-tip="Click to toggle lights"></button>
-            <button type="button" class="lamp-hotspot" id="lampRight" style="left:43.5%;top:15%;width:10%;height:9%;" aria-label="Toggle table lights" data-tip="Click to toggle lights"></button>
+        <div class="frame-vignette" aria-hidden="true"></div>
 
-            <div class="book-splice-zone" id="bookSpliceZone" title="Hover to tip book">
-              <img id="spliceHalf" src="images/shelf-crop-half.jpg" alt="" />
-              <img id="spliceTipped" src="images/shelf-crop-tipped.jpg" alt="" />
-            </div>
+        <!-- Interactive Study Tables Layer (Above video & vignette) -->
+        <div class="study-fx" id="studyFx">
+          <button type="button" class="lamp-hotspot" id="lampLeft" style="left:24.5%;top:6%;width:14%;height:11%;" aria-label="Toggle table lights" data-tip="Click to toggle lights"></button>
+          <button type="button" class="lamp-hotspot" id="lampRight" style="left:43.5%;top:15%;width:10%;height:9%;" aria-label="Toggle table lights" data-tip="Click to toggle lights"></button>
 
-            <!-- 3D Semi-Transparent Tabletop Console -->
-            <div class="table-3d-rig">
-              <div class="table-3d-pad">
-                <div class="table-pad-head">
-                  <span>ACLC COMMONS · TABLE SURFACE</span>
-                  <span id="padTime">0:09</span>
-                </div>
-                <div class="table-pad-grid">
-                  <button type="button" class="t3d-btn" data-stop="0">0:03 Start</button>
-                  <button type="button" class="t3d-btn active-stop" data-stop="1">0:09 Tables</button>
-                  <button type="button" class="t3d-btn" data-stop="2">0:14 Books</button>
-                  <button type="button" class="t3d-btn" data-stop="3">0:39 Reception</button>
-                  <button type="button" class="t3d-btn" data-stop="4">0:52 Opening</button>
-                  <button type="button" class="t3d-btn" id="padLightsBtn">Lights: ON</button>
-                  <a class="t3d-btn" href="login.html">Welcome Portal</a>
-                  <a class="t3d-btn" href="index.html">Dashboard</a>
-                  <button type="button" class="t3d-btn" id="padNextBtn">Next ↓</button>
-                </div>
+          <div class="book-splice-zone" id="bookSpliceZone" title="Hover or click to tip book">
+            <img id="spliceHalf" src="images/shelf-crop-half.jpg" alt="" />
+            <img id="spliceTipped" src="images/shelf-crop-tipped.jpg" alt="" />
+          </div>
+
+          <!-- 3D Semi-Transparent Tabletop Console -->
+          <div class="table-3d-rig">
+            <div class="table-3d-pad">
+              <div class="table-pad-head">
+                <span>ACLC COMMONS · TABLE SURFACE</span>
+                <span id="padTime">0:09</span>
+              </div>
+              <div class="table-pad-grid">
+                <button type="button" class="t3d-btn" data-stop="0">0:03 Start</button>
+                <button type="button" class="t3d-btn active-stop" data-stop="1">0:09 Tables</button>
+                <button type="button" class="t3d-btn" data-stop="2">0:14 Books</button>
+                <button type="button" class="t3d-btn" data-stop="3">0:39 Reception</button>
+                <button type="button" class="t3d-btn" data-stop="4">0:52 Opening</button>
+                <button type="button" class="t3d-btn" id="padLightsBtn">Lights: ON</button>
+                <a class="t3d-btn" href="login.html">Welcome Portal</a>
+                <a class="t3d-btn" href="index.html">Dashboard</a>
+                <button type="button" class="t3d-btn" id="padNextBtn">Next ↓</button>
               </div>
             </div>
           </div>
         </div>
-
-        <div class="frame-vignette" aria-hidden="true"></div>
 
         <section class="caption-wrap" id="captionWrap" aria-live="polite">
           <div class="plate-inline" id="stopTag">PLATE 01 · 0:03 · ENTRANCE</div>
@@ -634,7 +639,9 @@
     document.getElementById("lampRight").addEventListener("click", toggleStudyLights);
     padLightsBtn.addEventListener("click", toggleStudyLights);
 
-    bookSpliceZone.addEventListener("mouseenter", () => {
+    let bookTipped = false;
+    function tipBookForward() {
+      bookTipped = true;
       clearTimeout(spliceTimer);
       spliceTipped.classList.remove("show");
       spliceHalf.classList.add("show");
@@ -642,15 +649,19 @@
         spliceHalf.classList.remove("show");
         spliceTipped.classList.add("show");
       }, 115);
-    });
-    bookSpliceZone.addEventListener("mouseleave", () => {
+    }
+    function tipBookBack() {
+      bookTipped = false;
       clearTimeout(spliceTimer);
       spliceTipped.classList.remove("show");
       spliceHalf.classList.add("show");
       spliceTimer = setTimeout(() => {
         spliceHalf.classList.remove("show");
       }, 115);
-    });
+    }
+    bookSpliceZone.addEventListener("mouseenter", tipBookForward);
+    bookSpliceZone.addEventListener("mouseleave", tipBookBack);
+    bookSpliceZone.addEventListener("click", () => (bookTipped ? tipBookBack() : tipBookForward()));
 
     tableStopBtns.forEach((b) => b.addEventListener("click", () => goToStop(Number(b.dataset.stop))));
     padNextBtn.addEventListener("click", () => goToStop(currentIdx < STOPS.length - 1 ? currentIdx + 1 : 0));
