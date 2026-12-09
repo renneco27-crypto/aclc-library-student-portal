@@ -166,51 +166,58 @@
     }
     .lamp-hotspot:hover::after { opacity: 1; }
 
-    /* Exact cropped shelf coordinates: left=56.99% top=3.97% width=13.99% height=18.92% */
-    .book-splice-zone {
-      position: absolute;
-      left: 56.99%;
-      top: 3.97%;
-      width: 13.99%;
-      height: 18.92%;
-      z-index: 20;
-      cursor: pointer;
-      overflow: hidden;
-      border-radius: 3px;
-      box-shadow: inset 0 0 0 1.5px rgba(232, 198, 120, 0.45);
-      transition: box-shadow 0.2s;
-    }
-    .book-splice-zone:hover {
-      box-shadow: inset 0 0 0 2px rgba(232, 198, 120, 0.95), 0 0 22px rgba(232, 198, 120, 0.45);
-    }
-    .book-splice-zone::after {
-      content: "Hover / Click to tip";
-      position: absolute;
-      right: 4px;
-      top: 4px;
-      font-size: 9px;
-      font-weight: 600;
-      color: #F5F6F2;
-      background: rgba(11, 18, 14, 0.82);
-      border: 1px solid rgba(232, 198, 120, 0.5);
-      padding: 2px 6px;
-      border-radius: 999px;
-      pointer-events: none;
-      z-index: 5;
-      opacity: 0.85;
-    }
-    .book-splice-zone img {
+    /* 1-Splice Forward-Tipping Book on The Books & Stacks (0:14) */
+    .books-fx {
       position: absolute;
       inset: 0;
+      z-index: 12;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+    .books-fx.is-active { opacity: 1; }
+    .books-tip-zone {
+      position: absolute;
+      left: 95.46%;
+      top: 8.73%;
+      width: 2.31%;
+      height: 23.15%;
+      perspective: 260px;
+      cursor: pointer;
+      pointer-events: none;
+      background: #17130F;
+      box-shadow: 0 0 0 1.5px rgba(232, 198, 120, 0.55);
+      border-radius: 2px;
+    }
+    .books-fx.is-active .books-tip-zone { pointer-events: auto; }
+    .books-tip-zone img {
       width: 100%;
       height: 100%;
       object-fit: fill;
-      opacity: 0;
-      pointer-events: none;
+      display: block;
+      transform-origin: 50% 96%;
+      transform: rotateX(0deg) translateZ(0px);
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.32s ease;
     }
-    .book-splice-zone img.show { opacity: 1; }
-    .study-fx.lights-off .book-splice-zone img {
-      filter: brightness(0.62) saturate(0.85);
+    .books-tip-zone:hover img,
+    .books-tip-zone.is-tipped img {
+      transform: rotateX(-38deg) translateZ(16px);
+      box-shadow: 0 14px 24px rgba(0, 0, 0, 0.72);
+    }
+    .books-tip-zone::after {
+      content: "Tip book";
+      position: absolute;
+      right: 115%;
+      top: 6px;
+      white-space: nowrap;
+      font-size: 9.5px;
+      font-weight: 600;
+      color: #F5F6F2;
+      background: rgba(11, 18, 14, 0.86);
+      border: 1px solid rgba(232, 198, 120, 0.55);
+      padding: 2px 7px;
+      border-radius: 999px;
+      pointer-events: none;
     }
 
     /* 3D Perspective Glass Console Laid Directly onto the Red-Box Study Table Surface */
@@ -516,11 +523,6 @@
           <button type="button" class="lamp-hotspot" id="lampLeft" style="left:24.5%;top:6%;width:14%;height:11%;" aria-label="Toggle table lights" data-tip="Click to toggle lights"></button>
           <button type="button" class="lamp-hotspot" id="lampRight" style="left:43.5%;top:15%;width:10%;height:9%;" aria-label="Toggle table lights" data-tip="Click to toggle lights"></button>
 
-          <div class="book-splice-zone" id="bookSpliceZone" title="Hover or click to tip book">
-            <img id="spliceHalf" src="images/shelf-crop-half.jpg" alt="" />
-            <img id="spliceTipped" src="images/shelf-crop-tipped.jpg" alt="" />
-          </div>
-
           <!-- 3D Semi-Transparent Tabletop Console -->
           <div class="table-3d-rig" id="table3dRig">
             <div class="table-3d-pad" id="table3dPad">
@@ -541,6 +543,13 @@
               </div>
             </div>
             <div class="resize-handle" id="resizeHandle" title="Drag to resize"></div>
+          </div>
+        </div>
+
+        <!-- Interactive 1-Splice Forward Book Tip on The Books & Stacks (0:14) -->
+        <div class="books-fx" id="booksFx">
+          <div class="books-tip-zone" id="booksTipZone" title="Hover or click to tip LAW EACH DAY forward">
+            <img src="images/law-book-splice.jpg" alt="LAW EACH DAY book spine" />
           </div>
         </div>
 
@@ -638,16 +647,15 @@
     const cueLabel = document.getElementById("cueLabel");
     const cornerCue = document.getElementById("cornerCue");
     const studyFx = document.getElementById("studyFx");
-    const bookSpliceZone = document.getElementById("bookSpliceZone");
-    const spliceHalf = document.getElementById("spliceHalf");
-    const spliceTipped = document.getElementById("spliceTipped");
+    const booksFx = document.getElementById("booksFx");
+    const booksTipZone = document.getElementById("booksTipZone");
     const padLightsBtn = document.getElementById("padLightsBtn");
     const padEditBtn = document.getElementById("padEditBtn");
     const padTime = document.getElementById("padTime");
     const tableStopBtns = Array.from(document.querySelectorAll(".t3d-btn[data-stop]"));
 
     STOPS.forEach((s) => { const i = new Image(); i.src = s.lit; });
-    ["images/tour-09s-off.jpg", "images/shelf-crop-half.jpg", "images/shelf-crop-tipped.jpg"].forEach((src) => {
+    ["images/tour-09s-off.jpg", "images/law-book-splice.jpg"].forEach((src) => {
       const i = new Image(); i.src = src;
     });
 
@@ -657,7 +665,6 @@
     let animId = null;
     let wheelLockUntil = 0;
     let lightsOn = true;
-    let spliceTimer = null;
 
     const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
     const easeInOutCubic = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
@@ -699,10 +706,14 @@
       timeReadout.textContent = formatted;
       if (padTime) padTime.textContent = formatted;
 
-      // Smoothly reveal the Study Table 3D pad as the video glides into 0:09 (already there in motion)
+      // Smoothly reveal the Study Table 3D pad near 0:09 & the forward-tipping book near 0:14
       const tableProximity = clamp(1 - Math.abs(t - 9) / 2.2, 0, 1);
       studyFx.style.opacity = tableProximity.toFixed(3);
       studyFx.classList.toggle("is-active", tableProximity > 0.35);
+
+      const booksProximity = clamp(1 - Math.abs(t - 14) / 2.2, 0, 1);
+      booksFx.style.opacity = booksProximity.toFixed(3);
+      booksFx.classList.toggle("is-active", booksProximity > 0.35);
     }
 
     function goToStop(targetIdx) {
@@ -757,29 +768,9 @@
     document.getElementById("lampRight").addEventListener("click", toggleStudyLights);
     padLightsBtn.addEventListener("click", toggleStudyLights);
 
-    let bookTipped = false;
-    function tipBookForward() {
-      bookTipped = true;
-      clearTimeout(spliceTimer);
-      spliceTipped.classList.remove("show");
-      spliceHalf.classList.add("show");
-      spliceTimer = setTimeout(() => {
-        spliceHalf.classList.remove("show");
-        spliceTipped.classList.add("show");
-      }, 115);
-    }
-    function tipBookBack() {
-      bookTipped = false;
-      clearTimeout(spliceTimer);
-      spliceTipped.classList.remove("show");
-      spliceHalf.classList.add("show");
-      spliceTimer = setTimeout(() => {
-        spliceHalf.classList.remove("show");
-      }, 115);
-    }
-    bookSpliceZone.addEventListener("mouseenter", tipBookForward);
-    bookSpliceZone.addEventListener("mouseleave", tipBookBack);
-    bookSpliceZone.addEventListener("click", () => (bookTipped ? tipBookBack() : tipBookForward()));
+    booksTipZone.addEventListener("click", () => {
+      booksTipZone.classList.toggle("is-tipped");
+    });
 
     tableStopBtns.forEach((b) => b.addEventListener("click", (e) => {
       if (isEditingTable) { e.preventDefault(); return; }
