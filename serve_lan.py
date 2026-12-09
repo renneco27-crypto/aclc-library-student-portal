@@ -1,4 +1,10 @@
-"""Serve the ACLC Library Student Portal on LAN + NVIDIA NIM AI Librarian proxy (/api/ai/ask).
+"""Serve the ACLC Library Student Portal on LAN + Full Library Backend + NVIDIA NIM AI Librarian.
+
+Bridges:
+  - Static frontend from this workspace (index.html, login.html, tour.html, images/, media/)
+  - Full Library Management System backend from C:\\Users\\yuze2\\Desktop\\library management system
+    (/api/state/sync, /api/state/push, /api/books, /api/members/*, /api/scan/*, /api/isbn, /api/parse-id, /api/auth/*)
+  - NVIDIA NIM AI Librarian proxy (POST /api/ai/ask)
 
 Usage:
   python serve_lan.py              # HTTP on 0.0.0.0:8080
@@ -12,9 +18,12 @@ import json
 import os
 import socket
 import ssl
+import sys
 import urllib.error
 import urllib.request
 from pathlib import Path
+
+BACKEND_ROOT = Path(r"C:\Users\yuze2\Desktop\library management system")
 
 
 def load_dotenv(env_path: Path) -> dict:
@@ -42,7 +51,7 @@ def get_lan_ip() -> str:
 
 
 def ask_nvidia_librarian(question: str, context: dict, api_key: str) -> dict:
-    """Call NVIDIA NIM (mistralai/mistral-large-4-1t-a52b) using the same pattern as aclc-accounting-office."""
+    """Call NVIDIA NIM (nemotron-3.5-lightning / fallback) using live student + library context."""
     q = (question or "").strip()[:400]
     if not q:
         return {"ok": False, "error": "Please enter a question."}
@@ -130,53 +139,99 @@ def ask_nvidia_librarian(question: str, context: dict, api_key: str) -> dict:
     return {"ok": False, "error": last_err}
 
 
-def make_handler(root: Path, api_key: str):
-    class PortalHandler(http.server.SimpleHTTPRequestHandler):
-        def __init__(self, *args, **kwargs):
-            super().__init__(*args, directory=str(root), **kwargs)
+def build_handler(root: Path, api_key: str, backend_env: dict, https_enabled: bool = False):
+    if BACKEND_ROOT.exists() and str(BACKEND_ROOT) not in sys.path:
+        sys.path.insert(0, str(BACKEND_ROOT))
 
-        def _send_json(self, obj: dict, status: int = 200) -> None:
-            raw = json.dumps(obj).encode("utf-8")
-            self.send_response(status)
-            self.send_header("Content-Type", "application/json; charset=utf-8")
-            self.send_header("Content-Length", str(len(raw)))
-            self.send_header("Access-Control-Allow-Origin", "*")
-            self.end_headers()
-            self.wfile.write(raw)
+    try:
+        from python.db import LibraryDB
+        from python.server import ScanBroker, create_handler
 
-        def do_OPTIONS(self) -> None:
-            self.send_response(204)
-            self.send_header("Access-Control-Allow-Origin", "*")
-            self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-            self.send_header("Access-Control-Allow-Headers", "Content-Type")
-            self.end_headers()
+        db_path = Path(backend_env.get("DB_PATH") or str(BACKEND_ROOT / "db" / "library.db"))
+        db = LibraryDB(db_path, schema_path=BACKEND_ROOT / "db" / "schema.sql")
+        admin_email = (os.getenv("ADMIN_EMAIL") or backend_env.get("ADMIN_EMAIL") or "").strip()
+        admin_pw = (os.getenv("ADMIN_PASSWORD") or backend_env.get("ADMIN_PASSWORD") or "").strip()
+        if admin_email and admin_pw:
+            db.ensure_admin(admin_email, admin_pw)
 
-        def do_POST(self) -> None:
-            if self.path.split("?")[0] == "/api/ai/ask":
-                length = int(self.headers.get("Content-Length", "0") or "0")
-                body = self.rfile.read(min(length, 65536))
-                try:
-                    data = json.loads(body.decode("utf-8"))
-                except Exception:
-                    return self._send_json({"ok": False, "error": "Invalid JSON body."}, 400)
-                result = ask_nvidia_librarian(data.get("question", ""), data.get("context") or {}, api_key)
-                return self._send_json(result, 200 if result.get("ok") else 502)
-            return self._send_json({"ok": False, "error": "Not found"}, 404)
+        broker = ScanBroker()
+        open_lib = backend_env.get("OPEN_LIBRARY_API_URL", "https://openlibrary.org/api/books")
+        BaseHandler = create_handler(
+            root_dir=root,
+            broker=broker,
+            open_library_url=open_lib,
+            env_vals=backend_env,
+            cors_origin="*",
+            db=db,
+            lan_scan_only=False,
+            https_enabled=https_enabled,
+        )
 
-    return PortalHandler
+        class UnifiedPortalHandler(BaseHandler):
+            def do_POST(self) -> None:
+                if self.path.split("?")[0] == "/api/ai/ask":
+                    length = int(self.headers.get("Content-Length", "0") or "0")
+                    body = self.rfile.read(min(length, 65536))
+                    try:
+                        data = json.loads(body.decode("utf-8"))
+                    except Exception:
+                        return self._send_json({"ok": False, "error": "Invalid JSON body."}, status=400)
+                    result = ask_nvidia_librarian(data.get("question", ""), data.get("context") or {}, api_key)
+                    return self._send_json(result, status=200 if result.get("ok") else 502)
+                return super().do_POST()
+
+        return UnifiedPortalHandler, db
+    except Exception as exc:
+        print(f"[WARN] Could not mount LibraryDB backend ({exc}); running static + AI proxy only.")
+
+        class FallbackHandler(http.server.SimpleHTTPRequestHandler):
+            def __init__(self, *args, **kwargs):
+                super().__init__(*args, directory=str(root), **kwargs)
+
+            def _send_json(self, obj: dict, status: int = 200) -> None:
+                raw = json.dumps(obj).encode("utf-8")
+                self.send_response(status)
+                self.send_header("Content-Type", "application/json; charset=utf-8")
+                self.send_header("Content-Length", str(len(raw)))
+                self.send_header("Access-Control-Allow-Origin", "*")
+                self.end_headers()
+                self.wfile.write(raw)
+
+            def do_OPTIONS(self) -> None:
+                self.send_response(204)
+                self.send_header("Access-Control-Allow-Origin", "*")
+                self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+                self.send_header("Access-Control-Allow-Headers", "Content-Type")
+                self.end_headers()
+
+            def do_POST(self) -> None:
+                if self.path.split("?")[0] == "/api/ai/ask":
+                    length = int(self.headers.get("Content-Length", "0") or "0")
+                    body = self.rfile.read(min(length, 65536))
+                    try:
+                        data = json.loads(body.decode("utf-8"))
+                    except Exception:
+                        return self._send_json({"ok": False, "error": "Invalid JSON body."}, 400)
+                    result = ask_nvidia_librarian(data.get("question", ""), data.get("context") or {}, api_key)
+                    return self._send_json(result, 200 if result.get("ok") else 502)
+                return self._send_json({"ok": False, "error": "Not found"}, 404)
+
+        return FallbackHandler, None
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Serve ACLC Library Portal + AI Librarian on LAN")
+    parser = argparse.ArgumentParser(description="Serve ACLC Library Portal + Backend + AI Librarian on LAN")
     parser.add_argument("--port", type=int, default=8080, help="Port to bind (default: 8080)")
     parser.add_argument("--https", action="store_true", help="Enable HTTPS using .certs/cert.pem & key.pem")
     args = parser.parse_args()
 
     root = Path(__file__).resolve().parent
-    env = load_dotenv(root / ".env")
-    api_key = (os.getenv("NVIDIA_API_KEY") or env.get("NVIDIA_API_KEY") or "").strip()
+    local_env = load_dotenv(root / ".env")
+    backend_env = load_dotenv(BACKEND_ROOT / ".env") if BACKEND_ROOT.exists() else {}
+    api_key = (os.getenv("NVIDIA_API_KEY") or local_env.get("NVIDIA_API_KEY") or "").strip()
 
-    server = http.server.ThreadingHTTPServer(("0.0.0.0", args.port), make_handler(root, api_key))
+    handler_cls, db = build_handler(root, api_key, backend_env, https_enabled=args.https)
+    server = http.server.ThreadingHTTPServer(("0.0.0.0", args.port), handler_cls)
 
     scheme = "http"
     if args.https:
@@ -189,10 +244,11 @@ def main() -> None:
             scheme = "https"
 
     lan_ip = get_lan_ip()
-    print(f"\nACLC Library Portal + AI Librarian running on LAN:")
+    print(f"\nACLC Library Portal + Full Backend + AI Librarian running on LAN:")
     print(f"  This PC  : {scheme}://localhost:{args.port}/login.html")
     print(f"  Dashboard: {scheme}://localhost:{args.port}/index.html")
     print(f"  Phone    : {scheme}://{lan_ip}:{args.port}/login.html")
+    print(f"  Backend  : {'LibraryDB mounted (' + str(BACKEND_ROOT) + ')' if db else 'Static + AI only'}")
     print(f"  AI Proxy : {'NVIDIA NIM ready' if api_key else 'Local fallback (no NVIDIA_API_KEY)'}\n")
 
     try:

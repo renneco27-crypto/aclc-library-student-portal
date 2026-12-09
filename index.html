@@ -1672,6 +1672,17 @@
     .p-card-wrap .card-title { font-size: 17px; }
     .p-card-wrap .p-qr { width: min(280px, 100%); height: auto; aspect-ratio: 1; padding: 16px; margin: 10px auto 14px; }
     .p-card-id { font-size: 15px; color: #1B2A22; font-weight: 600; }
+    .adm-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+    .adm-tab { padding: 8px 13px; border-radius: 9px; border: 1px solid #DCE2DA; background: #FFFFFF; color: #1B2A22; font-size: 12.5px; font-weight: 600; transition: all 0.16s; }
+    .adm-tab:hover { border-color: #C8A95C; }
+    .adm-tab.active { background: #16281F; border-color: #16281F; color: #E8C678; }
+    .adm-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; align-items: end; }
+    .adm-field { display: flex; flex-direction: column; gap: 4px; }
+    .adm-field label { font-size: 11px; font-weight: 600; color: #5E6B64; }
+    .adm-input { width: 100%; padding: 9px 11px; border-radius: 8px; border: 1px solid #DDE2DA; font-size: 13px; background: #FAFBF9; color: #1B2A22; }
+    .adm-input:focus { outline: none; border-color: #1F3A2B; background: #FFFFFF; }
+    .adm-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .adm-banner { padding: 10px 13px; border-radius: 10px; background: #F4F7F2; border: 1px solid #DCE4DA; font-size: 12.5px; color: #1B2A22; }
     .p-set { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-top: 1px solid #EEF0EC; font-size: 13px; color: #1B2A22; }
     .p-set:first-of-type { border-top: 0; }
     body.reduce-motion *, body.reduce-motion *::before, body.reduce-motion *::after { transition-duration: 0.01s !important; animation-duration: 0.01s !important; }
@@ -1972,6 +1983,7 @@
                 <button type="button" class="profile-dd-item" data-dd-nav="My Loans">My Loans &amp; Renewals</button>
                 <button type="button" class="profile-dd-item" data-dd-nav="Fines">Fines &amp; Clearance</button>
                 <button type="button" class="profile-dd-item" data-dd-nav="Recommended">Recommended Books</button>
+                <button type="button" class="profile-dd-item" data-dd-nav="Admin">Librarian Admin Portal <span class="p-tag" style="font-size:9.5px;padding:2px 6px;">Staff</span></button>
                 <button type="button" class="profile-dd-item" data-dd-nav="Settings">Settings</button>
                 <div class="profile-dd-sep"></div>
                 <button type="button" class="profile-dd-item danger" id="signOutPortalBtn">Sign Out / Switch Account</button>
@@ -2743,6 +2755,31 @@
       if (match) {
         openBookModal(match);
         showToast(`Scanned: ${match.title}`);
+        return;
+      }
+      if (window.location.protocol.startsWith("http")) {
+        fetch(`/api/scan/lookup?code=${encodeURIComponent(code)}`)
+          .then((r) => r.json())
+          .then((res) => {
+            if (res && res.ok && res.book) {
+              openBookModal({
+                title: res.book.title,
+                author: res.book.author || "ACLC Collection",
+                shelf: res.book.category ? `ACLC Commons · ${res.book.category}` : "ACLC Commons",
+                isbn: res.book.isbn || code,
+                cover: resolveLocalCover(res.book.title, res.book.cover_url),
+                available: Number(res.book.available ?? 1) > 0
+              });
+              showToast(`Found in LibraryDB: ${res.book.title}`);
+            } else {
+              closeModal();
+              showToast(`Scanned code: ${code}`);
+            }
+          })
+          .catch(() => {
+            closeModal();
+            showToast(`Scanned code: ${code}`);
+          });
       } else {
         closeModal();
         showToast(`Scanned code: ${code}`);
@@ -3043,6 +3080,31 @@
               : `<button class="p-btn ghost" data-act="reserve" data-t="${esc(b.title)}">Reserve</button>`
           )).join(""));
       },
+      "Admin": () => {
+        const snap = DATA.backendState || { books: [], members: [], loans: [] };
+        const totalCopies = (snap.books || []).reduce((s, b) => s + Number(b.copies || 1), 0);
+        const availCopies = (snap.books || []).reduce((s, b) => s + Number(b.available || 0), 0);
+        return head("Librarian Admin Portal", "Connected to ACLC Library Backend (LibraryDB + Supabase).") +
+          `<div class="adm-tabs" id="admTabs">
+            <button type="button" class="adm-tab active" data-adm-tab="overview">Overview</button>
+            <button type="button" class="adm-tab" data-adm-tab="books">Books (${(snap.books || []).length})</button>
+            <button type="button" class="adm-tab" data-adm-tab="circulation">Circulation (${(snap.loans || []).length})</button>
+            <button type="button" class="adm-tab" data-adm-tab="members">Members &amp; Clearance (${(snap.members || []).length})</button>
+            <button type="button" class="adm-tab" data-adm-tab="settings">Backend Settings</button>
+          </div>
+          <div id="admBody">
+            <div class="p-grid">
+              ${card("", `<div class="p-stat">${(snap.books || []).length}</div><div class="p-s">Catalog Titles (${totalCopies} copies)</div>`)}
+              ${card("", `<div class="p-stat">${availCopies}</div><div class="p-s">Available Copies</div>`)}
+              ${card("", `<div class="p-stat">${(snap.members || []).length}</div><div class="p-s">Registered Members</div>`)}
+              ${card("", `<div class="p-stat">${(snap.loans || []).length}</div><div class="p-s">Active Loans</div>`)}
+            </div>
+            ${card("Quick Backend Actions", `<div class="adm-actions">
+              <button type="button" class="p-btn" id="admRefreshBtn">Sync from LibraryDB</button>
+              <button type="button" class="p-btn ghost" id="admExportCsvBtn">Export Catalog CSV</button>
+            </div>`)}
+          </div>`;
+      },
       "Help": () => head("Help", `Library hours: ${DATA.library.hours}. Loan limit: ${DATA.library.loanLimit} books for ${DATA.library.loanDays} days.`) +
         card("", `<p class="p-s" style="margin-bottom:12px">For anything else, the AI Librarian can answer questions and take actions for you.</p><button class="p-btn" data-act="ai">Ask AI Librarian</button>`)
     };
@@ -3063,6 +3125,7 @@
       if (!isHome) panelView.innerHTML = PANELS[name]();
       window.scrollTo({ top: 0 });
       if (name === "3D Library") init3dLibraryTour();
+      if (name === "Admin") initAdminPanel();
       const s = document.getElementById("pSearch");
       if (s) {
         s.focus();
@@ -3359,6 +3422,13 @@
       if (total <= 0) return;
       DATA.fines.forEach((f) => { f.paid = true; });
       pushActivity("Library Fine Settled", `Paid ${php(total)}`, "card");
+      if (window.location.protocol.startsWith("http")) {
+        fetch("/api/members/pay-fines", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ query: DATA.student.idNumber || DATA.student.fullName, tendered: total })
+        }).catch(() => {});
+      }
       renderHomeData();
       if (currentPanel === "Fines") showPanel("Fines");
       showToast(`Fine of ${php(total)} settled!`);
@@ -3934,9 +4004,300 @@
       if (e.key === "Escape") setProfileDropdown(false);
     });
 
+    async function syncLocalBackend() {
+      if (!window.location.protocol.startsWith("http")) return null;
+      try {
+        const res = await fetch("/api/state/sync");
+        if (!res.ok) return null;
+        const snap = await res.json();
+        if (!snap || !snap.ok) return null;
+        DATA.backendState = {
+          books: snap.books || [],
+          members: snap.members || [],
+          loans: snap.loans || []
+        };
+        if (DATA.backendState.books.length) {
+          const mapped = DATA.backendState.books.map((b) => ({
+            dbId: b.id,
+            title: b.title || "Untitled",
+            author: b.author || "ACLC Collection",
+            shelf: b.category ? `ACLC Commons · ${b.category}` : "ACLC Ormoc Commons",
+            isbn: b.isbn || "",
+            cover: resolveLocalCover(b.title, b.cover_url),
+            available: Number(b.available ?? b.copies ?? 1) > 0
+          }));
+          const seen = new Set(mapped.map((m) => m.title.toLowerCase()));
+          DATA.catalog = [...mapped, ...DATA.catalog.filter((c) => !seen.has(c.title.toLowerCase()))];
+        }
+        return DATA.backendState;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function initAdminPanel() {
+      const tabsEl = document.getElementById("admTabs");
+      const bodyEl = document.getElementById("admBody");
+      if (!tabsEl || !bodyEl) return;
+
+      let activeTab = "overview";
+
+      async function apiJson(url, opts) {
+        const r = await fetch(url, opts);
+        return r.json();
+      }
+
+      function downloadCsv(filename, rows) {
+        const csv = rows.map((r) => r.map((v) => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")).join("\n");
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+        a.download = filename;
+        a.click();
+      }
+
+      async function renderTab(tab) {
+        activeTab = tab;
+        tabsEl.querySelectorAll(".adm-tab").forEach((b) => b.classList.toggle("active", b.dataset.admTab === tab));
+        const snap = DATA.backendState || (await syncLocalBackend()) || { books: [], members: [], loans: [] };
+
+        if (tab === "overview") {
+          const totalCopies = snap.books.reduce((s, b) => s + Number(b.copies || 1), 0);
+          const availCopies = snap.books.reduce((s, b) => s + Number(b.available || 0), 0);
+          bodyEl.innerHTML = `<div class="p-grid">
+            ${card("", `<div class="p-stat">${snap.books.length}</div><div class="p-s">Catalog Titles (${totalCopies} copies)</div>`)}
+            ${card("", `<div class="p-stat">${availCopies}</div><div class="p-s">Available Copies</div>`)}
+            ${card("", `<div class="p-stat">${snap.members.length}</div><div class="p-s">Registered Members</div>`)}
+            ${card("", `<div class="p-stat">${snap.loans.length}</div><div class="p-s">Active Loans</div>`)}
+          </div>` +
+          card("Quick Backend Actions", `<div class="adm-actions">
+            <button type="button" class="p-btn" id="admRefreshBtn">Sync from LibraryDB</button>
+            <button type="button" class="p-btn ghost" id="admExportCsvBtn">Export Catalog CSV</button>
+          </div>`);
+          document.getElementById("admRefreshBtn")?.addEventListener("click", async () => {
+            await syncLocalBackend();
+            renderTab("overview");
+            showToast("Synced with LibraryDB.");
+          });
+          document.getElementById("admExportCsvBtn")?.addEventListener("click", () => {
+            downloadCsv("aclc-library-catalog.csv", [
+              ["ID", "Title", "Author", "ISBN", "Category", "Copies", "Available"],
+              ...snap.books.map((b) => [b.id, b.title, b.author, b.isbn, b.category, b.copies, b.available])
+            ]);
+          });
+          return;
+        }
+
+        if (tab === "books") {
+          bodyEl.innerHTML = card("Register / Add Book", `
+            <div class="adm-form">
+              <div class="adm-field"><label>ISBN / Barcode</label><input class="adm-input" id="admIsbn" placeholder="9780062315007" /></div>
+              <div class="adm-field"><label>Title</label><input class="adm-input" id="admTitle" placeholder="Book title" /></div>
+              <div class="adm-field"><label>Author</label><input class="adm-input" id="admAuthor" placeholder="Author name" /></div>
+              <div class="adm-field"><label>Category</label><input class="adm-input" id="admCat" value="General" /></div>
+              <div class="adm-field"><label>Copies</label><input class="adm-input" id="admCopies" type="number" min="1" value="1" /></div>
+            </div>
+            <div class="adm-actions">
+              <button type="button" class="p-btn ghost" id="admIsbnLookup">Lookup ISBN</button>
+              <button type="button" class="p-btn" id="admSaveBook">Register Book</button>
+            </div>
+          `) + card(`Catalog in LibraryDB (${snap.books.length})`, snap.books.length
+            ? snap.books.map((b) => row(
+                resolveLocalCover(b.title, b.cover_url),
+                b.title,
+                `${b.author || "Unknown"} · ISBN ${b.isbn || "N/A"} · ${b.category || "General"}`,
+                `<span class="p-tag">${b.available}/${b.copies} avail</span><button type="button" class="p-btn ghost" data-del-isbn="${esc(b.isbn || b.id)}">Delete</button>`
+              )).join("")
+            : '<p class="p-s">No books in LibraryDB yet.</p>');
+
+          document.getElementById("admIsbnLookup").addEventListener("click", async () => {
+            const isbn = document.getElementById("admIsbn").value.trim();
+            if (!isbn) return showToast("Enter an ISBN first.");
+            const res = await apiJson(`/api/isbn?isbn=${encodeURIComponent(isbn)}`);
+            if (res && res.ok && res.book) {
+              document.getElementById("admTitle").value = res.book.title || "";
+              document.getElementById("admAuthor").value = res.book.author || "";
+              showToast("ISBN metadata loaded!");
+            } else {
+              showToast(res.error || "ISBN not found on OpenLibrary.");
+            }
+          });
+
+          document.getElementById("admSaveBook").addEventListener("click", async () => {
+            const payload = {
+              code: document.getElementById("admIsbn").value.trim(),
+              isbn: document.getElementById("admIsbn").value.trim(),
+              title: document.getElementById("admTitle").value.trim(),
+              author: document.getElementById("admAuthor").value.trim(),
+              category: document.getElementById("admCat").value.trim() || "General",
+              copies: Number(document.getElementById("admCopies").value || 1)
+            };
+            const res = await apiJson("/api/scan/register-book", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(payload)
+            });
+            if (res && res.ok) {
+              await syncLocalBackend();
+              renderTab("books");
+              showToast("Book registered in LibraryDB.");
+            } else {
+              showToast(res.error || "Could not register book.");
+            }
+          });
+
+          bodyEl.querySelectorAll("[data-del-isbn]").forEach((btn) => {
+            btn.addEventListener("click", async () => {
+              const res = await apiJson("/api/state/push", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ action: "deleteBook", data: { isbn: btn.dataset.delIsbn } })
+              });
+              if (res && res.ok) {
+                await syncLocalBackend();
+                renderTab("books");
+                showToast("Book removed.");
+              }
+            });
+          });
+          return;
+        }
+
+        if (tab === "circulation") {
+          bodyEl.innerHTML = card("Issue / Return Book", `
+            <div class="adm-form">
+              <div class="adm-field"><label>Book Barcode / ISBN</label><input class="adm-input" id="admCircCode" placeholder="Scan or enter ISBN" /></div>
+              <div class="adm-field"><label>Student ID / Name</label><input class="adm-input" id="admCircMember" placeholder="23-10045 or Juan Dela Cruz" /></div>
+            </div>
+            <div class="adm-actions">
+              <button type="button" class="p-btn" id="admBorrowBtn">Issue Book</button>
+              <button type="button" class="p-btn ghost" id="admReturnBtn">Return Book</button>
+            </div>
+          `) + card(`Active Loans (${snap.loans.length})`, snap.loans.length
+            ? snap.loans.map((l) => row(
+                resolveLocalCover(l.book_title || l.title, ""),
+                l.book_title || l.title || "Loan",
+                `Borrower: ${l.borrower_name || l.member_name || "Student"} · Due ${l.due_date || "N/A"}`,
+                `<button type="button" class="p-btn ghost" data-ret-loan="${esc(l.id)}" data-ret-code="${esc(l.isbn || l.barcode || "")}">Return</button>`
+              )).join("")
+            : '<p class="p-s">No active loans in LibraryDB.</p>');
+
+          document.getElementById("admBorrowBtn").addEventListener("click", async () => {
+            const code = document.getElementById("admCircCode").value.trim();
+            const memberInput = document.getElementById("admCircMember").value.trim();
+            const res = await apiJson("/api/scan/borrow", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ code, memberInput })
+            });
+            showToast(res.ok ? "Book issued!" : (res.error || "Issue failed."));
+            if (res.ok) { await syncLocalBackend(); renderTab("circulation"); }
+          });
+
+          document.getElementById("admReturnBtn").addEventListener("click", async () => {
+            const code = document.getElementById("admCircCode").value.trim();
+            const res = await apiJson("/api/scan/return", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ code })
+            });
+            showToast(res.ok ? "Book returned!" : (res.error || "Return failed."));
+            if (res.ok) { await syncLocalBackend(); renderTab("circulation"); }
+          });
+
+          bodyEl.querySelectorAll("[data-ret-loan]").forEach((btn) => {
+            btn.addEventListener("click", async () => {
+              const res = await apiJson("/api/scan/return", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ loanId: btn.dataset.retLoan, code: btn.dataset.retCode })
+              });
+              showToast(res.ok ? "Book returned!" : (res.error || "Return failed."));
+              if (res.ok) { await syncLocalBackend(); renderTab("circulation"); }
+            });
+          });
+          return;
+        }
+
+        if (tab === "members") {
+          bodyEl.innerHTML = card("Clearance, Smart ID Parser & Fine Payment", `
+            <div class="adm-form">
+              <div class="adm-field"><label>Student ID / Raw ID Text</label><input class="adm-input" id="admMemQuery" placeholder="23-10045 or Juan Dela Cruz BSIT" /></div>
+              <div class="adm-field"><label>Amount Tendered (₱)</label><input class="adm-input" id="admMemPaid" type="number" min="0" placeholder="Optional" /></div>
+            </div>
+            <div class="adm-actions">
+              <button type="button" class="p-btn ghost" id="admParseIdBtn">Parse ID</button>
+              <button type="button" class="p-btn" id="admCheckClrBtn">Check Clearance</button>
+              <button type="button" class="p-btn ghost" id="admPayFinesBtn">Pay Member Fines</button>
+            </div>
+            <div class="adm-banner" id="admClrOut" style="margin-top:10px;display:none;"></div>
+          `) + card(`Members (${snap.members.length})`, snap.members.length
+            ? snap.members.map((m) => `<div class="p-row"><div class="p-main"><div class="p-t">${esc(m.name)}</div><div class="p-s">${esc(m.student_id)} · ${esc(m.dept)}</div></div><span class="p-tag">${esc(m.status || "Active")}</span></div>`).join("")
+            : '<p class="p-s">No registered members yet.</p>');
+
+          const outEl = document.getElementById("admClrOut");
+          document.getElementById("admParseIdBtn").addEventListener("click", async () => {
+            const q = document.getElementById("admMemQuery").value.trim();
+            const res = await apiJson("/api/parse-id", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: q }) });
+            outEl.style.display = "block";
+            outEl.textContent = res.ok ? `Parsed → Name: ${res.full_name || "N/A"} | ID: ${res.student_id || "N/A"} | Dept: ${res.department || "N/A"}` : (res.error || "Could not parse ID.");
+          });
+          document.getElementById("admCheckClrBtn").addEventListener("click", async () => {
+            const q = document.getElementById("admMemQuery").value.trim();
+            const res = await apiJson(`/api/members/clearance?query=${encodeURIComponent(q)}`);
+            outEl.style.display = "block";
+            outEl.textContent = res.ok
+              ? `Clearance: ${res.cleared ? "CLEARED" : "HOLD"} · Overdue loans: ${(res.overdue_loans || []).length} · Total due: ₱${Number(res.total_due || 0).toFixed(2)}`
+              : (res.error || "Lookup failed.");
+          });
+          document.getElementById("admPayFinesBtn").addEventListener("click", async () => {
+            const q = document.getElementById("admMemQuery").value.trim();
+            const tendered = document.getElementById("admMemPaid").value.trim();
+            const res = await apiJson("/api/members/pay-fines", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ query: q, tendered: tendered || undefined }) });
+            outEl.style.display = "block";
+            outEl.textContent = res.ok ? `Fines settled! Paid: ₱${Number(res.paid_amount || 0).toFixed(2)}` : (res.error || "Payment failed.");
+          });
+          return;
+        }
+
+        if (tab === "settings") {
+          let gmailTxt = "Checking Gmail integration...";
+          try {
+            const g = await apiJson("/api/integrations/gmail/status");
+            gmailTxt = g.configured ? "Gmail Apps Script configured & ready." : "Gmail Apps Script not configured in .env.";
+          } catch (_) { gmailTxt = "Backend unreachable."; }
+
+          bodyEl.innerHTML = card("Admin Session & Integrations", `
+            <div class="adm-banner" style="margin-bottom:12px;">${esc(gmailTxt)}</div>
+            <div class="adm-form">
+              <div class="adm-field"><label>Admin Email</label><input class="adm-input" id="admLoginEmail" type="email" placeholder="librarian@aclc.edu.ph" /></div>
+              <div class="adm-field"><label>Password</label><input class="adm-input" id="admLoginPass" type="password" placeholder="Password" /></div>
+            </div>
+            <div class="adm-actions">
+              <button type="button" class="p-btn" id="admLoginBtn">Sign In to Backend</button>
+            </div>
+          `);
+          document.getElementById("admLoginBtn").addEventListener("click", async () => {
+            const email = document.getElementById("admLoginEmail").value.trim();
+            const password = document.getElementById("admLoginPass").value;
+            const res = await apiJson("/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, password }) });
+            showToast(res.ok ? "Backend admin session active!" : (res.error || "Sign in failed."));
+          });
+        }
+      }
+
+      tabsEl.querySelectorAll(".adm-tab").forEach((b) => {
+        b.addEventListener("click", () => renderTab(b.dataset.admTab));
+      });
+      renderTab(activeTab);
+    }
+
     renderHomeData();
     renderCarousel();
     renderRecommendations();
+    syncLocalBackend().then(() => {
+      renderHomeData();
+      if (currentPanel !== "Home") showPanel(currentPanel);
+    });
     hydrateFromSupabase();
     if (window.location.hash === "#3d-library") navigateTo("3D Library");
   </script>
