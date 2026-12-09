@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ACLC Library — Welcome Portal</title>
+  <link rel="icon" type="image/png" href="/images/aclc-logo-no-rim.png" />
+  <link rel="apple-touch-icon" href="/images/aclc-logo-no-rim.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600&family=Inter:wght@400;500;600&family=Playfair+Display:wght@400;500;600&display=swap" rel="stylesheet" />
@@ -1780,14 +1782,178 @@
        ========================================================================== */
     const modalOverlay = document.getElementById('modalOverlay');
     const modalContent = document.getElementById('modalContent');
+    const modalCardEl = modalOverlay.querySelector('.modal-card') || modalContent.parentElement;
 
-    function openModal(html) {
+    // macOS Genie Effect Engine (Per-Scanline Bezier Funnel Mesh Warper)
+    const genieCanvas = document.createElement('canvas');
+    genieCanvas.id = 'genieCanvas';
+    genieCanvas.style.cssText = 'position:fixed;inset:0;z-index:120;pointer-events:none;display:none;';
+    document.body.appendChild(genieCanvas);
+    const gCtx = genieCanvas.getContext('2d');
+
+    let lastClickTarget = null;
+    let lastOriginRect = null;
+    let genieRaf = null;
+    document.addEventListener('pointerdown', (e) => {
+      const btn = e.target.closest('button, a, .feature-item');
+      if (btn && !modalOverlay.contains(btn)) lastClickTarget = btn;
+    }, true);
+
+    function drawRoundedRectPath(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + w - r, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+      ctx.lineTo(x + w, y + h - r);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      ctx.lineTo(x + r, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+    }
+
+    function buildModalSnapshot(w, h, titleText) {
+      const dpr = window.devicePixelRatio || 1;
+      const off = document.createElement('canvas');
+      off.width = Math.max(1, Math.round(w * dpr));
+      off.height = Math.max(1, Math.round(h * dpr));
+      const c = off.getContext('2d');
+      c.scale(dpr, dpr);
+      drawRoundedRectPath(c, 0, 0, w, h, 20);
+      const grad = c.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0, 'rgba(22, 32, 26, 0.94)');
+      grad.addColorStop(1, 'rgba(13, 19, 16, 0.97)');
+      c.fillStyle = grad;
+      c.fill();
+      c.lineWidth = 1.2;
+      c.strokeStyle = 'rgba(232, 198, 120, 0.35)';
+      c.stroke();
+
+      // Header accent & title preview
+      c.fillStyle = '#E8C678';
+      c.font = '600 18px Georgia, serif';
+      c.fillText((titleText || 'ACLC Library').slice(0, 32), 26, 44);
+      c.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+      c.beginPath();
+      c.moveTo(24, 62);
+      c.lineTo(w - 24, 62);
+      c.stroke();
+      for (let row = 0; row < 3; row++) {
+        drawRoundedRectPath(c, 24, 82 + row * 44, w - 48, 32, 9);
+        c.fillStyle = 'rgba(255, 255, 255, 0.045)';
+        c.fill();
+      }
+      return off;
+    }
+
+    function genieBezier(p0, p1, p2, p3, t) {
+      const u = 1 - t;
+      return u*u*u*p0 + 3*u*u*t*p1 + 3*u*t*t*p2 + t*t*t*p3;
+    }
+
+    function runGenieMorph(direction, originRect, modRect, titleText, onDone) {
+      if (genieRaf) cancelAnimationFrame(genieRaf);
+      const dpr = window.devicePixelRatio || 1;
+      genieCanvas.width = Math.round(window.innerWidth * dpr);
+      genieCanvas.height = Math.round(window.innerHeight * dpr);
+      genieCanvas.style.width = window.innerWidth + 'px';
+      genieCanvas.style.height = window.innerHeight + 'px';
+      genieCanvas.style.display = 'block';
+      gCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const tex = buildModalSnapshot(modRect.width, modRect.height, titleText);
+      const s1cx = originRect.left + originRect.width * 0.5;
+      const s1cy = originRect.top + originRect.height * 0.5;
+      const halfW = Math.min(28, Math.max(14, originRect.width * 0.25));
+      const s1xL = s1cx - halfW;
+      const s1xR = s1cx + halfW;
+
+      const duration = 380;
+      const t0 = performance.now();
+
+      function sampleWalls(y, bend) {
+        const span = s1cy - modRect.bottom;
+        const rawT = Math.abs(span) < 1 ? 0 : (y - modRect.bottom) / span;
+        const clampedT = Math.max(0, Math.min(1, rawT));
+        const lP0 = modRect.left, lP1 = modRect.left + (s1xL - modRect.left) * 0.12, lP2 = s1xL + (modRect.left - s1xL) * 0.35, lP3 = s1xL;
+        const rP0 = modRect.right, rP1 = modRect.right - (modRect.right - s1xR) * 0.42, rP2 = s1xR + (modRect.right - s1xR) * 0.14, rP3 = s1xR;
+        const cL = genieBezier(lP0, lP1, lP2, lP3, clampedT);
+        const cR = genieBezier(rP0, rP1, rP2, rP3, clampedT);
+        return {
+          xL: modRect.left + (cL - modRect.left) * bend,
+          xR: modRect.right + (cR - modRect.right) * bend
+        };
+      }
+
+      function step(now) {
+        const raw = Math.max(0, Math.min(1, (now - t0) / duration));
+        const progress = direction === 1 ? raw : 1 - raw;
+        const eased = progress < 0.5 ? 4 * progress * progress * progress : 1 - Math.pow(-2 * progress + 2, 3) / 2;
+
+        gCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+
+        if (progress > 0.002 && progress < 0.998) {
+          const bend = Math.pow(1 - eased, 0.65);
+          const slideT = Math.pow(eased, 0.85);
+          const topY = s1cy + (modRect.top - s1cy) * slideT;
+          const botY = s1cy + (modRect.bottom - s1cy) * Math.min(1, slideT * 1.18);
+          const curH = Math.max(2, botY - topY);
+          const slices = Math.ceil(curH / 2);
+
+          gCtx.save();
+          gCtx.globalAlpha = Math.min(1, progress * 7.5);
+          for (let i = 0; i < slices; i++) {
+            const v = i / slices;
+            const y = topY + v * curH;
+            const ny = topY + ((i + 1) / slices) * curH;
+            const sh = Math.max(1.4, ny - y + 0.5);
+            const { xL, xR } = sampleWalls(y, bend);
+            const sw = Math.max(2, xR - xL);
+            gCtx.drawImage(tex, 0, v * tex.height, tex.width, Math.max(1, tex.height / slices), xL, y, sw, sh);
+          }
+          gCtx.restore();
+        }
+
+        if (raw < 1) {
+          genieRaf = requestAnimationFrame(step);
+        } else {
+          genieRaf = null;
+          gCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+          genieCanvas.style.display = 'none';
+          if (onDone) onDone();
+        }
+      }
+      genieRaf = requestAnimationFrame(step);
+    }
+
+    function openModal(html, originEl) {
       modalContent.innerHTML = html;
+      const trigger = originEl || lastClickTarget || document.activeElement;
+      const rect = trigger && trigger.getBoundingClientRect ? trigger.getBoundingClientRect() : null;
+      lastOriginRect = (rect && rect.width > 0 && rect.height > 0)
+        ? rect
+        : { left: window.innerWidth / 2 - 40, top: window.innerHeight - 60, width: 80, height: 36 };
+
+      modalCardEl.style.opacity = '0';
       modalOverlay.classList.add('open');
+      const modRect = modalCardEl.getBoundingClientRect();
+      const titleEl = modalContent.querySelector('h3, h2');
+      runGenieMorph(1, lastOriginRect, modRect, titleEl ? titleEl.textContent : 'ACLC Library', () => {
+        modalCardEl.style.opacity = '1';
+      });
     }
 
     function closeModal() {
-      modalOverlay.classList.remove('open');
+      if (!modalOverlay.classList.contains('open')) return;
+      const modRect = modalCardEl.getBoundingClientRect();
+      const titleEl = modalContent.querySelector('h3, h2');
+      modalCardEl.style.opacity = '0';
+      const fallbackRect = { left: window.innerWidth / 2 - 40, top: window.innerHeight - 60, width: 80, height: 36 };
+      runGenieMorph(-1, lastOriginRect || fallbackRect, modRect, titleEl ? titleEl.textContent : 'ACLC Library', () => {
+        modalOverlay.classList.remove('open');
+        modalCardEl.style.opacity = '1';
+      });
     }
 
     document.getElementById('modalClose').addEventListener('click', closeModal);

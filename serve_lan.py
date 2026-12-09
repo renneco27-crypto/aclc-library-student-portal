@@ -353,6 +353,11 @@ def build_handler(root: Path, api_key: str, merged_env: dict, https_enabled: boo
             qs = parse_qs(parsed.query)
             query = f"?{parsed.query}" if parsed.query else ""
 
+            if path == "/favicon.ico":
+                fav = root / "images" / "aclc-logo-no-rim.png"
+                if serve_file_with_range(self, fav):
+                    return
+
             # 1. Dynamic /env.js from .env / Render env vars
             if path in ("/env.js", "/config/env.local.js"):
                 payload = f"window.__ENV__ = Object.assign({{}}, window.__ENV__ || {{}}, {json.dumps(public_env)});\n".encode("utf-8")
