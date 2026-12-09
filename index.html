@@ -2945,7 +2945,11 @@
       .map((b) => row(b.cover, b.title, `${b.author} · ${b.shelf}`, b.available
         ? `<button class="p-btn" data-act="hold" data-t="${esc(b.title)}">Hold</button>`
         : `<button class="p-btn ghost" data-act="reserve" data-t="${esc(b.title)}">Reserve</button>`))
-      .join("") || '<p class="p-s">No books match that search.</p>';
+      .join("") || `<div style="text-align:center;padding:24px 12px;">
+        <p class="p-t" style="margin-bottom:4px;">No matching books found</p>
+        <p class="p-s" style="margin-bottom:12px;">Try another title/ISBN, or import your catalog from Excel (.xls / .csv).</p>
+        <button type="button" class="p-btn ghost" onclick="navigateTo('Admin')">Import from Excel in Admin</button>
+      </div>`;
 
     const PANELS = {
       "My Loans": () => head("My Loans", `Books you have out right now (${DATA.loans.length} of ${DATA.library.loanLimit} limit). Renewals extend each by 7 days.`) +
@@ -3834,10 +3838,18 @@
       DATA.student.role = sess.guest ? "Guest Visitor" : `Student · ${DATA.student.dept}`;
     }
 
+    function buildEmptyCoverSvg() {
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 112"><rect width="80" height="112" rx="4" fill="#F2F4EF"/><rect x="0" y="0" width="9" height="112" fill="#DCE2D8"/><rect x="14" y="12" width="54" height="88" rx="3" fill="none" stroke="#CFD7CB" stroke-width="1.5" stroke-dasharray="3 3"/><path d="M32 45h16M32 53h16M32 61h11" stroke="#9AA89E" stroke-width="2" stroke-linecap="round"/></svg>`;
+      return "data:image/svg+xml;utf8," + encodeURIComponent(svg);
+    }
+    const EMPTY_COVER_SVG = buildEmptyCoverSvg();
+
     function resolveLocalCover(title, fallbackUrl) {
       const hit = [...DATA.heroBooks, ...DATA.recommendations, ...DATA.catalog, ...DATA.readingHistory]
         .find((b) => b.title && title && b.title.toLowerCase() === String(title).toLowerCase());
-      return (hit && hit.cover) || fallbackUrl || "images/the-hobbit.svg";
+      if (hit && hit.cover) return hit.cover;
+      if (fallbackUrl && String(fallbackUrl).trim()) return String(fallbackUrl).trim();
+      return EMPTY_COVER_SVG;
     }
 
     async function hydrateFromSupabase() {
@@ -4040,6 +4052,119 @@
         a.click();
       }
 
+      function exportBooksXls(books) {
+        const xEsc = (v) => String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+        const headers = ["Title", "Author", "ISBN", "Category", "Copies", "Available", "Cover URL"];
+        const mkRow = (cells, isHeader) => "<Row>" + cells.map((c) => {
+          const isNum = !isHeader && typeof c === "number" && Number.isFinite(c);
+          return `<Cell><Data ss:Type="${isNum ? "Number" : "String"}">${xEsc(c)}</Data></Cell>`;
+        }).join("") + "</Row>";
+        const bodyRows = books.map((b) => mkRow([
+          b.title || "", b.author || "", b.isbn || "", b.category || "General",
+          Number(b.copies || 1), Number(b.available ?? b.copies ?? 1), b.cover_url || ""
+        ], false)).join("");
+        const xml = `<?xml version="1.0"?><?mso-application progid="Excel.Sheet"?>` +
+          `<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">` +
+          `<Worksheet ss:Name="Books"><Table>${mkRow(headers, true)}${bodyRows}</Table></Worksheet></Workbook>`;
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(new Blob([xml], { type: "application/vnd.ms-excel" }));
+        a.download = "ACLC_Library_Catalog.xls";
+        a.click();
+      }
+
+      function parseSpreadsheetRows(textContent) {
+        const rawText = String(textContent || "").trim();
+        if (!rawText) return [];
+        if (rawText.startsWith("<")) {
+          const doc = new DOMParser().parseFromString(rawText, "text/xml");
+          const rowNodes = Array.from(doc.getElementsByTagName("Row"));
+          const matrix = rowNodes.map((r) => {
+            const out = [];
+            let col = 0;
+            Array.from(r.getElementsByTagName("Cell")).forEach((cell) => {
+              const idxAttr = cell.getAttribute("ss:Index") || cell.getAttribute("Index");
+              if (idxAttr) col = Math.max(0, Number(idxAttr) - 1);
+              const d = cell.getElementsByTagName("Data")[0];
+              out[col] = d ? d.textContent.trim() : "";
+              col++;
+            });
+            return out;
+          });
+          if (matrix.length < 2) return [];
+          const hdrs = matrix[0].map((h) => String(h || "").toLowerCase().trim());
+          return matrix.slice(1).map((vals) => {
+            const obj = {};
+            hdrs.forEach((h, i) => { obj[h] = vals[i] ?? ""; });
+            return obj;
+          });
+        }
+        // CSV fallback
+        const lines = rawText.split(/\r?\n/).filter(Boolean);
+        if (lines.length < 2) return [];
+        const splitCsv = (line) => {
+          const res = [];
+          let cur = "", inQ = false;
+          for (let i = 0; i < line.length; i++) {
+            const ch = line[i];
+            if (ch === '"') { inQ = !inQ; continue; }
+            if (ch === "," && !inQ) { res.push(cur.trim()); cur = ""; continue; }
+            cur += ch;
+          }
+          res.push(cur.trim());
+          return res;
+        };
+        const hdrs = splitCsv(lines[0]).map((h) => h.toLowerCase());
+        return lines.slice(1).map((line) => {
+          const vals = splitCsv(line);
+          const obj = {};
+          hdrs.forEach((h, i) => { obj[h] = vals[i] ?? ""; });
+          return obj;
+        });
+      }
+
+      async function handleExcelImport(file, targetTab) {
+        if (!file) return;
+        const txt = await file.text();
+        const rows = parseSpreadsheetRows(txt);
+        if (!rows.length) return showToast("No book rows found in that file.");
+        let imported = 0;
+        for (const r of rows) {
+          const title = r.title || r["book title"] || "";
+          const isbn = r.isbn || r["isbn/barcode"] || r.barcode || `IMP-${Date.now()}-${imported}`;
+          if (!title) continue;
+          const payload = {
+            title,
+            author: r.author || "ACLC Collection",
+            isbn,
+            category: r.category || r.genre || "General",
+            copies: Math.max(1, Number(r.copies || 1)),
+            available: Math.max(0, Number(r.available ?? r.copies ?? 1)),
+            coverUrl: r["cover url"] || r.cover_url || r.cover || ""
+          };
+          if (window.location.protocol.startsWith("http")) {
+            const res = await apiJson("/api/state/push", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ action: "upsertBook", data: payload })
+            });
+            if (res && res.ok) imported++;
+          } else {
+            DATA.catalog.unshift({
+              title: payload.title,
+              author: payload.author,
+              shelf: `ACLC Commons · ${payload.category}`,
+              isbn: payload.isbn,
+              cover: resolveLocalCover(payload.title, payload.coverUrl),
+              available: payload.available > 0
+            });
+            imported++;
+          }
+        }
+        await syncLocalBackend();
+        renderTab(targetTab);
+        showToast(`Imported ${imported} book${imported === 1 ? "" : "s"} from ${file.name}!`);
+      }
+
       async function renderTab(tab) {
         activeTab = tab;
         tabsEl.querySelectorAll(".adm-tab").forEach((b) => b.classList.toggle("active", b.dataset.admTab === tab));
@@ -4056,13 +4181,17 @@
           </div>` +
           card("Quick Backend Actions", `<div class="adm-actions">
             <button type="button" class="p-btn" id="admRefreshBtn">Sync from LibraryDB</button>
-            <button type="button" class="p-btn ghost" id="admExportCsvBtn">Export Catalog CSV</button>
+            <button type="button" class="p-btn ghost" id="admExportXlsBtn">Export Excel (.xls)</button>
+            <button type="button" class="p-btn ghost" id="admExportCsvBtn">Export CSV</button>
+            <label class="p-btn ghost" style="cursor:pointer;">Import Excel (.xls/.csv)<input type="file" id="admImportFile" accept=".xls,.xml,.csv" hidden /></label>
           </div>`);
           document.getElementById("admRefreshBtn")?.addEventListener("click", async () => {
             await syncLocalBackend();
             renderTab("overview");
             showToast("Synced with LibraryDB.");
           });
+          document.getElementById("admExportXlsBtn")?.addEventListener("click", () => exportBooksXls(snap.books));
+          document.getElementById("admImportFile")?.addEventListener("change", (e) => handleExcelImport(e.target.files[0], "overview"));
           document.getElementById("admExportCsvBtn")?.addEventListener("click", () => {
             downloadCsv("aclc-library-catalog.csv", [
               ["ID", "Title", "Author", "ISBN", "Category", "Copies", "Available"],
@@ -4084,6 +4213,8 @@
             <div class="adm-actions">
               <button type="button" class="p-btn ghost" id="admIsbnLookup">Lookup ISBN</button>
               <button type="button" class="p-btn" id="admSaveBook">Register Book</button>
+              <button type="button" class="p-btn ghost" id="admBooksXlsBtn">Export Excel (.xls)</button>
+              <label class="p-btn ghost" style="cursor:pointer;">Import Excel (.xls/.csv)<input type="file" id="admBooksImport" accept=".xls,.xml,.csv" hidden /></label>
             </div>
           `) + card(`Catalog in LibraryDB (${snap.books.length})`, snap.books.length
             ? snap.books.map((b) => row(
@@ -4094,6 +4225,8 @@
               )).join("")
             : '<p class="p-s">No books in LibraryDB yet.</p>');
 
+          document.getElementById("admBooksXlsBtn")?.addEventListener("click", () => exportBooksXls(snap.books));
+          document.getElementById("admBooksImport")?.addEventListener("change", (e) => handleExcelImport(e.target.files[0], "books"));
           document.getElementById("admIsbnLookup").addEventListener("click", async () => {
             const isbn = document.getElementById("admIsbn").value.trim();
             if (!isbn) return showToast("Enter an ISBN first.");
