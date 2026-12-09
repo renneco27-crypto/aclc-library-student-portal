@@ -29,14 +29,13 @@
       -webkit-font-smoothing: antialiased;
     }
 
-    /* Outer Museum Poster Mat */
+    /* Fullscreen Poster Mat (no header/footer chrome) */
     .poster-shell {
       position: fixed;
       inset: 0;
       display: grid;
-      grid-template-rows: auto 1fr auto;
-      padding: clamp(14px, 2.2vw, 28px) clamp(16px, 3vw, 40px);
-      gap: clamp(10px, 1.5vh, 18px);
+      place-items: center;
+      padding: clamp(14px, 2.5vw, 32px);
     }
 
     /* Hairline Gold Poster Border + Corner Registration Marks */
@@ -67,89 +66,23 @@
     .reg.bl { bottom: clamp(8px, 1.2vw, 16px); left: clamp(8px, 1.2vw, 16px); transform: scaleY(-1); }
     .reg.br { bottom: clamp(8px, 1.2vw, 16px); right: clamp(8px, 1.2vw, 16px); transform: scale(-1); }
 
-    /* 1. Editorial Poster Header */
-    .poster-head {
-      position: relative;
-      z-index: 10;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      padding-bottom: 10px;
-      border-bottom: 1px solid rgba(232, 198, 120, 0.16);
-    }
-
-    .brand {
-      display: inline-flex;
-      align-items: center;
-      gap: 10px;
-      font-family: 'Cinzel', serif;
-      font-size: 13px;
-      font-weight: 600;
-      letter-spacing: 0.16em;
-      color: var(--ink);
-      text-decoration: none;
-    }
-
-    .plate-stamp {
-      font-family: 'Cinzel', serif;
-      font-size: 11.5px;
-      font-weight: 600;
-      letter-spacing: 0.18em;
-      color: var(--gold);
-      text-transform: uppercase;
-    }
-
-    .top-actions {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .pill-btn {
-      font-family: inherit;
-      font-size: 11.5px;
-      font-weight: 600;
-      color: var(--ink);
-      background: rgba(255, 255, 255, 0.04);
-      border: 1px solid rgba(232, 198, 120, 0.28);
-      padding: 7px 13px;
-      border-radius: 999px;
-      cursor: pointer;
-      text-decoration: none;
-      transition: border-color 0.2s, background 0.2s, transform 0.15s;
-    }
-
-    .pill-btn:hover {
-      border-color: var(--gold);
-      background: rgba(232, 198, 120, 0.12);
-      transform: translateY(-1px);
-    }
-
-    .pill-btn.gold {
-      background: linear-gradient(95deg, #E8C678, #CA9F4D);
-      color: #131F18;
-      border-color: transparent;
-    }
-
-    /* 2. Centered 16:9 Exhibition Frame + Editorial Title */
+    /* Centered 16:9 Exhibition Frame */
     .poster-center {
       position: relative;
       z-index: 6;
+      width: 100%;
+      height: 100%;
       display: grid;
-      grid-template-columns: minmax(0, 1fr);
       place-items: center;
-      min-height: 0;
     }
 
     .frame-mat {
       position: relative;
-      width: min(100%, calc((100dvh - 210px) * 16 / 9));
+      width: min(100%, calc((100dvh - 64px) * 16 / 9));
       aspect-ratio: 16 / 9;
       max-height: 100%;
       border: 1px solid rgba(232, 198, 120, 0.35);
-      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65), 0 0 0 6px rgba(10, 18, 13, 0.75);
+      box-shadow: 0 28px 72px rgba(0, 0, 0, 0.72), 0 0 0 6px rgba(10, 18, 13, 0.75);
       overflow: hidden;
       background: #070C09;
     }
@@ -182,19 +115,20 @@
       opacity: 1;
     }
 
-    /* Interactive Study Tables Hotspots (Lights + Cropped Book Splice) */
+    /* Interactive Study Tables Layer (Lights + Cropped Book Splice + 3D Tabletop Div) */
     .study-fx {
       position: absolute;
       inset: 0;
       z-index: 4;
       pointer-events: none;
       opacity: 0;
-      transition: opacity 0.25s ease;
+      transition: opacity 0.3s ease;
     }
     .study-fx.is-active {
       opacity: 1;
       pointer-events: auto;
     }
+
     .lamp-hotspot {
       position: absolute;
       background: transparent;
@@ -258,10 +192,110 @@
       filter: brightness(0.62) saturate(0.85);
     }
 
+    /* 3D Perspective Glass Console Laid Directly onto the Study Table Surface */
+    .table-3d-rig {
+      position: absolute;
+      left: 21%;
+      top: 56%;
+      width: 40%;
+      height: 28%;
+      perspective: 720px;
+      pointer-events: none;
+    }
+
+    .table-3d-pad {
+      width: 100%;
+      height: 100%;
+      transform-style: preserve-3d;
+      transform: rotateX(56deg) rotateY(-5deg) rotateZ(-14deg);
+      transform-origin: 50% 50%;
+      background: rgba(14, 24, 18, 0.26);
+      border: 1px solid rgba(232, 198, 120, 0.36);
+      border-radius: 14px;
+      backdrop-filter: blur(6px);
+      box-shadow:
+        0 18px 34px rgba(0, 0, 0, 0.35),
+        inset 0 0 24px rgba(232, 198, 120, 0.08);
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 6px;
+      pointer-events: auto;
+      transition: background 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+    }
+
+    .table-3d-pad:hover {
+      background: rgba(16, 28, 21, 0.38);
+      border-color: rgba(232, 198, 120, 0.6);
+      box-shadow:
+        0 20px 42px rgba(0, 0, 0, 0.45),
+        0 0 28px rgba(232, 198, 120, 0.16),
+        inset 0 0 28px rgba(232, 198, 120, 0.14);
+    }
+
+    .table-pad-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: 'Cinzel', serif;
+      font-size: clamp(7.5px, 0.72vw, 10px);
+      letter-spacing: 0.14em;
+      color: var(--gold);
+      opacity: 0.9;
+    }
+
+    .table-pad-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 5px;
+    }
+
+    .t3d-btn {
+      font-family: inherit;
+      font-size: clamp(7.5px, 0.72vw, 10.5px);
+      font-weight: 600;
+      color: rgba(245, 246, 242, 0.92);
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(232, 198, 120, 0.28);
+      border-radius: 7px;
+      padding: 5px 4px;
+      cursor: pointer;
+      text-decoration: none;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: transform 0.14s ease, background 0.18s ease, box-shadow 0.2s ease, border-color 0.18s ease, color 0.18s ease;
+    }
+
+    .t3d-btn:hover {
+      background: rgba(232, 198, 120, 0.22);
+      border-color: rgba(232, 198, 120, 0.85);
+      color: #FFFFFF;
+      box-shadow: 0 0 16px rgba(232, 198, 120, 0.48), inset 0 0 10px rgba(232, 198, 120, 0.24);
+      transform: translateZ(6px);
+    }
+
+    .t3d-btn:active,
+    .t3d-btn.is-pressed {
+      background: rgba(232, 198, 120, 0.48);
+      border-color: #FFF3C9;
+      color: #101A14;
+      box-shadow: 0 0 28px rgba(232, 198, 120, 0.95), 0 0 56px rgba(232, 198, 120, 0.55);
+      transform: translateZ(2px) scale(0.97);
+    }
+
+    .t3d-btn.active-stop {
+      background: rgba(232, 198, 120, 0.26);
+      border-color: var(--gold);
+      color: var(--gold);
+    }
+
     .frame-vignette {
       position: absolute;
       inset: 0;
-      background: linear-gradient(180deg, rgba(8, 14, 11, 0.10) 0%, rgba(8, 14, 11, 0.05) 52%, rgba(8, 14, 11, 0.84) 100%);
+      background: linear-gradient(180deg, rgba(8, 14, 11, 0.08) 0%, rgba(8, 14, 11, 0.04) 55%, rgba(8, 14, 11, 0.78) 100%);
       pointer-events: none;
       z-index: 3;
     }
@@ -270,8 +304,8 @@
       position: absolute;
       left: clamp(18px, 3vw, 40px);
       right: clamp(18px, 3vw, 40px);
-      bottom: clamp(16px, 2.8vh, 32px);
-      z-index: 4;
+      bottom: clamp(14px, 2.4vh, 28px);
+      z-index: 3;
       pointer-events: none;
       transition: opacity 0.25s ease, transform 0.25s ease;
     }
@@ -281,15 +315,25 @@
       transform: translateY(6px);
     }
 
+    .plate-inline {
+      font-family: 'Cinzel', serif;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.16em;
+      color: var(--gold);
+      margin-bottom: 6px;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85);
+    }
+
     .stop-title {
       font-family: 'Playfair Display', Georgia, serif;
-      font-size: clamp(26px, 3.8vw, 50px);
+      font-size: clamp(24px, 3.4vw, 46px);
       font-weight: 600;
       line-height: 1.08;
       letter-spacing: -0.02em;
       color: #FFFFFF;
       text-shadow: 0 6px 24px rgba(0, 0, 0, 0.75);
-      margin-bottom: 6px;
+      margin-bottom: 5px;
     }
 
     .stop-title em {
@@ -299,71 +343,46 @@
     }
 
     .stop-desc {
-      font-size: clamp(12.5px, 1.25vw, 15px);
-      line-height: 1.5;
+      font-size: clamp(12px, 1.15vw, 14.5px);
+      line-height: 1.45;
       color: #DCE3DE;
-      max-width: 600px;
+      max-width: 560px;
       text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85);
     }
 
-    /* 3. Swiss-Editorial 4-Column Poster Footer */
-    .poster-foot {
-      position: relative;
-      z-index: 10;
-      display: flex;
+    /* Minimal Corner Floating Scroll Cue (no header/footer bar) */
+    .corner-cue {
+      position: absolute;
+      right: clamp(14px, 2vw, 24px);
+      bottom: clamp(14px, 2vw, 24px);
+      z-index: 6;
+      display: inline-flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 14px;
-      flex-wrap: wrap;
-      padding-top: 10px;
-      border-top: 1px solid rgba(232, 198, 120, 0.16);
-    }
-
-    .stops-nav {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
-
-    .stop-chip {
-      font-family: inherit;
-      font-size: 11.5px;
+      gap: 8px;
+      font-size: 11px;
       font-weight: 600;
-      color: var(--muted);
-      background: rgba(255, 255, 255, 0.03);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      padding: 6px 12px;
+      color: rgba(245, 246, 242, 0.86);
+      background: rgba(11, 18, 14, 0.56);
+      border: 1px solid rgba(232, 198, 120, 0.28);
+      padding: 6px 11px;
       border-radius: 999px;
+      backdrop-filter: blur(8px);
       cursor: pointer;
-      transition: background 0.2s, color 0.2s, border-color 0.2s;
-    }
-
-    .stop-chip.active {
-      background: rgba(232, 198, 120, 0.18);
-      border-color: rgba(232, 198, 120, 0.55);
-      color: var(--gold);
-    }
-
-    .meta-strip {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      font-size: 11.5px;
-      font-weight: 600;
-      color: var(--muted);
+      transition: border-color 0.2s, box-shadow 0.2s;
       font-variant-numeric: tabular-nums;
     }
-
-    .meta-strip strong { color: var(--gold); font-weight: 600; }
+    .corner-cue:hover {
+      border-color: var(--gold);
+      box-shadow: 0 0 16px rgba(232, 198, 120, 0.35);
+    }
 
     @media (prefers-reduced-motion: reduce) {
       .video-wrap { transform: none !important; }
     }
 
     @media (max-width: 720px) {
-      .plate-stamp { display: none; }
       .frame-mat { width: 100%; }
+      .table-3d-rig { left: 12%; top: 54%; width: 66%; height: 30%; }
     }
   </style>
 </head>
@@ -375,24 +394,6 @@
   <span class="reg br" aria-hidden="true"></span>
 
   <div class="poster-shell">
-    <header class="poster-head">
-      <a class="brand" href="index.html">
-        <svg width="20" height="20" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-          <circle cx="32" cy="32" r="28" fill="#14261D" stroke="#E8C678" stroke-width="2.4"/>
-          <path d="M22 25Q27 23 32 26Q37 23 42 25V40Q37 37.5 32 40.5Q27 37.5 22 40Z" stroke="#E8C678" stroke-width="2" fill="none"/>
-        </svg>
-        <span>ACLC LIBRARY TOUR</span>
-      </a>
-
-      <div class="plate-stamp" id="stopTag">PLATE 01 · 0:03 · ENTRANCE</div>
-
-      <div class="top-actions">
-        <button type="button" class="pill-btn" id="nextStopBtn">Next Stop ↓</button>
-        <a class="pill-btn" href="login.html">Welcome Portal</a>
-        <a class="pill-btn gold" href="index.html">Open Dashboard</a>
-      </div>
-    </header>
-
     <main class="poster-center" id="tourStage">
       <svg width="0" height="0" style="position:absolute" aria-hidden="true">
         <defs>
@@ -407,7 +408,7 @@
           <video id="tourVideo" src="media/tour.mp4" poster="images/tour-03s-lit.jpg" muted playsinline preload="auto"></video>
           <img class="lit-still is-visible" id="litStill" src="images/tour-03s-lit.jpg" alt="Relit library interior" />
 
-          <!-- Interactive Study Tables Layer (Lights Toggle + Cropped Book-Tipping Splices) -->
+          <!-- Interactive Study Tables Layer (Lights + Cropped Book Splice + 3D Tabletop Div) -->
           <div class="study-fx" id="studyFx">
             <button type="button" class="lamp-hotspot" id="lampLeft" style="left:24.5%;top:6%;width:14%;height:11%;" aria-label="Toggle table lights" data-tip="Click to toggle lights"></button>
             <button type="button" class="lamp-hotspot" id="lampRight" style="left:43.5%;top:15%;width:10%;height:9%;" aria-label="Toggle table lights" data-tip="Click to toggle lights"></button>
@@ -416,33 +417,45 @@
               <img id="spliceHalf" src="images/shelf-crop-half.jpg" alt="" />
               <img id="spliceTipped" src="images/shelf-crop-tipped.jpg" alt="" />
             </div>
+
+            <!-- 3D Semi-Transparent Tabletop Console -->
+            <div class="table-3d-rig">
+              <div class="table-3d-pad">
+                <div class="table-pad-head">
+                  <span>ACLC COMMONS · TABLE SURFACE</span>
+                  <span id="padTime">0:09</span>
+                </div>
+                <div class="table-pad-grid">
+                  <button type="button" class="t3d-btn" data-stop="0">0:03 Start</button>
+                  <button type="button" class="t3d-btn active-stop" data-stop="1">0:09 Tables</button>
+                  <button type="button" class="t3d-btn" data-stop="2">0:14 Books</button>
+                  <button type="button" class="t3d-btn" data-stop="3">0:39 Reception</button>
+                  <button type="button" class="t3d-btn" data-stop="4">0:52 Opening</button>
+                  <button type="button" class="t3d-btn" id="padLightsBtn">Lights: ON</button>
+                  <a class="t3d-btn" href="login.html">Welcome Portal</a>
+                  <a class="t3d-btn" href="index.html">Dashboard</a>
+                  <button type="button" class="t3d-btn" id="padNextBtn">Next ↓</button>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
 
         <div class="frame-vignette" aria-hidden="true"></div>
 
         <section class="caption-wrap" id="captionWrap" aria-live="polite">
+          <div class="plate-inline" id="stopTag">PLATE 01 · 0:03 · ENTRANCE</div>
           <h1 class="stop-title" id="stopTitle">Step Inside the <em>Library</em></h1>
           <p class="stop-desc" id="stopDesc">Starting at 3 seconds — scroll down once to fast-forward to the Study Tables.</p>
         </section>
+
+        <button type="button" class="corner-cue" id="cornerCue">
+          <span id="timeReadout">0:03</span>
+          <span>·</span>
+          <span id="cueLabel">Next ↓</span>
+        </button>
       </div>
     </main>
-
-    <footer class="poster-foot">
-      <nav class="stops-nav" aria-label="Tour timestamps">
-        <button type="button" class="stop-chip active" data-stop="0">0:03 Start</button>
-        <button type="button" class="stop-chip" data-stop="1">0:09 Tables</button>
-        <button type="button" class="stop-chip" data-stop="2">0:14 Books</button>
-        <button type="button" class="stop-chip" data-stop="3">0:39 Reception</button>
-        <button type="button" class="stop-chip" data-stop="4">0:52 Opening</button>
-      </nav>
-
-      <div class="meta-strip">
-        <span>TIME <strong id="timeReadout">0:03</strong></span>
-        <span>SCALE <strong id="zoomReadout">1.00×</strong></span>
-        <span id="stateReadout">Stopped · Scroll ↓ / ↑</span>
-      </div>
-    </footer>
   </div>
 
   <script>
@@ -461,7 +474,7 @@
         lit: "images/tour-09s-lit.jpg",
         label: "PLATE 02 · 0:09 · STUDY TABLES",
         titleHtml: "The Study <em>Tables</em>",
-        desc: "Quiet, sunlit reading tables designed for solo focus, group research, and laptop study sessions.",
+        desc: "Use the glowing 3D pad on the table, click either lamp for lights, or hover the green shelf book to tip it.",
         origin: "50% 50%",
         zoom: 1.00
       },
@@ -503,16 +516,17 @@
     const stopTitle = document.getElementById("stopTitle");
     const stopDesc = document.getElementById("stopDesc");
     const timeReadout = document.getElementById("timeReadout");
-    const zoomReadout = document.getElementById("zoomReadout");
-    const stateReadout = document.getElementById("stateReadout");
-    const nextStopBtn = document.getElementById("nextStopBtn");
-    const chips = Array.from(document.querySelectorAll(".stop-chip"));
+    const cueLabel = document.getElementById("cueLabel");
+    const cornerCue = document.getElementById("cornerCue");
     const studyFx = document.getElementById("studyFx");
     const bookSpliceZone = document.getElementById("bookSpliceZone");
     const spliceHalf = document.getElementById("spliceHalf");
     const spliceTipped = document.getElementById("spliceTipped");
+    const padLightsBtn = document.getElementById("padLightsBtn");
+    const padNextBtn = document.getElementById("padNextBtn");
+    const padTime = document.getElementById("padTime");
+    const tableStopBtns = Array.from(document.querySelectorAll(".t3d-btn[data-stop]"));
 
-    // Preload all relit stills + Study Tables interactive assets
     STOPS.forEach((s) => { const i = new Image(); i.src = s.lit; });
     ["images/tour-09s-off.jpg", "images/shelf-crop-half.jpg", "images/shelf-crop-tipped.jpg"].forEach((src) => {
       const i = new Image(); i.src = src;
@@ -536,12 +550,12 @@
       stopTitle.innerHTML = s.titleHtml;
       stopDesc.textContent = idx === 1
         ? (lightsOn
-          ? "Click either white lamp to turn lights off, or hover the green shelf book (upper-right) to tip it over."
-          : "Lights OFF — click either lamp to turn them back on, or hover the shelf book to tip it.")
+          ? "Use the glowing 3D pad on the table, click either lamp for lights, or hover the green shelf book to tip it."
+          : "Lights OFF — click the 3D pad or either lamp to turn them back on, or hover the shelf book to tip it.")
         : s.desc;
       captionWrap.classList.toggle("is-moving", moving);
-      chips.forEach((c, i) => c.classList.toggle("active", i === idx));
-      nextStopBtn.textContent = idx < STOPS.length - 1 ? "Next Stop ↓" : "Restart ↑";
+      cueLabel.textContent = idx < STOPS.length - 1 ? "Scroll / Next ↓" : "Restart ↑";
+      tableStopBtns.forEach((b) => b.classList.toggle("active-stop", Number(b.dataset.stop) === idx));
       if (!moving) {
         litStill.src = idx === 1 && !lightsOn ? "images/tour-09s-off.jpg" : s.lit;
         litStill.classList.add("is-visible");
@@ -550,32 +564,6 @@
       }
       studyFx.classList.toggle("is-active", !moving && idx === 1);
     }
-
-    function toggleStudyLights() {
-      lightsOn = !lightsOn;
-      studyFx.classList.toggle("lights-off", !lightsOn);
-      if (currentIdx === 1) setStopUI(1, false);
-    }
-    document.getElementById("lampLeft").addEventListener("click", toggleStudyLights);
-    document.getElementById("lampRight").addEventListener("click", toggleStudyLights);
-
-    bookSpliceZone.addEventListener("mouseenter", () => {
-      clearTimeout(spliceTimer);
-      spliceTipped.classList.remove("show");
-      spliceHalf.classList.add("show");
-      spliceTimer = setTimeout(() => {
-        spliceHalf.classList.remove("show");
-        spliceTipped.classList.add("show");
-      }, 115);
-    });
-    bookSpliceZone.addEventListener("mouseleave", () => {
-      clearTimeout(spliceTimer);
-      spliceTipped.classList.remove("show");
-      spliceHalf.classList.add("show");
-      spliceTimer = setTimeout(() => {
-        spliceHalf.classList.remove("show");
-      }, 115);
-    });
 
     function applyFrame(t, zoom, origin, blurPx = 0) {
       if (video.readyState >= 1 && !video.seeking && Math.abs(video.currentTime - t) > 0.025) {
@@ -589,8 +577,9 @@
         motionBlurNode.setAttribute("stdDeviation", `${bx} ${by}`);
         videoWrap.style.filter = blurPx > 0.05 ? "url(#tourMotionBlur)" : "none";
       }
-      timeReadout.textContent = fmtTime(t);
-      zoomReadout.textContent = `${zoom.toFixed(2)}×`;
+      const formatted = fmtTime(t);
+      timeReadout.textContent = formatted;
+      if (padTime) padTime.textContent = formatted;
     }
 
     function goToStop(targetIdx) {
@@ -606,7 +595,6 @@
       const t0 = performance.now();
       currentIdx = targetIdx;
       setStopUI(targetIdx, deltaSec > 0.1);
-      stateReadout.textContent = endStop.sec >= startTime ? "Fast-forwarding..." : "Rewinding...";
 
       function tick(now) {
         const raw = clamp((now - t0) / durationMs, 0, 1);
@@ -630,11 +618,43 @@
           if (video.readyState >= 1) video.currentTime = endStop.sec;
           applyFrame(currentTime, currentZoom, endStop.origin, 0);
           setStopUI(targetIdx, false);
-          stateReadout.textContent = "Stopped · Scroll ↓ / ↑";
         }
       }
       animId = requestAnimationFrame(tick);
     }
+
+    function toggleStudyLights() {
+      lightsOn = !lightsOn;
+      studyFx.classList.toggle("lights-off", !lightsOn);
+      padLightsBtn.textContent = lightsOn ? "Lights: ON" : "Lights: OFF";
+      padLightsBtn.classList.toggle("is-pressed", !lightsOn);
+      if (currentIdx === 1) setStopUI(1, false);
+    }
+    document.getElementById("lampLeft").addEventListener("click", toggleStudyLights);
+    document.getElementById("lampRight").addEventListener("click", toggleStudyLights);
+    padLightsBtn.addEventListener("click", toggleStudyLights);
+
+    bookSpliceZone.addEventListener("mouseenter", () => {
+      clearTimeout(spliceTimer);
+      spliceTipped.classList.remove("show");
+      spliceHalf.classList.add("show");
+      spliceTimer = setTimeout(() => {
+        spliceHalf.classList.remove("show");
+        spliceTipped.classList.add("show");
+      }, 115);
+    });
+    bookSpliceZone.addEventListener("mouseleave", () => {
+      clearTimeout(spliceTimer);
+      spliceTipped.classList.remove("show");
+      spliceHalf.classList.add("show");
+      spliceTimer = setTimeout(() => {
+        spliceHalf.classList.remove("show");
+      }, 115);
+    });
+
+    tableStopBtns.forEach((b) => b.addEventListener("click", () => goToStop(Number(b.dataset.stop))));
+    padNextBtn.addEventListener("click", () => goToStop(currentIdx < STOPS.length - 1 ? currentIdx + 1 : 0));
+    cornerCue.addEventListener("click", () => goToStop(currentIdx < STOPS.length - 1 ? currentIdx + 1 : 0));
 
     video.addEventListener("loadedmetadata", () => {
       video.pause();
@@ -670,11 +690,6 @@
         e.preventDefault();
         if (currentIdx > 0) goToStop(currentIdx - 1);
       }
-    });
-
-    chips.forEach((c) => c.addEventListener("click", () => goToStop(Number(c.dataset.stop))));
-    nextStopBtn.addEventListener("click", () => {
-      goToStop(currentIdx < STOPS.length - 1 ? currentIdx + 1 : 0);
     });
 
     setStopUI(0, false);
