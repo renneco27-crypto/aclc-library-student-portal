@@ -1,0 +1,3023 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ACLC Library — Student Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Cormorant+Garamond:wght@600;700&family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js"></script>
+
+  <style>
+    /* ==========================================================================
+       1. DESIGN TOKENS & RESET
+       ========================================================================== */
+    :root {
+      --bg-canvas: #F3F4F0;
+      --header-bg: #F9FAF8;
+      --header-border: #E6E9E4;
+
+      --sidebar-bg: #16281F;
+      --sidebar-active: #485343;
+      --sidebar-help-bg: #2D3D2F;
+      --sidebar-res-badge: #5D8B56;
+
+      --btn-primary: #1B3025;
+      --btn-primary-hover: #243F31;
+
+      --gold-crest: #C8A95C;
+      --gold-dot: #C9A253;
+      --amber-badge: #D4A146;
+      --online-dot: #5BB56E;
+      --due-red: #B65944;
+
+      --card-bg: #FFFFFF;
+      --card-border: #E8EBE6;
+      --card-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+
+      --text-primary: #1B2A22;
+      --text-secondary: #65726B;
+      --text-muted: #86928B;
+
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-brand: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+      --font-serif: 'Playfair Display', Georgia, serif;
+      --font-cinzel: 'Cinzel', Georgia, serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      font-family: var(--font-sans);
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    button, input {
+      font-family: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: none;
+    }
+
+    /* ==========================================================================
+       2. GLOBAL LAYOUT SHELL
+       ========================================================================== */
+    .app-shell {
+      min-height: 100vh;
+      width: 100%;
+      display: flex;
+      background-color: var(--bg-canvas);
+    }
+
+    /* ==========================================================================
+       3. LEFT FIXED SIDEBAR (156px, full height from y=0)
+       ========================================================================== */
+    .sidebar {
+      width: 156px;
+      flex-shrink: 0;
+      background-color: var(--sidebar-bg);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      z-index: 40;
+      transition: transform 0.25s ease;
+    }
+
+    .sidebar-header {
+      height: 60px;
+      padding: 0 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .hamburger-btn {
+      width: 24px;
+      height: 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 4.5px;
+      color: #DCE3DD;
+      transition: opacity 0.15s;
+    }
+
+    .hamburger-btn:hover {
+      opacity: 0.8;
+    }
+
+    .hamburger-btn span {
+      display: block;
+      width: 18px;
+      height: 1.5px;
+      background-color: #DCE3DD;
+      border-radius: 1px;
+    }
+
+    .sidebar-crest {
+      width: 36px;
+      height: 36px;
+      margin-right: 12px;
+      flex-shrink: 0;
+    }
+
+    .sidebar-nav {
+      padding: 12px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      flex: 1;
+      overflow-y: auto;
+    }
+
+    .nav-item {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8.5px 10px;
+      border-radius: 8px;
+      color: #C2CCC5;
+      font-size: 12.5px;
+      font-weight: 400;
+      width: 100%;
+      text-align: left;
+      transition: background-color 0.16s ease, color 0.16s ease;
+    }
+
+    .nav-item svg {
+      width: 15.5px;
+      height: 15.5px;
+      flex-shrink: 0;
+      stroke-width: 1.65;
+    }
+
+    .nav-item:hover:not(.active) {
+      background-color: rgba(255, 255, 255, 0.05);
+      color: #ECF1ED;
+    }
+
+    .nav-item.active {
+      background-color: var(--sidebar-active);
+      color: #F4F6F2;
+      font-weight: 500;
+    }
+
+    /* Pinned to top-right edge of Reservations nav item */
+    .nav-res-badge {
+      position: absolute;
+      top: 3px;
+      right: 4px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background-color: var(--sidebar-res-badge);
+      color: #FFFFFF;
+      font-size: 9.5px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+    }
+
+    /* Bottom Pinned Help Card */
+    .sidebar-help-card {
+      margin: 12px 10px;
+      padding: 10px 10px;
+      border-radius: 10px;
+      background-color: var(--sidebar-help-bg);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      transition: background-color 0.18s, transform 0.15s;
+    }
+
+    .sidebar-help-card:hover {
+      background-color: #354837;
+      transform: translateY(-1px);
+    }
+
+    .help-row-top {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .help-title {
+      font-size: 11.5px;
+      font-weight: 500;
+      color: #D9E2D7;
+    }
+
+    .help-sub {
+      font-size: 12px;
+      font-weight: 500;
+      color: #EEF2EC;
+    }
+
+    /* ==========================================================================
+       4. MAIN RIGHT AREA & TOP HEADER BAR (60px)
+       ========================================================================== */
+    .main-shell {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .top-header {
+      height: 60px;
+      background-color: var(--header-bg);
+      border-bottom: 1px solid var(--header-border);
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+
+    /* Exact ACLC [ornamental glyph] LIBRARY wordmark */
+    .brand-wordmark {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-family: var(--font-brand);
+      font-weight: 700;
+      font-size: 19.5px;
+      letter-spacing: 0.04em;
+      color: #192920;
+      white-space: nowrap;
+      line-height: 1;
+    }
+
+    .brand-ornament {
+      width: 11px;
+      height: 17px;
+      display: inline-block;
+      vertical-align: middle;
+      margin-top: -1px;
+    }
+
+    .header-search-cluster {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex: 1;
+      max-width: 530px;
+      margin-left: 16px;
+    }
+
+    .search-input-wrap {
+      flex: 1;
+      max-width: 420px;
+      height: 38px;
+      background-color: #F0F1EE;
+      border: 1px solid #E3E6E0;
+      border-radius: 10px;
+      padding: 0 12px;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      transition: border-color 0.18s, background-color 0.18s;
+    }
+
+    .search-input-wrap:focus-within {
+      background-color: #FFFFFF;
+      border-color: #BCC6BF;
+    }
+
+    .search-input-wrap input {
+      border: none;
+      background: transparent;
+      outline: none;
+      width: 100%;
+      font-size: 12.5px;
+      color: var(--text-primary);
+    }
+
+    .search-input-wrap input::placeholder {
+      color: #8A948E;
+    }
+
+    .mic-icon-btn {
+      color: #22362C;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3px;
+      border-radius: 5px;
+    }
+
+    .mic-icon-btn:hover {
+      background: rgba(27, 48, 37, 0.07);
+    }
+
+    .btn-scan {
+      height: 38px;
+      padding: 0 18px;
+      background-color: var(--btn-primary);
+      color: #FFFFFF;
+      border-radius: 9px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      white-space: nowrap;
+      transition: background-color 0.16s, transform 0.12s;
+    }
+
+    .btn-scan:hover {
+      background-color: var(--btn-primary-hover);
+    }
+
+    .btn-scan:active {
+      transform: scale(0.98);
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .notif-btn {
+      position: relative;
+      width: 32px;
+      height: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #2B3A32;
+      border-radius: 8px;
+    }
+
+    .notif-btn:hover {
+      background-color: #ECEFE9;
+    }
+
+    .notif-badge {
+      position: absolute;
+      top: 1px;
+      right: 1px;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background-color: var(--amber-badge);
+      color: #FFFFFF;
+      font-size: 9px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .profile-trigger {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 3px 4px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .profile-trigger:hover {
+      background-color: #ECEFE9;
+    }
+
+    .profile-avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      overflow: hidden;
+      flex-shrink: 0;
+      border: 1px solid #DCE0DA;
+    }
+
+    .profile-meta {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.2;
+    }
+
+    .profile-name {
+      font-size: 13px;
+      font-weight: 600;
+      color: #1B2922;
+    }
+
+    .profile-role {
+      font-size: 11px;
+      color: #727E77;
+    }
+
+    /* ==========================================================================
+       5. MAIN WORKSPACE CANVAS (2 Columns)
+       ========================================================================== */
+    .workspace {
+      padding: 20px 24px 26px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 298px;
+      gap: 20px;
+      align-items: start;
+    }
+
+    .center-col {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .right-col {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .card {
+      background-color: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      box-shadow: var(--card-shadow);
+    }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .card-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #1D2B24;
+    }
+
+    .view-all-btn {
+      font-size: 11px;
+      color: #526058;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+
+    .view-all-btn:hover {
+      color: #1B2A22;
+    }
+
+    /* ==========================================================================
+       5A. GREETING ROW & KPI PILL
+       ========================================================================== */
+    .greeting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+
+    .greeting-h1 {
+      font-size: 22px;
+      font-weight: 600;
+      color: #1B2A22;
+      letter-spacing: -0.02em;
+      line-height: 1.25;
+    }
+
+    .greeting-sub {
+      font-size: 12.5px;
+      color: #65726B;
+      margin-top: 2px;
+    }
+
+    .kpi-pill {
+      background-color: #FFFFFF;
+      border: 1px solid #E7EAE4;
+      border-radius: 12px;
+      padding: 10px 18px;
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+    }
+
+    .kpi-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .kpi-icon {
+      color: #48564E;
+      display: flex;
+      align-items: center;
+    }
+
+    .kpi-text {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.2;
+    }
+
+    .kpi-val {
+      font-size: 14px;
+      font-weight: 700;
+      color: #1B2A22;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .kpi-lbl {
+      font-size: 10px;
+      color: #7B8780;
+      margin-top: 1px;
+    }
+
+    /* ==========================================================================
+       5B. HERO "AVAILABLE NOW" 3D BOOK CAROUSEL
+       ========================================================================== */
+    .hero-box {
+      background: radial-gradient(ellipse at 50% 45%, #1A3327 0%, #11221A 65%, #0D1B14 100%);
+      border-radius: 16px;
+      padding: 18px 20px 16px;
+      position: relative;
+      overflow: hidden;
+      margin-bottom: 16px;
+      box-shadow: 0 8px 24px rgba(13, 27, 20, 0.14);
+    }
+
+    .hero-box::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 52px;
+      background: linear-gradient(180deg, rgba(13, 27, 20, 0) 0%, rgba(8, 17, 12, 0.55) 100%);
+      pointer-events: none;
+    }
+
+    .hero-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      position: relative;
+      z-index: 5;
+    }
+
+    .avail-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: #F2F5F0;
+    }
+
+    .avail-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background-color: var(--gold-dot);
+    }
+
+    .avail-sub {
+      font-size: 11px;
+      color: #899D92;
+      margin-top: 2px;
+    }
+
+    .btn-3d-lib {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 8px;
+      padding: 7px 12px;
+      color: #E5ECE7;
+      font-size: 11.5px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: background 0.18s;
+    }
+
+    .btn-3d-lib:hover {
+      background: rgba(255, 255, 255, 0.13);
+    }
+
+    .coverflow-stage {
+      position: relative;
+      height: 278px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      perspective: 680px;
+      z-index: 4;
+    }
+
+    .stage-arrow {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 34px;
+      height: 64px;
+      padding: 0;
+      background: transparent;
+      border: none;
+      color: #DCE5DE;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 20;
+      transition: transform 0.16s ease, color 0.16s ease;
+    }
+
+    .stage-arrow svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      overflow: visible;
+    }
+
+    .stage-arrow .arrow-frame {
+      fill: rgba(255, 255, 255, 0.03);
+      stroke: rgba(255, 255, 255, 0.22);
+      stroke-width: 1;
+      transition: fill 0.16s ease, stroke 0.16s ease;
+    }
+
+    .stage-arrow .arrow-chevron {
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.45;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .stage-arrow:hover {
+      color: #FFFFFF;
+    }
+
+    .stage-arrow:hover .arrow-frame {
+      fill: rgba(255, 255, 255, 0.1);
+      stroke: rgba(255, 255, 255, 0.45);
+    }
+
+    .stage-arrow.prev { left: 0; }
+    .stage-arrow.next { right: 0; }
+
+    .stage-arrow.prev:hover { transform: translateY(-50%) translateX(-2px); }
+    .stage-arrow.next:hover { transform: translateY(-50%) translateX(2px); }
+
+    .books-track {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transform-style: preserve-3d;
+    }
+
+    .book-3d {
+      position: absolute;
+      width: 142px;
+      height: 214px;
+      border-radius: 2px 5px 5px 2px;
+      cursor: pointer;
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.4s ease;
+      transform-style: preserve-3d;
+      box-shadow: -10px 18px 28px rgba(0, 0, 0, 0.58);
+      overflow: hidden;
+      user-select: none;
+    }
+
+    /* Realistic book spine highlight & gilt edge */
+    .book-3d::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 10px;
+      background: linear-gradient(90deg, rgba(255, 255, 255, 0.22) 0%, rgba(0, 0, 0, 0.42) 48%, rgba(255, 255, 255, 0.1) 100%);
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    .book-3d.is-hero {
+      box-shadow: 0 22px 40px rgba(0, 0, 0, 0.68), 0 0 26px rgba(201, 162, 83, 0.14);
+    }
+
+    .book-3d svg,
+    .book-3d img {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: cover;
+    }
+
+    .hero-dots {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      position: relative;
+      z-index: 5;
+      margin-top: 2px;
+    }
+
+    .hero-dot {
+      width: 6.5px;
+      height: 6.5px;
+      border-radius: 50%;
+      background-color: #4B6055;
+      transition: background-color 0.2s, transform 0.2s;
+    }
+
+    .hero-dot.active {
+      background-color: #F0F3EE;
+      transform: scale(1.12);
+    }
+
+    /* ==========================================================================
+       5C. MIDDLE 3-CARD ROW (STAGGERED BOTTOM ALIGNMENT!)
+       ========================================================================== */
+    .mid-grid {
+      display: grid;
+      grid-template-columns: 1.12fr 0.92fr 1.16fr;
+      gap: 14px;
+      align-items: start;
+    }
+
+    .mid-card {
+      padding: 16px;
+    }
+
+    /* Due Soon */
+    .due-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8.5px 0;
+      border-bottom: 1px solid #F0F2EE;
+    }
+
+    .due-row:first-of-type {
+      padding-top: 2px;
+    }
+
+    .due-row:last-of-type {
+      border-bottom: none;
+    }
+
+    .due-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .due-thumb {
+      width: 30px;
+      height: 42px;
+      border-radius: 4px;
+      overflow: hidden;
+      flex-shrink: 0;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.12);
+    }
+    .due-thumb img,
+    .res-thumb img,
+    .p-cover img {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: cover;
+    }
+
+    .due-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: #1D2B24;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .due-author {
+      font-size: 10.5px;
+      color: var(--text-muted);
+      margin-top: 1px;
+    }
+
+    .due-right {
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    .due-in {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--due-red);
+    }
+
+    .due-date {
+      font-size: 10px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .due-footer {
+      border-top: 1px solid #F0F2EE;
+      padding-top: 12px;
+      margin-top: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .fine-lbl {
+      font-size: 12px;
+      color: #657357;
+      font-weight: 500;
+    }
+
+    .fine-lbl strong {
+      color: #1C2A23;
+      font-weight: 700;
+    }
+
+    .btn-pay-fine {
+      background-color: var(--btn-primary);
+      color: #FFFFFF;
+      border-radius: 8px;
+      padding: 8px 18px;
+      font-size: 11.5px;
+      font-weight: 600;
+      transition: background-color 0.16s;
+    }
+
+    .btn-pay-fine:hover {
+      background-color: var(--btn-primary-hover);
+    }
+
+    /* Reservations */
+    .res-content {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid #F0F2EE;
+    }
+
+    .res-thumb {
+      width: 44px;
+      height: 66px;
+      border-radius: 4px;
+      overflow: hidden;
+      flex-shrink: 0;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.18);
+    }
+
+    .res-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: #1D2B24;
+    }
+
+    .res-author {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 1px;
+      margin-bottom: 8px;
+    }
+
+    .res-queue {
+      font-size: 11px;
+      color: #4E5C54;
+    }
+
+    .res-est {
+      font-size: 10.5px;
+      color: #76827B;
+      margin-top: 2px;
+    }
+
+    .btn-cancel-res {
+      width: 100%;
+      margin-top: 12px;
+      background-color: #FAFBF9;
+      border: 1px solid #E3E6E0;
+      border-radius: 8px;
+      padding: 9px;
+      font-size: 11.5px;
+      font-weight: 500;
+      color: #22322A;
+      transition: background-color 0.16s;
+    }
+
+    .btn-cancel-res:hover {
+      background-color: #EFF2ED;
+    }
+
+    /* Quick Actions 2x2 */
+    .qa-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .qa-tile {
+      background-color: #FAFBFA;
+      border: 1px solid #ECEEE9;
+      border-radius: 10px;
+      padding: 14px 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      color: #25352C;
+      transition: background-color 0.16s, transform 0.14s;
+    }
+
+    .qa-tile:hover {
+      background-color: #F0F3EE;
+      transform: translateY(-1px);
+    }
+
+    .qa-tile svg {
+      color: #3E4D44;
+    }
+
+    .qa-tile span {
+      font-size: 11.5px;
+      font-weight: 500;
+      color: #25352C;
+      text-align: center;
+    }
+
+    /* ==========================================================================
+       5D. RECOMMENDED FOR YOU (8 SVG Covers)
+       ========================================================================== */
+    .rec-card {
+      padding: 16px 16px 12px;
+      margin-top: 14px;
+    }
+
+    .rec-sub {
+      font-size: 11px;
+      color: #828E87;
+      margin-top: 2px;
+      display: block;
+    }
+
+    .rec-grid {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .rec-item {
+      aspect-ratio: 2 / 2.8;
+      border-radius: 6px 6px 2px 2px;
+      overflow: hidden;
+      cursor: pointer;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.12);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .rec-item:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 7px 14px rgba(17, 34, 26, 0.2);
+    }
+
+    .rec-item svg,
+    .rec-item img {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: cover;
+    }
+
+    /* ==========================================================================
+       6. RIGHT SIDEBAR COLUMN (3 Stacked Cards)
+       ========================================================================== */
+    .side-card {
+      padding: 16px;
+    }
+
+    /* 1. My Library Card */
+    .digital-id {
+      background: linear-gradient(145deg, #192D23, #112018);
+      border-radius: 11px;
+      padding: 14px;
+      margin: 12px 0 10px;
+      color: #F2F5F0;
+    }
+
+    .did-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .did-brand {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-brand);
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: #E6EAE4;
+    }
+
+    .did-role {
+      font-size: 9.5px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #96A89D;
+    }
+
+    .did-bottom {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .did-name {
+      font-size: 14px;
+      font-weight: 600;
+      color: #F2F5F0;
+    }
+
+    .did-num {
+      font-size: 12px;
+      color: #96A89D;
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .qr-wrap {
+      width: 68px;
+      height: 68px;
+      background-color: #FFFFFF;
+      border-radius: 6px;
+      padding: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .btn-scan-use {
+      width: 100%;
+      background-color: #F6F7F4;
+      border: 1px solid #E5E8E2;
+      border-radius: 8px;
+      padding: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      font-size: 12px;
+      font-weight: 500;
+      color: #25352C;
+      transition: background-color 0.16s;
+    }
+
+    .btn-scan-use:hover {
+      background-color: #ECEFE9;
+    }
+
+    /* 2. Activity Feed */
+    .act-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .act-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .act-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .act-badge {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background-color: #F1F3EF;
+      color: #4D5C53;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .act-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: #1D2B24;
+      line-height: 1.25;
+    }
+
+    .act-sub {
+      font-size: 10.5px;
+      color: var(--text-muted);
+      margin-top: 1px;
+    }
+
+    .act-time {
+      font-size: 10px;
+      color: #8E9A93;
+      white-space: nowrap;
+      margin-top: 2px;
+    }
+
+    /* 3. AI Librarian Dark Widget + Overlapping FAB */
+    .ai-widget {
+      position: fixed;
+      top: 0; left: 0;
+      width: 300px;
+      max-width: calc(100vw - 24px);
+      z-index: 70;
+      opacity: 0;
+      visibility: hidden;
+      transform: scale(0.2);
+      transition: transform 0.34s cubic-bezier(0.34, 1.4, 0.64, 1), opacity 0.2s ease, visibility 0s 0.34s;
+      background: linear-gradient(160deg, #192C22, #122119);
+      border-radius: 14px;
+      padding: 14px;
+      color: #EEF2EC;
+      box-shadow: 0 6px 18px rgba(13, 27, 20, 0.15);
+    }
+
+    .ai-widget.open {
+      opacity: 1;
+      visibility: visible;
+      transform: scale(1);
+      transition: transform 0.34s cubic-bezier(0.34, 1.4, 0.64, 1), opacity 0.2s ease;
+      box-shadow: 0 18px 44px rgba(8, 17, 12, 0.45);
+    }
+    .ai-close {
+      margin-left: 8px; width: 24px; height: 24px; border-radius: 6px;
+      color: #C9D4CC; font-size: 16px; line-height: 1;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    .ai-close:hover { background: rgba(255,255,255,0.1); color: #fff; }
+    .ai-fab.active { --s: 0.92; }
+
+    .ai-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .ai-brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #F2F5F0;
+    }
+
+    .ai-avatar-white {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background-color: #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .ai-online {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 10.5px;
+      color: #8EA597;
+    }
+
+    .online-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background-color: var(--online-dot);
+    }
+
+    .ai-prompt-line {
+      font-size: 12px;
+      color: #D5DFD8;
+      margin: 12px 0 10px;
+    }
+
+    .ai-pills {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 6px;
+    }
+
+    .ai-pill {
+      background-color: #273A2F;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 7px;
+      padding: 7px 11px;
+      font-size: 11px;
+      color: #DCE4DD;
+      text-align: left;
+      transition: background-color 0.16s;
+    }
+
+    .ai-pill:hover {
+      background-color: #31483B;
+    }
+
+    .ai-reply {
+      display: none;
+      margin-top: 10px;
+      background: rgba(255, 255, 255, 0.07);
+      border-left: 2px solid #C8A95C;
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-size: 11px;
+      line-height: 1.45;
+      color: #E7EEE9;
+    }
+
+    .ai-reply.show {
+      display: block;
+      animation: fadeIn 0.2s ease;
+    }
+
+    .ai-form {
+      margin-top: 12px;
+      margin-right: 34px;
+      height: 36px;
+      background-color: #112018;
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      border-radius: 8px;
+      padding: 0 8px 0 11px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .ai-form input {
+      flex: 1;
+      min-width: 0;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: #EEF2EC;
+      font-size: 11.5px;
+    }
+
+    .ai-form input::placeholder {
+      color: #71867B;
+    }
+
+    .ai-send {
+      color: #9FB1A7;
+      display: flex;
+      align-items: center;
+      padding: 3px;
+    }
+
+    .ai-send:hover {
+      color: #FFFFFF;
+    }
+
+    /* Overlapping Bottom-Right Chatbot Robot FAB */
+    .ai-fab {
+      position: fixed;
+      bottom: 22px;
+      right: 22px;
+      z-index: 60;
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      background-color: #13231B;
+      border: 2.5px solid #F3F4F0;
+      box-shadow: 0 6px 16px rgba(13, 27, 20, 0.32);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.42s cubic-bezier(0.34, 1.56, 0.64, 1);
+      transform: translate(var(--dx, 0px), var(--dy, 0px)) scale(var(--s, 1));
+    }
+
+    .ai-fab:hover { --s: 1.06; }
+
+    /* Marquee edge zones on the coverflow */
+    .coverflow-stage::before, .coverflow-stage::after {
+      content: ''; position: absolute; top: 50%; width: 220px; height: 220px;
+      border-radius: 50%; margin-top: -110px;
+      background: radial-gradient(circle, rgba(214,178,98,0.22) 0%, rgba(214,178,98,0.08) 40%, transparent 70%);
+      filter: blur(14px);
+      z-index: 3; pointer-events: none; opacity: 0; transition: opacity 0.5s ease;
+    }
+    .coverflow-stage::before { left: -110px; }
+    .coverflow-stage::after { right: -110px; }
+    .coverflow-stage.drift-left::before, .coverflow-stage.drift-right::after { opacity: 1; }
+
+    /* Scan modal: laser sweeping top to bottom */
+    .scan-view { height: 150px; background: #112018; border-radius: 10px; position: relative; margin-bottom: 12px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+    .scan-frame { position: relative; width: 74%; height: 96px; margin-top: -14px;
+      background:
+        linear-gradient(#C9A253,#C9A253) top left / 16px 2px, linear-gradient(#C9A253,#C9A253) top left / 2px 16px,
+        linear-gradient(#C9A253,#C9A253) top right / 16px 2px, linear-gradient(#C9A253,#C9A253) top right / 2px 16px,
+        linear-gradient(#C9A253,#C9A253) bottom left / 16px 2px, linear-gradient(#C9A253,#C9A253) bottom left / 2px 16px,
+        linear-gradient(#C9A253,#C9A253) bottom right / 16px 2px, linear-gradient(#C9A253,#C9A253) bottom right / 2px 16px;
+      background-repeat: no-repeat; }
+    .scan-laser { position: absolute; left: 4px; right: 4px; top: 0; height: 2px; border-radius: 2px;
+      background: linear-gradient(90deg, transparent, #E9C46A 12%, #FFF1C9 50%, #E9C46A 88%, transparent);
+      box-shadow: 0 0 6px 1px rgba(255, 226, 150, 0.9), 0 0 18px 4px rgba(233, 196, 106, 0.45);
+      mix-blend-mode: screen; will-change: top, opacity;
+      animation: laserDown 2.2s cubic-bezier(0.45, 0, 0.55, 1) infinite, laserFlicker 0.12s steps(2) infinite; }
+    /* soft comet tail fading upward behind the beam (layered glow, edges masked) */
+    .scan-laser::before { content: ''; position: absolute; left: 0; right: 0; bottom: 1px; height: 58px;
+      background: linear-gradient(0deg, rgba(255, 226, 150, 0.5) 0%, rgba(233, 196, 106, 0.22) 30%, rgba(233, 196, 106, 0.07) 65%, transparent 100%);
+      -webkit-mask-image: radial-gradient(ellipse 60% 100% at 50% 100%, #000 40%, transparent 100%);
+              mask-image: radial-gradient(ellipse 60% 100% at 50% 100%, #000 40%, transparent 100%);
+      filter: blur(2px); }
+    /* wide bloom around the line */
+    .scan-laser::after { content: ''; position: absolute; left: 10%; right: 10%; top: -9px; height: 20px; border-radius: 50%;
+      background: radial-gradient(ellipse at center, rgba(255, 226, 150, 0.45), rgba(233, 196, 106, 0.12) 50%, transparent 72%);
+      filter: blur(6px); }
+    @keyframes laserDown {
+      0% { top: 0; opacity: 0; }
+      10% { opacity: 1; }
+      85% { opacity: 1; }
+      100% { top: calc(100% - 2px); opacity: 0; }
+    }
+    @keyframes laserFlicker { 50% { filter: brightness(1.18); } }
+    .scan-status { position: absolute; bottom: 10px; font-size: 11px; color: #96A89D; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .scan-laser { animation-duration: 4s, 0s; }
+    }
+
+    /* Other panels */
+    .panel-view { padding: 20px 24px 26px; display: flex; flex-direction: column; gap: 16px; }
+    .panel-view[hidden], .workspace[hidden] { display: none; }
+    .panel-view > * { animation: panelIn 0.32s cubic-bezier(0.22,1,0.36,1) both; }
+    .panel-view > *:nth-child(2) { animation-delay: 0.05s; }
+    .panel-view > *:nth-child(3) { animation-delay: 0.1s; }
+    @keyframes panelIn { from { opacity: 0; transform: translateY(8px); } }
+    .p-head h1 { font-size: 22px; font-weight: 600; color: #1B2A22; letter-spacing: -0.02em; }
+    .p-head p { font-size: 12.5px; color: #65726B; margin-top: 2px; }
+    .p-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; }
+    .p-row { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid #EEF0EC; }
+    .p-row:first-child { border-top: 0; }
+    .p-cover { width: 38px; height: 54px; border-radius: 2px 4px 4px 2px; flex: none; overflow: hidden; box-shadow: 0 3px 8px rgba(0,0,0,.18); }
+    .p-main { flex: 1; min-width: 0; }
+    .p-t { font-size: 13.5px; font-weight: 600; color: #1B2A22; }
+    .p-s { font-size: 11.5px; color: #7B8780; margin-top: 2px; }
+    .p-tag { font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 99px; background: #EEF3EA; color: #2F5A41; white-space: nowrap; }
+    .p-tag.warn { background: #FBF1DE; color: #8A5B12; }
+    .p-btn { font-size: 12px; font-weight: 600; padding: 7px 12px; border-radius: 8px; background: #1F3A2B; color: #fff; white-space: nowrap; }
+    .p-btn.ghost { background: transparent; color: #1F3A2B; border: 1px solid #D5DCD3; }
+    .p-search { width: 100%; padding: 12px 14px; border-radius: 10px; border: 1px solid #DDE2DA; font-size: 14px; background: #fff; }
+    .p-stat { font-size: 26px; font-weight: 700; color: #1B2A22; font-variant-numeric: tabular-nums; }
+    .p-map { height: 300px; border-radius: 16px; background: radial-gradient(ellipse at 50% 40%, #1A3327, #0D1B14); display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; padding: 22px; }
+    .p-shelf { border-radius: 10px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.04); color: #E5ECE7; font-size: 12.5px; font-weight: 600; display: flex; align-items: flex-end; padding: 12px; transition: background .2s, transform .2s; }
+    .p-shelf:hover { background: rgba(214,178,98,.16); transform: translateY(-2px); }
+    .p-qr { width: 200px; height: 200px; margin: 6px auto; display: flex; align-items: center; justify-content: center; background: #fff; padding: 10px; border-radius: 10px; }
+    .p-qr svg, .qr-wrap svg { width: 100%; height: 100%; display: block; }
+    .p-card-wrap { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 18px; padding-top: 12px; }
+    .p-card-wrap .p-head h1 { font-size: 28px; }
+    .p-card-wrap .p-head p { font-size: 14px; }
+    .p-card-wrap .side-card { width: min(440px, 100%); padding: 28px; }
+    .p-card-wrap .card-head { justify-content: center; }
+    .p-card-wrap .card-title { font-size: 17px; }
+    .p-card-wrap .p-qr { width: min(280px, 100%); height: auto; aspect-ratio: 1; padding: 16px; margin: 10px auto 14px; }
+    .p-card-id { font-size: 15px; color: #1B2A22; font-weight: 600; }
+    .p-set { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-top: 1px solid #EEF0EC; font-size: 13px; color: #1B2A22; }
+    .p-set:first-of-type { border-top: 0; }
+    body.reduce-motion *, body.reduce-motion *::before, body.reduce-motion *::after { transition-duration: 0.01s !important; animation-duration: 0.01s !important; }
+    .scan-view video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .panel-view > * { animation: none; }
+      .ai-fab, .book-3d { transition-duration: 0.01s; }
+    }
+
+    /* ==========================================================================
+       7. MODAL & TOASTS
+       ========================================================================== */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 26, 20, 0.55);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 16px;
+    }
+
+    .modal-overlay.open {
+      display: flex;
+      animation: fadeIn 0.18s ease;
+    }
+
+    .modal-box {
+      background: #FFFFFF;
+      border-radius: 14px;
+      width: 100%;
+      max-width: 390px;
+      padding: 20px;
+      position: relative;
+      box-shadow: 0 20px 48px rgba(0, 0, 0, 0.24);
+    }
+
+    .modal-x {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: #F3F4F0;
+      color: #46544B;
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .toast-wrap {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 120;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .toast {
+      background: #1B3025;
+      color: #F4F6F2;
+      padding: 10px 16px;
+      border-radius: 9px;
+      font-size: 12.5px;
+      border: 1px solid rgba(200, 169, 92, 0.35);
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.24);
+      animation: slideUp 0.22s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ==========================================================================
+       8. RESPONSIVE BREAKPOINTS
+       ========================================================================== */
+    @media (max-width: 1180px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+      .right-col {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    @media (max-width: 900px) {
+      .sidebar {
+        position: fixed;
+        left: 0;
+        transform: translateX(-100%);
+      }
+      .sidebar.open {
+        transform: translateX(0);
+      }
+      .mid-grid, .right-col {
+        grid-template-columns: 1fr;
+      }
+      .rec-grid {
+        grid-template-columns: repeat(4, 1fr);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- ======================================================================
+         LEFT FULL-HEIGHT SIDEBAR (#16281F)
+         ====================================================================== -->
+    <aside class="sidebar" id="sidebar">
+      <div>
+        <div class="sidebar-header">
+          <button class="hamburger-btn" id="hamburgerBtn" aria-label="Toggle sidebar">
+            <span></span>
+            <span></span>
+            <span></span>
+          </button>
+
+          <!-- Circular Dark-Green School Crest Seal with Double Antique-Gold Rings -->
+          <svg class="sidebar-crest" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="ACLC Crest">
+            <circle cx="32" cy="32" r="29.5" fill="#14261D" stroke="#C8A95C" stroke-width="1.8"/>
+            <circle cx="32" cy="32" r="25.5" stroke="#C8A95C" stroke-width="1" opacity="0.85"/>
+            <!-- Miniature Gold Wreath -->
+            <path d="M18 43C14.5 35 15.5 24 22 17.5" stroke="#C8A95C" stroke-width="1.5" stroke-linecap="round"/>
+            <path d="M46 43C49.5 35 48.5 24 42 17.5" stroke="#C8A95C" stroke-width="1.5" stroke-linecap="round"/>
+            <!-- Center Shield & Open Book -->
+            <path d="M23.5 21H40.5V33.5C40.5 39.5 32 44 32 44C32 44 23.5 39.5 23.5 33.5V21Z" fill="#182E23" stroke="#C8A95C" stroke-width="1.4"/>
+            <path d="M26.5 28.5Q29.2 27 32 28.5Q34.8 27 37.5 28.5V35.5Q34.8 34 32 35.5Q29.2 34 26.5 35.5Z" stroke="#C8A95C" stroke-width="1.2" fill="none"/>
+            <path d="M32 28.5V35.5" stroke="#C8A95C" stroke-width="1.1"/>
+            <path d="M22 47.5Q32 51 42 47.5" stroke="#C8A95C" stroke-width="1.4" stroke-linecap="round"/>
+          </svg>
+        </div>
+
+        <nav class="sidebar-nav" id="sidebarNav">
+          <button class="nav-item active" data-nav="Home">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 001 1h4v-6h4v6h4a1 1 0 001-1V9.5"/></svg>
+            <span>Home</span>
+          </button>
+          <button class="nav-item" data-nav="My Loans">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M2 5.5A2.5 2.5 0 014.5 3H12v17H4.5A2.5 2.5 0 002 22V5.5z"/><path d="M22 5.5A2.5 2.5 0 0019.5 3H12v17h7.5A2.5 2.5 0 0122 22V5.5z"/></svg>
+            <span>My Loans</span>
+          </button>
+          <button class="nav-item" data-nav="Reservations">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M6 3h12a1 1 0 011 1v17l-7-4-7 4V4a1 1 0 011-1z"/></svg>
+            <span>Reservations</span>
+            <span class="nav-res-badge" id="sidebarResBadge">1</span>
+          </button>
+          <button class="nav-item" data-nav="Search">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>
+            <span>Search</span>
+          </button>
+          <button class="nav-item" data-nav="3D Library">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 2L3 7v10l9 5 9-5V7l-9-5z"/><path d="M3 7l9 5 9-5M12 22V12"/></svg>
+            <span>3D Library</span>
+          </button>
+          <button class="nav-item" data-nav="My Card">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="2" y="5" width="20" height="14" rx="2"/><circle cx="8" cy="11.5" r="2"/><path d="M13 10h6M13 14h4"/></svg>
+            <span>My Card</span>
+          </button>
+          <button class="nav-item" data-nav="History">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>
+            <span>History</span>
+          </button>
+          <button class="nav-item" data-nav="Fines">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="9"/><path d="M14.5 9.5a2.5 2.5 0 00-5 0c0 2 5 1.5 5 4a2.5 2.5 0 01-5 0M12 6v12"/></svg>
+            <span>Fines</span>
+          </button>
+          <button class="nav-item" data-nav="Settings">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+            <span>Settings</span>
+          </button>
+          <button class="nav-item" data-nav="Help">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 014.8.8c0 1.7-2.3 2.2-2.3 3.7"/><circle cx="12" cy="17.5" r="0.6" fill="currentColor"/></svg>
+            <span>Help</span>
+          </button>
+        </nav>
+      </div>
+
+      <!-- Bottom Pinned Help Card with Soft Pastel Sage-Green (#A8C284) Mini Robot -->
+      <button class="sidebar-help-card" id="sidebarHelpBtn">
+        <div class="help-row-top">
+          <svg width="19" height="17" viewBox="0 0 28 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <line x1="14" y1="4.5" x2="14" y2="8" stroke="#A8C284" stroke-width="1.8" stroke-linecap="round"/>
+            <circle cx="14" cy="3.2" r="1.9" fill="#A8C284"/>
+            <rect x="2" y="12" width="2.8" height="5.5" rx="1.4" fill="#A8C284"/>
+            <rect x="23.2" y="12" width="2.8" height="5.5" rx="1.4" fill="#A8C284"/>
+            <rect x="4.5" y="7.8" width="19" height="13.8" rx="5.2" fill="#A8C284"/>
+            <circle cx="10.4" cy="14.6" r="1.7" fill="#2D3D2F"/>
+            <circle cx="17.6" cy="14.6" r="1.7" fill="#2D3D2F"/>
+          </svg>
+          <span class="help-title">Need help?</span>
+        </div>
+        <span class="help-sub">Ask AI Librarian</span>
+      </button>
+    </aside>
+
+    <!-- ======================================================================
+         MAIN RIGHT AREA
+         ====================================================================== -->
+    <div class="main-shell">
+      <!-- TOP HEADER BAR (#F9FAF8, 60px) -->
+      <header class="top-header">
+        <!-- Exact Wordmark: ACLC + tiny inline dark-green ornamental glyph + LIBRARY -->
+        <div class="brand-wordmark">
+          <span>ACLC</span>
+          <svg class="brand-ornament" viewBox="0 0 12 18" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <!-- Classical miniature S-curve / hourglass-2 flourish ornament -->
+            <circle cx="6" cy="2.1" r="1.35" fill="#192920"/>
+            <path d="M3.2 5.4C3.8 3.9 5.3 3.5 6.8 4.1C8.3 4.7 8.5 6.4 7.4 7.8C6.3 9.2 4.3 10.6 3.5 12.6C3.1 13.5 3.3 14.3 4.2 14.6H9.2" stroke="#192920" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M2.4 15.2H9.6" stroke="#192920" stroke-width="1.7" stroke-linecap="round"/>
+            <path d="M5.4 8.2C6.4 8.6 7.5 8.5 8.2 7.9" stroke="#192920" stroke-width="1.1" stroke-linecap="round"/>
+          </svg>
+          <span>LIBRARY</span>
+        </div>
+
+        <div class="header-search-cluster">
+          <div class="search-input-wrap">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#66736C" stroke-width="2">
+              <circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/>
+            </svg>
+            <input type="text" id="searchInput" placeholder="Search by title, author, or ISBN..." />
+            <button class="mic-icon-btn" id="micBtn" title="Voice Search">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0014 0M12 19v3"/>
+              </svg>
+            </button>
+          </div>
+
+          <button class="btn-scan" id="headerScanBtn">
+            <!-- White 3D isometric cube inside viewfinder brackets -->
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M4 8V6a2 2 0 012-2h2M4 16v2a2 2 0 002 2h2M16 4h2a2 2 0 012 2v2M16 20h2a2 2 0 002-2v-2"/>
+              <path d="M12 7.5L16.5 10v5L12 17.5 7.5 15v-5L12 7.5z"/>
+              <path d="M7.5 10L12 12.5 16.5 10M12 12.5v5"/>
+            </svg>
+            <span>Scan</span>
+          </button>
+        </div>
+
+        <div class="header-right">
+          <!-- DATA: notification bell. Badge = student.notifications.unreadCount (placeholder: 2); hide the badge when it is 0.
+               Clicking lists student.notifications (due-date reminders, reservations ready, fines); see the notifBtn handler in the script. -->
+          <button class="notif-btn" id="notifBtn" aria-label="Notifications">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+              <path d="M13.73 21a2 2 0 01-3.46 0"/>
+            </svg>
+            <!-- DATA: unread notification count -->
+            <span class="notif-badge" id="notifBadge">2</span>
+          </button>
+
+          <div class="profile-trigger" id="profileBtn">
+            <!-- DATA: student.photoUrl, replace the illustrated SVG portrait -->
+            <div class="profile-avatar" id="profileAvatar">
+              <!-- Photographic-style illustrated portrait of Jane D. -->
+              <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect width="64" height="64" fill="#D9D7D2"/>
+                <path d="M15 26C15 14 22 9 32 9C42 9 49 14 49 26V47H15V26Z" fill="#231E1C"/>
+                <circle cx="32" cy="27" r="11" fill="#F0C7A8"/>
+                <path d="M21 25C25 18 39 17 43 25C41 16 24 15 21 25Z" fill="#231E1C"/>
+                <circle cx="28" cy="27" r="1.2" fill="#231E1C"/>
+                <circle cx="36" cy="27" r="1.2" fill="#231E1C"/>
+                <path d="M29.2 31.8Q32 33.8 34.8 31.8" stroke="#AD6E55" stroke-width="1.2" stroke-linecap="round"/>
+                <path d="M13 64C14 50 22 44 32 44C42 44 50 50 51 64H13Z" fill="#222725"/>
+              </svg>
+            </div>
+            <div class="profile-meta">
+              <span class="profile-name" id="profileName">Jane D.</span>
+              <span class="profile-role" id="profileRole">Student</span>
+            </div>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#5E6B64" stroke-width="2">
+              <path d="M6 9l6 6 6-6"/>
+            </svg>
+          </div>
+        </div>
+      </header>
+
+      <!-- MAIN WORKSPACE CANVAS (#F3F4F0) -->
+      <main class="workspace">
+        <!-- ================================================================
+             CENTER MAIN COLUMN
+             ================================================================ -->
+        <div class="center-col">
+          <!-- 1. Greeting Row & KPI Pill -->
+          <section class="greeting-row">
+            <div>
+              <h1 class="greeting-h1" id="greetingTitle">Good morning, Jane! 👋</h1>
+              <p class="greeting-sub">Here's what's happening in your library.</p>
+            </div>
+
+            <div class="kpi-pill">
+              <div class="kpi-item">
+                <span class="kpi-icon">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+                    <path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/>
+                  </svg>
+                </span>
+                <div class="kpi-text">
+                  <span class="kpi-val" id="kpiBorrowed">3</span>
+                  <span class="kpi-lbl">Borrowed</span>
+                </div>
+              </div>
+
+              <div class="kpi-item">
+                <span class="kpi-icon">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+                    <path d="M17 2l4 4-4 4"/><path d="M3 11V9a4 4 0 014-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a4 4 0 01-4 4H3"/>
+                  </svg>
+                </span>
+                <div class="kpi-text">
+                  <span class="kpi-val" id="kpiReserved">1</span>
+                  <span class="kpi-lbl">Reserved</span>
+                </div>
+              </div>
+
+              <div class="kpi-item">
+                <span class="kpi-icon">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+                    <path d="M12 5v14M7 10l5-5 5 5M7 14l5 5 5-5"/>
+                  </svg>
+                </span>
+                <div class="kpi-text">
+                  <span class="kpi-val" id="kpiDueSoon">2</span>
+                  <span class="kpi-lbl">Due Soon</span>
+                </div>
+              </div>
+
+              <div class="kpi-item">
+                <span class="kpi-icon">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+                    <rect x="2" y="6" width="20" height="13" rx="2"/><path d="M16 12h4"/>
+                  </svg>
+                </span>
+                <div class="kpi-text">
+                  <!-- DATA: account.balance in PHP (placeholder: ₱120.00) -->
+                  <span class="kpi-val" id="kpiBalance">₱120.00</span>
+                  <span class="kpi-lbl">Balance</span>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 2. Hero "Available Now" 3D Book Carousel -->
+          <section class="hero-box">
+            <div class="hero-head">
+              <div>
+                <div class="avail-row">
+                  <span class="avail-dot"></span>
+                  <span>Available Now</span>
+                </div>
+                <p class="avail-sub">Tap a book to view details or place a hold.</p>
+              </div>
+              <button class="btn-3d-lib" id="view3dBtn">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <path d="M12 2L3 7v10l9 5 9-5V7l-9-5z"/><path d="M3 7l9 5 9-5M12 22V12"/>
+                </svg>
+                <span>View in 3D Library</span>
+              </button>
+            </div>
+
+            <div class="coverflow-stage">
+              <button class="stage-arrow prev" id="prevBtn" aria-label="Previous book">
+                <svg viewBox="0 0 34 64" aria-hidden="true"><path class="arrow-frame" vector-effect="non-scaling-stroke" d="M4.2 29.9 L28.8 7 Q31 5 31 8 L31 56 Q31 59 28.8 57 L4.2 34.1 Q2 32 4.2 29.9 Z"/><path class="arrow-chevron" d="M23.5 26 L17.5 32 L23.5 38"/></svg>
+              </button>
+              <div class="books-track" id="booksTrack"></div>
+              <button class="stage-arrow next" id="nextBtn" aria-label="Next book">
+                <svg viewBox="0 0 34 64" aria-hidden="true"><path class="arrow-frame" vector-effect="non-scaling-stroke" d="M29.8 29.9 L5.2 7 Q3 5 3 8 L3 56 Q3 59 5.2 57 L29.8 34.1 Q32 32 29.8 29.9 Z"/><path class="arrow-chevron" d="M10.5 26 L16.5 32 L10.5 38"/></svg>
+              </button>
+            </div>
+
+            <div class="hero-dots" id="heroDots"></div>
+          </section>
+
+          <!-- 3. Middle 3-Card Row (Staggered Bottom Alignment) -->
+          <section class="mid-grid">
+            <!-- Card 1: Due Soon -->
+            <div class="card mid-card">
+              <div class="card-head">
+                <h2 class="card-title">Due Soon</h2>
+                <button class="view-all-btn" onclick="navigateTo('My Loans')">View all</button>
+              </div>
+
+              <div id="dueList"></div>
+
+              <div class="due-footer">
+                <span class="fine-lbl">Total Fine: <strong id="dueFineVal">₱120.00</strong></span>
+                <button class="btn-pay-fine" id="payFineBtn">Pay Fine</button>
+              </div>
+            </div>
+
+            <!-- Card 2: Reservations -->
+            <div class="card mid-card">
+              <div class="card-head">
+                <h2 class="card-title">Reservations</h2>
+                <button class="view-all-btn" onclick="navigateTo('Reservations')">View all</button>
+              </div>
+
+              <div class="res-content" id="resContent"></div>
+
+              <button class="btn-cancel-res" id="cancelResBtn">Cancel Reservation</button>
+            </div>
+
+            <!-- Card 3: Quick Actions -->
+            <div class="card mid-card">
+              <div class="card-head">
+                <h2 class="card-title">Quick Actions</h2>
+              </div>
+
+              <div class="qa-grid">
+                <button class="qa-tile" onclick="showToast('All 3 eligible loans renewed for 7 days!')">
+                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+                    <path d="M21 12a9 9 0 11-2.64-6.36"/><path d="M21 3v6h-6"/>
+                  </svg>
+                  <span>Renew Loans</span>
+                </button>
+                <button class="qa-tile" id="qaScanBtn">
+                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+                    <path d="M3 5v14M7 5v14M11 5v14M15 5v14M18 5v14M21 5v14"/>
+                  </svg>
+                  <span>Scan Book</span>
+                </button>
+                <button class="qa-tile" onclick="showToast('Listening... Say a title or author.')">
+                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+                    <rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0014 0M12 19v3"/>
+                  </svg>
+                  <span>Search by Voice</span>
+                </button>
+                <button class="qa-tile" onclick="showToast('4 Study Rooms available on Floor 2 & 3.')">
+                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+                    <rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="M9 15l2 2 4-4"/>
+                  </svg>
+                  <span>Room Availability</span>
+                </button>
+              </div>
+            </div>
+          </section>
+
+          <!-- 4. Bottom "Recommended for You" Card (8 SVG Book Covers) -->
+          <section class="card rec-card">
+            <div class="card-head" style="margin-bottom: 0;">
+              <div>
+                <h2 class="card-title">Recommended for You</h2>
+                <!-- DATA: recommendations come from reading history; covers are rendered from REC_BOOKS in the script (placeholder data) -->
+                <span class="rec-sub">Based on your reading history</span>
+              </div>
+              <button class="view-all-btn" onclick="showToast('Viewing all personalized recommendations')">View all</button>
+            </div>
+            <div class="rec-grid" id="recGrid"></div>
+          </section>
+        </div>
+
+        <!-- ================================================================
+             RIGHT SIDEBAR COLUMN (298px)
+             ================================================================ -->
+        <aside class="right-col">
+          <!-- 1. My Library Card -->
+          <div class="card side-card">
+            <h2 class="card-title">My Library Card</h2>
+
+            <div class="digital-id">
+              <div class="did-top">
+                <div class="did-brand">
+                  <svg width="18" height="18" viewBox="0 0 64 64" fill="none">
+                    <circle cx="32" cy="32" r="28" fill="#14261D" stroke="#C8A95C" stroke-width="2.6"/>
+                    <path d="M23 22H41V34C41 40 32 45 32 45C32 45 23 40 23 34V22Z" fill="#182E23" stroke="#C8A95C" stroke-width="2"/>
+                  </svg>
+                  <span>ACLC LIBRARY</span>
+                </div>
+                <span class="did-role">STUDENT</span>
+              </div>
+
+              <div class="did-bottom">
+                <div>
+                  <div class="did-name" id="didName">Jane Doe</div>
+                  <div class="did-num" id="didNum">23-10045</div>
+                </div>
+                <div class="qr-wrap" id="miniQrWrap"></div>
+              </div>
+            </div>
+
+            <button class="btn-scan-use" id="enlargeQrBtn">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+                <path d="M4 8V6a2 2 0 012-2h2M4 16v2a2 2 0 002 2h2M16 4h2a2 2 0 012 2v2M16 20h2a2 2 0 002-2v-2"/>
+                <rect x="9" y="9" width="6" height="6" rx="1"/>
+              </svg>
+              <span>Scan to use</span>
+            </button>
+          </div>
+
+          <!-- 2. Activity Feed -->
+          <div class="card side-card">
+            <div class="card-head">
+              <h2 class="card-title">Activity Feed</h2>
+              <button class="view-all-btn" onclick="navigateTo('History')">View all</button>
+            </div>
+
+            <div class="act-list" id="actList"></div>
+          </div>
+
+          <!-- 3. AI Librarian Dark Widget + Overlapping Circular Chatbot Robot FAB -->
+          <div class="ai-widget" id="aiWidget">
+            <div class="ai-head">
+              <div class="ai-brand">
+                <div class="ai-avatar-white">
+                  <!-- Exact Dark-Green (#15261D) Minimalist Geometric Chatbot Robot Head -->
+                  <svg width="17" height="16" viewBox="0 0 28 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <line x1="14" y1="4.5" x2="14" y2="8" stroke="#15261D" stroke-width="1.9" stroke-linecap="round"/>
+                    <circle cx="14" cy="3.2" r="2" fill="#15261D"/>
+                    <rect x="2" y="12" width="2.8" height="5.5" rx="1.4" fill="#15261D"/>
+                    <rect x="23.2" y="12" width="2.8" height="5.5" rx="1.4" fill="#15261D"/>
+                    <rect x="4.5" y="7.8" width="19" height="13.8" rx="5.2" fill="#15261D"/>
+                    <circle cx="10.4" cy="14.6" r="1.7" fill="#FFFFFF"/>
+                    <circle cx="17.6" cy="14.6" r="1.7" fill="#FFFFFF"/>
+                  </svg>
+                </div>
+                <span>AI Librarian</span>
+              </div>
+              <div class="ai-online">
+                <span>Online</span>
+                <span class="online-dot"></span>
+              </div>
+              <button type="button" class="ai-close" id="aiClose" aria-label="Close AI Librarian">&times;</button>
+            </div>
+
+            <p class="ai-prompt-line">How can I help you today?</p>
+
+            <div class="ai-pills">
+              <button class="ai-pill" data-q="Is The Alchemist available?">Is The Alchemist available?</button>
+              <button class="ai-pill" data-q="Renew my books">Renew my books</button>
+              <button class="ai-pill" data-q="Where is the Fantasy section?">Where is the Fantasy section?</button>
+            </div>
+
+            <div class="ai-reply" id="aiReply"></div>
+
+            <form class="ai-form" id="aiForm">
+              <input type="text" id="aiInput" placeholder="Ask anything..." autocomplete="off" />
+              <button type="submit" class="ai-send" aria-label="Send">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/>
+                </svg>
+              </button>
+            </form>
+          </div>
+        </aside>
+      </main>
+      <section class="panel-view" id="panelView" hidden aria-live="polite"></section>
+    </div>
+  </div>
+
+  <!-- Modal -->
+  <div class="modal-overlay" id="modalOverlay">
+    <div class="modal-box">
+      <button class="modal-x" id="modalClose">&times;</button>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+
+  <!-- Toasts -->
+  <div class="toast-wrap" id="toastWrap"></div>
+
+  <!-- Overlapping Bottom-Right FAB with Exact White Chatbot Robot Head -->
+            <button class="ai-fab" id="aiFabBtn" aria-label="Chat with AI Librarian">
+              <svg width="26" height="23" viewBox="0 0 28 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <line x1="14" y1="4.4" x2="14" y2="8" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round"/>
+                <circle cx="14" cy="3.1" r="2" fill="#FFFFFF"/>
+                <rect x="1.8" y="11.8" width="2.9" height="5.8" rx="1.45" fill="#FFFFFF"/>
+                <rect x="23.3" y="11.8" width="2.9" height="5.8" rx="1.45" fill="#FFFFFF"/>
+                <rect x="4.5" y="7.6" width="19" height="14" rx="5.5" fill="#FFFFFF"/>
+                <circle cx="10.4" cy="14.6" r="1.8" fill="#13231B"/>
+                <circle cx="17.6" cy="14.6" r="1.8" fill="#13231B"/>
+              </svg>
+            </button>
+  <script>
+    /* ==========================================================================
+       1. UNIFIED LIVE DATA STORE (Connected to Home & All Sidebar Panels)
+       ========================================================================== */
+    const DATA = {
+      student: {
+        firstName: "Jane",
+        shortName: "Jane D.",
+        fullName: "Jane Doe",
+        role: "Student",
+        idNumber: "23-10045",
+        dept: "BSIT",
+        photoUrl: null,
+        stats: [
+          ["24", "Books read"],
+          ["6", "This year"],
+          ["Fiction", "Top genre"]
+        ]
+      },
+      library: {
+        hours: "Mon–Sat, 8:00 AM – 6:00 PM",
+        loanLimit: 5,
+        loanDays: 14,
+        finePerDay: 5,
+        studyRoomsAvailable: 4,
+        shelves: ["Fiction", "Fantasy", "History", "Science", "Self-Help", "Philosophy", "Reference", "Study Rooms"]
+      },
+      notifications: [
+        { id: "n1", title: "The Hobbit due in 2 days", detail: "Due May 11, 2026 — renew from My Loans", unread: true },
+        { id: "n2", title: "Reservation update", detail: "The Midnight Library is #2 in queue", unread: true }
+      ],
+      heroBooks: [
+        { title: "The Secret History", author: "Donna Tartt", shelf: "Floor 2 · Aisle B4", isbn: "978-1400031702", cover: "images/the-secret-history.jpg", available: true },
+        { title: "Atomic Habits", author: "James Clear", shelf: "Floor 1 · Self-Growth A2", isbn: "978-0735211292", cover: "images/atomic-habits.jpg", available: true },
+        { title: "1984", author: "George Orwell", shelf: "Floor 2 · Classics C1", isbn: "978-0451524935", cover: "images/1984.jpg", available: true },
+        { title: "The Hobbit", author: "J.R.R. Tolkien", shelf: "Floor 2 · Fantasy F1", isbn: "978-0547928227", cover: "images/the-hobbit.svg", available: true },
+        { title: "Educated", author: "Tara Westover", shelf: "Floor 1 · Memoir M3", isbn: "978-0399590504", cover: "images/educated.svg", available: true },
+        { title: "The Alchemist", author: "Paulo Coelho", shelf: "Floor 2 · Fiction F4", isbn: "978-0062315007", cover: "images/the-alchemist.jpg", available: true },
+        { title: "Walden", author: "Henry David Thoreau", shelf: "Floor 2 · Nature N1", isbn: "978-0807014257", cover: "images/walden.jpg", available: true }
+      ],
+      recommendations: [
+        { title: "Pine & Starlight", author: "E.M. Vance", shelf: "Floor 2 · Curated Display", cover: "images/pine-and-starlight.jpg" },
+        { title: "Nocturne", author: "Claire Moreau", shelf: "Floor 2 · Curated Display", cover: "images/nocturne.jpg" },
+        { title: "Obsidian Crown", author: "R.K. Sterling", shelf: "Floor 2 · Fantasy F2", cover: "images/obsidian-crown.jpg" },
+        { title: "Ancient Lore", author: "H.T. Mercer", shelf: "Floor 1 · History H3", cover: "images/ancient-lore.jpg" },
+        { title: "Stormy Peaks", author: "A.L. Frost", shelf: "Floor 2 · Fiction F6", cover: "images/stormy-peaks.svg" },
+        { title: "Crimson Garden", author: "S.V. Lennox", shelf: "Floor 2 · Fiction F2", cover: "images/crimson-garden.jpg" },
+        { title: "The Night Circus", author: "Erin Morgenstern", shelf: "Floor 2 · Fantasy F3", cover: "images/the-night-circus.jpg" },
+        { title: "Misty Pines", author: "K.R. Hawthorne", shelf: "Floor 2 · Nature N2", cover: "images/misty-pines.jpg" }
+      ],
+      loans: [
+        { title: "The Hobbit", author: "J.R.R. Tolkien", dueDate: "May 11, 2026", daysLeft: 2, cover: "images/the-hobbit.svg", isbn: "978-0547928227", renewed: false },
+        { title: "Sapiens", author: "Yuval Noah Harari", dueDate: "May 14, 2026", daysLeft: 5, cover: "images/sapiens.jpg", isbn: "978-0062316097", renewed: false },
+        { title: "Deep Work", author: "Cal Newport", dueDate: "May 16, 2026", daysLeft: 7, cover: "images/deep-work.jpg", isbn: "978-1455586691", renewed: false }
+      ],
+      reservations: [
+        { title: "The Midnight Library", author: "Matt Haig", queuePos: 2, estReady: "May 18, 2026", cover: "images/the-midnight-library.svg", active: true }
+      ],
+      fines: [
+        { id: "fine-1", title: "Overdue: The Silent Patient", detail: "Returned 24 days late", amount: 120, paid: false, cover: "images/the-silent-patient.svg" }
+      ],
+      readingHistory: [
+        { title: "Dune", author: "Frank Herbert", returnedMonth: "Apr 2026", cover: "images/dune.svg" },
+        { title: "Educated", author: "Tara Westover", returnedMonth: "Mar 2026", cover: "images/educated.svg" },
+        { title: "Atomic Habits", author: "James Clear", returnedMonth: "Feb 2026", cover: "images/atomic-habits.jpg" },
+        { title: "1984", author: "George Orwell", returnedMonth: "Jan 2026", cover: "images/1984.jpg" }
+      ],
+      activity: [
+        { title: "The Power of Habit", event: "Returned by you", time: "Today, 9:12 AM", icon: "book" },
+        { title: "1984", event: "Checked out", time: "Today, 9:10 AM", icon: "card" },
+        { title: "Educated", event: "Reserved for you", time: "Yesterday, 4:35 PM", icon: "bookmark" },
+        { title: "Reminders sent", event: "Due in 3 days: The Hobbit", time: "Yesterday, 8:00 AM", icon: "bell" }
+      ],
+      settings: [
+        { key: "emailReminders", label: "Due-date reminders by email", on: true },
+        { key: "smsReminders", label: "SMS reminders", on: false },
+        { key: "scanSound", label: "Scan sound", on: false },
+        { key: "reduceMotion", label: "Reduce motion", on: false }
+      ]
+    };
+
+    DATA.catalog = [
+      ...DATA.heroBooks.map((b) => ({ title: b.title, author: b.author, shelf: b.shelf, isbn: b.isbn, cover: b.cover, available: true })),
+      { title: "The Midnight Library", author: "Matt Haig", shelf: "Floor 1 · Aisle A2", isbn: "978-0525559474", cover: "images/the-midnight-library.svg", available: false },
+      { title: "Sapiens", author: "Yuval Noah Harari", shelf: "Floor 2 · Aisle D1", isbn: "978-0062316097", cover: "images/sapiens.jpg", available: false },
+      { title: "Deep Work", author: "Cal Newport", shelf: "Floor 1 · Self-Growth A4", isbn: "978-1455586691", cover: "images/deep-work.jpg", available: false },
+      { title: "Dune", author: "Frank Herbert", shelf: "Floor 2 · Sci-Fi S1", isbn: "978-0441172719", cover: "images/dune.svg", available: true }
+    ];
+
+    /* Helpers */
+    const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[c]));
+    const php = (n) => `₱${Number(n || 0).toFixed(2)}`;
+    const getFineTotal = () => DATA.fines.filter((f) => !f.paid).reduce((sum, f) => sum + Number(f.amount || 0), 0);
+    const getActiveReservations = () => DATA.reservations.filter((r) => r.active);
+    const getUnreadNotifs = () => DATA.notifications.filter((n) => n.unread);
+    const getTimeGreeting = () => {
+      const h = new Date().getHours();
+      return h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
+    };
+    function pushActivity(title, event, icon = "book") {
+      const now = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+      DATA.activity.unshift({ title, event, time: `Today, ${now}`, icon });
+      if (DATA.activity.length > 8) DATA.activity.length = 8;
+    }
+
+    /* ==========================================================================
+       2. FUNCTIONAL QR CODE GENERATOR & SCANNER (Reusing library management system)
+       ========================================================================== */
+    function getStudentQrPayload() {
+      return `ACLC-LIBRARY|ID:${DATA.student.idNumber}|NAME:${DATA.student.fullName}|DEPT:${DATA.student.dept}`;
+    }
+
+    function renderQrSvgString(text, size = 160) {
+      if (window.ZXing && window.ZXing.BrowserQRCodeSvgWriter) {
+        try {
+          const writer = new window.ZXing.BrowserQRCodeSvgWriter();
+          const svgEl = writer.write(text, size, size);
+          svgEl.setAttribute("viewBox", `0 0 ${size} ${size}`);
+          svgEl.removeAttribute("width");
+          svgEl.removeAttribute("height");
+          svgEl.setAttribute("role", "img");
+          svgEl.setAttribute("aria-label", `QR Code for ${DATA.student.fullName} (${DATA.student.idNumber})`);
+          return svgEl.outerHTML;
+        } catch (_) {}
+      }
+      // Offline deterministic fallback if CDN is unavailable
+      let cells = "";
+      for (let i = 0; i < 441; i++) {
+        const x = i % 21, y = (i / 21) | 0;
+        const finder = [[0,0],[14,0],[0,14]].some(([fx, fy]) =>
+          x >= fx && x < fx + 7 && y >= fy && y < fy + 7 &&
+          (x === fx || x === fx + 6 || y === fy || y === fy + 6 || (x > fx + 1 && x < fx + 5 && y > fy + 1 && y < fy + 5))
+        );
+        const inFinder = [[0,0],[14,0],[0,14]].some(([fx, fy]) => x >= fx && x < fx + 8 && y >= fy && y < fy + 8);
+        let h = 0;
+        for (let k = 0; k < text.length; k++) h = (h * 31 + text.charCodeAt(k)) | 0;
+        if (finder || (!inFinder && (((x * 7 + y * 13 + x * y + h) & 1) === 0))) {
+          cells += `<rect x="${x}" y="${y}" width="1" height="1" fill="#112018"/>`;
+        }
+      }
+      return `<svg viewBox="-1 -1 23 23" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges" role="img" aria-label="QR Code for ${esc(DATA.student.idNumber)}"><rect x="-1" y="-1" width="23" height="23" fill="#FFFFFF"/>${cells}</svg>`;
+    }
+
+    function renderMiniQr() {
+      const wrap = document.getElementById("miniQrWrap");
+      if (wrap) wrap.innerHTML = renderQrSvgString(getStudentQrPayload(), 120);
+    }
+
+    function downloadStudentQr() {
+      const svg = renderQrSvgString(getStudentQrPayload(), 280);
+      const blob = new Blob([svg], { type: "image/svg+xml;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `aclc-library-card-${DATA.student.idNumber}.svg`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast("Library QR card downloaded.");
+    }
+
+    function copyStudentId() {
+      const payload = DATA.student.idNumber;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(payload).then(() => showToast(`Copied ID ${payload}`)).catch(() => showToast(`Student ID: ${payload}`));
+      } else {
+        showToast(`Student ID: ${payload}`);
+      }
+    }
+
+    /* ==========================================================================
+       3. HOME DATA RENDERING (Keeps every KPI, Card & Badge synced with DATA)
+       ========================================================================== */
+    const ACT_ICONS = {
+      book: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg>`,
+      card: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h10M7 12h6"/></svg>`,
+      bookmark: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M6 3h12a1 1 0 011 1v17l-7-4-7 4V4a1 1 0 011-1z"/></svg>`,
+      bell: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>`
+    };
+
+    function renderHomeData() {
+      const unread = getUnreadNotifs().length;
+      const badge = document.getElementById("notifBadge");
+      if (badge) {
+        badge.textContent = unread;
+        badge.hidden = unread === 0;
+      }
+
+      if (DATA.student.photoUrl) {
+        const av = document.getElementById("profileAvatar");
+        if (av) av.innerHTML = `<img src="${esc(DATA.student.photoUrl)}" alt="${esc(DATA.student.fullName)}" style="width:100%;height:100%;object-fit:cover;">`;
+      }
+      document.getElementById("profileName").textContent = DATA.student.shortName;
+      document.getElementById("profileRole").textContent = DATA.student.role;
+      document.getElementById("greetingTitle").textContent = `${getTimeGreeting()}, ${DATA.student.firstName}! 👋`;
+      document.getElementById("didName").textContent = DATA.student.fullName;
+      document.getElementById("didNum").textContent = DATA.student.idNumber;
+
+      const activeRes = getActiveReservations();
+      const fineTotal = getFineTotal();
+      document.getElementById("kpiBorrowed").textContent = DATA.loans.length;
+      document.getElementById("kpiReserved").textContent = activeRes.length;
+      document.getElementById("kpiDueSoon").textContent = DATA.loans.filter((l) => l.daysLeft <= 3).length;
+      document.getElementById("kpiBalance").textContent = php(fineTotal);
+      document.getElementById("dueFineVal").textContent = php(fineTotal);
+      const payBtn = document.getElementById("payFineBtn");
+      payBtn.disabled = fineTotal <= 0;
+      payBtn.textContent = fineTotal > 0 ? "Pay Fine" : "Settled";
+      payBtn.style.opacity = fineTotal > 0 ? "1" : "0.55";
+
+      const resBadge = document.getElementById("sidebarResBadge");
+      resBadge.textContent = activeRes.length;
+      resBadge.hidden = activeRes.length === 0;
+
+      // Due Soon rows sorted by daysLeft
+      const sortedLoans = [...DATA.loans].sort((a, b) => a.daysLeft - b.daysLeft);
+      document.getElementById("dueList").innerHTML = sortedLoans.map((l) => `
+        <div class="due-row">
+          <div class="due-left">
+            <div class="due-thumb"><img src="${esc(l.cover)}" alt="${esc(l.title)}" loading="lazy" /></div>
+            <div>
+              <div class="due-title">${esc(l.title)}</div>
+              <div class="due-author">${esc(l.author)}</div>
+            </div>
+          </div>
+          <div class="due-right">
+            <div class="due-in">Due in ${l.daysLeft} day${l.daysLeft === 1 ? "" : "s"}</div>
+            <div class="due-date">${esc(l.dueDate)}</div>
+          </div>
+        </div>
+      `).join("");
+
+      // Reservations card
+      const primaryRes = DATA.reservations[0];
+      const resContent = document.getElementById("resContent");
+      const cancelResBtn = document.getElementById("cancelResBtn");
+      if (primaryRes && primaryRes.active) {
+        resContent.innerHTML = `
+          <div class="res-thumb"><img src="${esc(primaryRes.cover)}" alt="${esc(primaryRes.title)}" loading="lazy" /></div>
+          <div>
+            <div class="res-title">${esc(primaryRes.title)}</div>
+            <div class="res-author">${esc(primaryRes.author)}</div>
+            <div class="res-queue">You are #${primaryRes.queuePos} in line</div>
+            <div class="res-est">Est. ready: ${esc(primaryRes.estReady)}</div>
+          </div>`;
+        cancelResBtn.textContent = "Cancel Reservation";
+      } else {
+        resContent.innerHTML = `<p style="font-size:12px;color:#65726B;padding:14px 0;">No active reservations right now.</p>`;
+        cancelResBtn.textContent = primaryRes ? "Restore Reservation" : "Browse Catalog";
+      }
+
+      // Activity Feed
+      document.getElementById("actList").innerHTML = DATA.activity.slice(0, 4).map((a) => `
+        <div class="act-row">
+          <div class="act-left">
+            <div class="act-badge">${ACT_ICONS[a.icon] || ACT_ICONS.book}</div>
+            <div>
+              <div class="act-title">${esc(a.title)}</div>
+              <div class="act-sub">${esc(a.event)}</div>
+            </div>
+          </div>
+          <span class="act-time">${esc(a.time)}</span>
+        </div>
+      `).join("");
+
+      renderMiniQr();
+    }
+
+    /* ==========================================================================
+       4. 3D COVERFLOW CAROUSEL & RECOMMENDATIONS (Real Book Covers in images/)
+       ========================================================================== */
+    let activeIdx = 3;
+    let activeDotIdx = 0;
+    const booksTrack = document.getElementById("booksTrack");
+    const heroDots = document.getElementById("heroDots");
+
+    function renderCarousel() {
+      const fresh = booksTrack.children.length !== DATA.heroBooks.length;
+      if (fresh) booksTrack.innerHTML = "";
+      DATA.heroBooks.forEach((book, idx) => {
+        const card = fresh ? document.createElement("div") : booksTrack.children[idx];
+        card.className = "book-3d" + (idx === activeIdx ? " is-hero" : "");
+        if (fresh) {
+          card.innerHTML = `<img src="${esc(book.cover)}" alt="${esc(book.title)} by ${esc(book.author)}" draggable="false" />`;
+        }
+
+        const offset = idx - activeIdx;
+        const abs = Math.abs(offset);
+        const sign = Math.sign(offset);
+        const tx = abs === 0 ? 0 : sign * [0, 150, 258, 336, 380, 410, 430][abs];
+        const tz = idx === activeIdx ? 40 : -abs * 60;
+        const ry = offset === 0 ? 0 : -sign * [0, 30, 36, 42, 46, 48, 50][abs];
+        const sc = idx === activeIdx ? 1.06 : [1, 0.98, 0.94, 0.9, 0.86, 0.84, 0.82][abs];
+        const op = abs > 3 ? 0 : (abs === 3 ? 0.65 : 1);
+
+        card.style.transform = `translateX(${tx}px) translateZ(${tz}px) rotateY(${ry}deg) scale(${sc})`;
+        card.style.opacity = op;
+        card.style.zIndex = 10 - abs;
+
+        if (!fresh) return;
+        card.addEventListener("click", () => {
+          if (idx === activeIdx) {
+            openBookModal(DATA.heroBooks[idx]);
+          } else {
+            activeIdx = idx;
+            activeDotIdx = (idx + 2) % 5;
+            renderCarousel();
+          }
+        });
+        booksTrack.appendChild(card);
+      });
+
+      heroDots.innerHTML = "";
+      for (let i = 0; i < 5; i++) {
+        const d = document.createElement("button");
+        d.className = "hero-dot" + (i === activeDotIdx ? " active" : "");
+        d.setAttribute("aria-label", `Slide ${i + 1}`);
+        d.addEventListener("click", () => {
+          activeDotIdx = i;
+          activeIdx = i + 1;
+          renderCarousel();
+        });
+        heroDots.appendChild(d);
+      }
+    }
+
+    document.getElementById("prevBtn").addEventListener("click", () => {
+      activeIdx = (activeIdx - 1 + DATA.heroBooks.length) % DATA.heroBooks.length;
+      activeDotIdx = (activeDotIdx - 1 + 5) % 5;
+      renderCarousel();
+    });
+
+    document.getElementById("nextBtn").addEventListener("click", () => {
+      activeIdx = (activeIdx + 1) % DATA.heroBooks.length;
+      activeDotIdx = (activeDotIdx + 1) % 5;
+      renderCarousel();
+    });
+
+    function renderRecommendations() {
+      const recGrid = document.getElementById("recGrid");
+      recGrid.innerHTML = "";
+      DATA.recommendations.forEach((b) => {
+        const el = document.createElement("div");
+        el.className = "rec-item";
+        el.title = b.title;
+        el.innerHTML = `<img src="${esc(b.cover)}" alt="${esc(b.title)}" loading="lazy" />`;
+        el.addEventListener("click", () => openBookModal({
+          title: b.title,
+          author: b.author || "Recommended Selection",
+          shelf: b.shelf || "Floor 2 · Curated Display",
+          cover: b.cover
+        }));
+        recGrid.appendChild(el);
+      });
+    }
+
+    /* ==========================================================================
+       5. MODALS, TOASTS & LIVE CAMERA/QR SCANNER
+       ========================================================================== */
+    const modalOverlay = document.getElementById("modalOverlay");
+    const modalBody = document.getElementById("modalBody");
+    let activeScanCleanup = null;
+
+    function openModal(html, onClose) {
+      if (activeScanCleanup) { activeScanCleanup(); activeScanCleanup = null; }
+      modalBody.innerHTML = html;
+      modalOverlay.classList.add("open");
+      activeScanCleanup = onClose || null;
+    }
+
+    function closeModal() {
+      if (activeScanCleanup) { activeScanCleanup(); activeScanCleanup = null; }
+      modalOverlay.classList.remove("open");
+    }
+
+    document.getElementById("modalClose").addEventListener("click", closeModal);
+    modalOverlay.addEventListener("click", (e) => { if (e.target === modalOverlay) closeModal(); });
+
+    function showToast(msg) {
+      const wrap = document.getElementById("toastWrap");
+      const t = document.createElement("div");
+      t.className = "toast";
+      t.textContent = msg;
+      wrap.appendChild(t);
+      setTimeout(() => {
+        t.style.opacity = "0";
+        t.style.transition = "opacity 0.25s";
+        setTimeout(() => t.remove(), 260);
+      }, 2400);
+    }
+
+    function openBookModal(book) {
+      const isAvail = book.available !== false;
+      openModal(`
+        <div style="display:flex;gap:14px;align-items:flex-start;margin-bottom:14px;">
+          ${book.cover ? `<img src="${esc(book.cover)}" alt="${esc(book.title)}" style="width:62px;height:92px;object-fit:cover;border-radius:6px;box-shadow:0 4px 10px rgba(0,0,0,.18);flex-shrink:0;" />` : ""}
+          <div>
+            <h3 style="font-size:16.5px;font-weight:700;color:#1B2A22;margin-bottom:3px;">${esc(book.title)}</h3>
+            <p style="font-size:12.5px;color:#65726B;margin-bottom:8px;">by ${esc(book.author)}</p>
+            ${book.isbn ? `<p style="font-size:11px;color:#7B8780;">ISBN: ${esc(book.isbn)}</p>` : ""}
+          </div>
+        </div>
+        <div style="background:#F3F4F0;border-radius:9px;padding:11px;font-size:12px;display:flex;flex-direction:column;gap:5px;margin-bottom:14px;">
+          <div><strong>Availability:</strong> <span style="color:${isAvail ? "#457B3F" : "#8A5B12"};font-weight:600;">${isAvail ? "Available Now" : "Checked Out"}</span></div>
+          <div><strong>Shelf Location:</strong> ${esc(book.shelf)}</div>
+        </div>
+        <button id="holdBtn" style="width:100%;padding:10px;background:#1B3025;color:#FFF;border-radius:8px;font-size:12.5px;font-weight:600;">${isAvail ? "Place Hold" : "Join Queue"}</button>
+      `);
+      document.getElementById("holdBtn").addEventListener("click", () => {
+        pushActivity(book.title, isAvail ? "Hold placed (24h)" : "Joined reservation queue", "bookmark");
+        renderHomeData();
+        closeModal();
+        showToast(`${isAvail ? "Hold placed" : "Joined queue"} for "${book.title}"!`);
+      });
+    }
+
+    // Reused from C:\Users\yuze2\Desktop\library management system\scanner.html
+    function createZxingReader() {
+      if (!window.ZXing || !window.ZXing.BrowserMultiFormatReader) return null;
+      try {
+        const hints = new Map();
+        if (window.ZXing.DecodeHintType) {
+          hints.set(window.ZXing.DecodeHintType.TRY_HARDER, true);
+          if (window.ZXing.BarcodeFormat) {
+            const F = window.ZXing.BarcodeFormat;
+            const fmts = [F.EAN_13, F.EAN_8, F.UPC_A, F.UPC_E, F.CODE_128, F.CODE_39, F.ITF, F.CODABAR, F.QR_CODE].filter(Boolean);
+            if (fmts.length) hints.set(window.ZXing.DecodeHintType.POSSIBLE_FORMATS, fmts);
+          }
+        }
+        return new window.ZXing.BrowserMultiFormatReader(hints);
+      } catch (_) {
+        return new window.ZXing.BrowserMultiFormatReader();
+      }
+    }
+
+    async function createNativeDetector() {
+      if (!("BarcodeDetector" in window)) return null;
+      try {
+        const supported = typeof window.BarcodeDetector.getSupportedFormats === "function"
+          ? await window.BarcodeDetector.getSupportedFormats()
+          : ["ean_13", "ean_8", "upc_a", "upc_e", "code_128", "code_39", "itf", "qr_code"];
+        const wanted = ["ean_13", "ean_8", "upc_a", "upc_e", "code_128", "code_39", "itf", "codabar", "qr_code"].filter((f) => supported.includes(f));
+        return wanted.length ? new window.BarcodeDetector({ formats: wanted }) : new window.BarcodeDetector();
+      } catch (_) {
+        try { return new window.BarcodeDetector(); } catch (__) { return null; }
+      }
+    }
+
+    function handleScannedCode(raw) {
+      const code = String(raw || "").trim();
+      if (!code) return;
+      if (code.includes(DATA.student.idNumber) || code.startsWith("ACLC-LIBRARY|")) {
+        closeModal();
+        showToast(`Verified Student Card: ${DATA.student.fullName} (${DATA.student.idNumber})`);
+        pushActivity("Digital ID Scanned", `${DATA.student.fullName} · ${DATA.student.idNumber}`, "card");
+        renderHomeData();
+        return;
+      }
+      const norm = code.replace(/[^a-z0-9]/gi, "").toLowerCase();
+      const match = DATA.catalog.find((b) =>
+        (b.isbn && b.isbn.replace(/[^a-z0-9]/gi, "").toLowerCase() === norm) ||
+        b.title.toLowerCase().includes(code.toLowerCase())
+      );
+      if (match) {
+        openBookModal(match);
+        showToast(`Scanned: ${match.title}`);
+      } else {
+        closeModal();
+        showToast(`Scanned code: ${code}`);
+      }
+    }
+
+    function openScanModal() {
+      let stream = null;
+      let zxingReader = null;
+      let rafId = null;
+      let stopped = false;
+
+      const stopScanner = () => {
+        stopped = true;
+        if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+        if (zxingReader && typeof zxingReader.reset === "function") {
+          try { zxingReader.reset(); } catch (_) {}
+          zxingReader = null;
+        }
+        if (stream) {
+          stream.getTracks().forEach((t) => t.stop());
+          stream = null;
+        }
+      };
+
+      openModal(`
+        <h3 style="font-size:16px;font-weight:700;color:#1B2A22;margin-bottom:5px;">Scan Book Barcode or Student QR</h3>
+        <p style="font-size:12px;color:#65726B;margin-bottom:12px;">Use your camera, upload a QR/barcode image, or enter an ISBN / Student ID.</p>
+        <div class="scan-view" id="scanViewBox">
+          <video id="scanVideo" playsinline muted style="display:none;"></video>
+          <div class="scan-frame"><span class="scan-laser"></span></div>
+          <span class="scan-status" id="scanStatusTxt">Ready to scan</span>
+        </div>
+        <div style="display:flex;gap:8px;margin-bottom:10px;">
+          <button type="button" id="startCamBtn" style="flex:1;padding:9px;background:#1B3025;color:#FFF;border-radius:8px;font-size:12px;font-weight:600;">Start Camera</button>
+          <label style="flex:1;padding:9px;background:#F3F4F0;color:#1B2A22;border:1px solid #DDE2DA;border-radius:8px;font-size:12px;font-weight:600;text-align:center;cursor:pointer;">
+            Upload Image
+            <input type="file" id="scanFileInput" accept="image/*" hidden />
+          </label>
+        </div>
+        <form id="manualScanForm" style="display:flex;gap:6px;margin-bottom:8px;">
+          <input id="manualScanInput" type="text" placeholder="Enter ISBN or QR payload..." style="flex:1;padding:8px 10px;border:1px solid #DDE2DA;border-radius:8px;font-size:12px;" />
+          <button type="submit" style="padding:8px 12px;background:#485343;color:#FFF;border-radius:8px;font-size:12px;font-weight:600;">Lookup</button>
+        </form>
+        <div style="display:flex;gap:6px;">
+          <button type="button" id="simBookScan" style="flex:1;padding:7px;background:transparent;border:1px solid #DDE2DA;color:#1B2A22;border-radius:7px;font-size:11px;font-weight:600;">Test Book ISBN</button>
+          <button type="button" id="simQrScan" style="flex:1;padding:7px;background:transparent;border:1px solid #DDE2DA;color:#1B2A22;border-radius:7px;font-size:11px;font-weight:600;">Test Student QR</button>
+        </div>
+      `, stopScanner);
+
+      const statusEl = document.getElementById("scanStatusTxt");
+      const videoEl = document.getElementById("scanVideo");
+
+      document.getElementById("startCamBtn").addEventListener("click", async () => {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          statusEl.textContent = "Camera requires HTTPS or localhost. Use Upload Image or Lookup.";
+          return;
+        }
+        try {
+          statusEl.textContent = "Starting camera...";
+          stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } } });
+          videoEl.srcObject = stream;
+          videoEl.style.display = "block";
+          await videoEl.play();
+          statusEl.textContent = "Scanning live...";
+
+          const nativeDetector = await createNativeDetector();
+          if (nativeDetector) {
+            const tick = async () => {
+              if (stopped) return;
+              try {
+                const found = await nativeDetector.detect(videoEl);
+                if (found && found.length && found[0].rawValue) {
+                  stopScanner();
+                  handleScannedCode(found[0].rawValue);
+                  return;
+                }
+              } catch (_) {}
+              rafId = requestAnimationFrame(tick);
+            };
+            rafId = requestAnimationFrame(tick);
+          } else {
+            zxingReader = createZxingReader();
+            if (zxingReader) {
+              zxingReader.decodeFromVideoDevice(null, videoEl, (res) => {
+                if (stopped || !res) return;
+                stopScanner();
+                handleScannedCode(res.getText());
+              });
+            } else {
+              statusEl.textContent = "No barcode decoder available; use Lookup.";
+            }
+          }
+        } catch (err) {
+          statusEl.textContent = "Camera unavailable: " + (err && err.message ? err.message : "permission denied");
+        }
+      });
+
+      document.getElementById("scanFileInput").addEventListener("change", async (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        statusEl.textContent = "Decoding image...";
+        const url = URL.createObjectURL(file);
+        try {
+          const reader = createZxingReader();
+          if (reader) {
+            const res = await reader.decodeFromImageUrl(url);
+            URL.revokeObjectURL(url);
+            handleScannedCode(res.getText());
+          } else {
+            URL.revokeObjectURL(url);
+            statusEl.textContent = "Image decoder unavailable offline.";
+          }
+        } catch (_) {
+          URL.revokeObjectURL(url);
+          statusEl.textContent = "No QR or barcode found in that image.";
+        }
+      });
+
+      document.getElementById("manualScanForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        handleScannedCode(document.getElementById("manualScanInput").value);
+      });
+      document.getElementById("simBookScan").addEventListener("click", () => handleScannedCode("978-0547928227"));
+      document.getElementById("simQrScan").addEventListener("click", () => handleScannedCode(getStudentQrPayload()));
+    }
+
+    document.getElementById("headerScanBtn").addEventListener("click", openScanModal);
+    document.getElementById("qaScanBtn").addEventListener("click", openScanModal);
+
+    document.getElementById("enlargeQrBtn").addEventListener("click", () => {
+      const payload = getStudentQrPayload();
+      openModal(`
+        <div style="text-align:center;">
+          <h3 style="font-size:16px;font-weight:700;color:#1B2A22;margin-bottom:3px;">ACLC Digital Library Card</h3>
+          <p style="font-size:12px;color:#65726B;margin-bottom:14px;">${esc(DATA.student.fullName)} · ${esc(DATA.student.idNumber)} · ${esc(DATA.student.dept)}</p>
+          <div style="display:inline-flex;width:196px;height:196px;padding:12px;background:#FFFFFF;border:1px solid #E5E8E2;border-radius:12px;margin-bottom:10px;">
+            ${renderQrSvgString(payload, 172)}
+          </div>
+          <p style="font-size:11px;color:#727E77;margin-bottom:12px;word-break:break-all;">Payload: <code>${esc(payload)}</code></p>
+          <div style="display:flex;gap:8px;justify-content:center;">
+            <button type="button" onclick="copyStudentId()" style="padding:8px 12px;background:#F3F4F0;border:1px solid #DDE2DA;color:#1B2A22;border-radius:8px;font-size:12px;font-weight:600;">Copy ID</button>
+            <button type="button" onclick="downloadStudentQr()" style="padding:8px 12px;background:#1B3025;color:#FFF;border-radius:8px;font-size:12px;font-weight:600;">Download QR</button>
+          </div>
+        </div>
+      `);
+    });
+
+    /* ==========================================================================
+       6. SIDEBAR PANELS (100% Connected to DATA)
+       ========================================================================== */
+    const workspace = document.querySelector(".workspace");
+    const panelView = document.getElementById("panelView");
+    let currentPanel = "Home";
+
+    const coverImg = (cover, title = "") => `<span class="p-cover"><img src="${esc(cover)}" alt="${esc(title)}" loading="lazy" /></span>`;
+    const head = (h, p) => `<div class="p-head"><h1>${h}</h1><p>${p}</p></div>`;
+    const card = (title, body) => `<div class="card side-card">${title ? `<div class="card-head"><h2 class="card-title">${title}</h2></div>` : ""}${body}</div>`;
+    const row = (cover, t, sub, right) => `<div class="p-row">${coverImg(cover, t)}<div class="p-main"><div class="p-t">${esc(t)}</div><div class="p-s">${esc(sub)}</div></div>${right}</div>`;
+    const results = (q) => DATA.catalog
+      .filter((b) => (b.title + " " + b.author + " " + (b.isbn || "")).toLowerCase().includes(q.toLowerCase()))
+      .map((b) => row(b.cover, b.title, `${b.author} · ${b.shelf}`, b.available
+        ? `<button class="p-btn" data-act="hold" data-t="${esc(b.title)}">Hold</button>`
+        : `<button class="p-btn ghost" data-act="reserve" data-t="${esc(b.title)}">Reserve</button>`))
+      .join("") || '<p class="p-s">No books match that search.</p>';
+
+    const PANELS = {
+      "My Loans": () => head("My Loans", `Books you have out right now (${DATA.loans.length} of ${DATA.library.loanLimit} limit). Renewals extend each by 7 days.`) +
+        card("", DATA.loans.map((l) => row(
+          l.cover,
+          l.title,
+          `${l.author} · Due ${l.dueDate}`,
+          `<span class="p-tag ${l.daysLeft <= 2 ? "warn" : ""}">${l.daysLeft} days left</span>` +
+          `<button class="p-btn ghost" data-act="renew" data-t="${esc(l.title)}" ${l.renewed ? 'disabled style="opacity:.5"' : ""}>${l.renewed ? "Renewed" : "Renew"}</button>`
+        )).join("")),
+      "Reservations": () => {
+        const list = getActiveReservations();
+        return head("Reservations", "We hold a reserved book for 24 hours once it comes back.") +
+          card("", list.length
+            ? list.map((r) => row(r.cover, r.title, `${r.author} · You are #${r.queuePos} in line · Est. ready ${r.estReady}`, `<button class="p-btn ghost" data-act="cancel" data-t="${esc(r.title)}">Cancel</button>`)).join("")
+            : '<p class="p-s">No active reservations. Search the catalog to reserve a book.</p>');
+      },
+      "Search": () => head("Search", "Type, speak, or scan a barcode. Availability updates live.") +
+        `<input class="p-search" id="pSearch" placeholder="Search by title, author, or ISBN..." autocomplete="off">` +
+        card("", `<div id="pResults">${results("")}</div>`),
+      "3D Library": () => head("3D Library", "Pick a section and the camera flies to that shelf.") +
+        `<div class="p-map">${DATA.library.shelves.map((n) => `<button class="p-shelf" data-act="shelf" data-t="${esc(n)}">${esc(n)}</button>`).join("")}</div>`,
+      "My Card": () => `<div class="p-card-wrap">` + head("My Card", "Show this scannable QR at the entrance or a kiosk to check out on your own.") +
+        `${card("Digital Library Card", `<div class="p-qr">${renderQrSvgString(getStudentQrPayload(), 240)}</div><p class="p-s p-card-id">${esc(DATA.student.fullName)} · Student ID ${esc(DATA.student.idNumber)}</p><div style="display:flex;gap:8px;justify-content:center;margin-top:12px;"><button class="p-btn ghost" data-act="copy-id">Copy ID</button><button class="p-btn" data-act="dl-qr">Download QR</button></div>`)}</div>`,
+      "History": () => head("History", "Everything you have read with us.") +
+        `<div class="p-grid">${DATA.student.stats.map(([v, l]) => card("", `<div class="p-stat">${esc(v)}</div><div class="p-s">${esc(l)}</div>`)).join("")}</div>` +
+        card("Recently returned", DATA.readingHistory.map((h) => row(h.cover, h.title, h.author, `<span class="p-s">${esc(h.returnedMonth)}</span>`)).join("")),
+      "Fines": () => {
+        const total = getFineTotal();
+        return head("Fines", `Fines are worked out automatically at ₱${DATA.library.finePerDay} per day overdue.`) +
+          card("", DATA.fines.map((f) => row(
+            f.cover,
+            f.title,
+            f.paid ? `${f.detail} · Paid` : f.detail,
+            `<span class="p-tag ${f.paid ? "" : "warn"}">${f.paid ? "Paid" : php(f.amount)}</span>`
+          )).join("") +
+          `<div class="p-row" style="justify-content:space-between"><span class="p-t">Total due ${php(total)}</span><button class="p-btn" data-act="pay" ${total <= 0 ? 'disabled style="opacity:.5"' : ""}>${total > 0 ? "Pay now" : "Settled"}</button></div>`);
+      },
+      "Settings": () => head("Settings", "Choose how the library reaches you.") +
+        card("", DATA.settings.map((s) => `<label class="p-set">${esc(s.label)}<input type="checkbox" ${s.on ? "checked" : ""} data-act="toggle" data-key="${esc(s.key)}" data-t="${esc(s.label)}"></label>`).join("")),
+      "Help": () => head("Help", `Library hours: ${DATA.library.hours}. Loan limit: ${DATA.library.loanLimit} books for ${DATA.library.loanDays} days.`) +
+        card("", `<p class="p-s" style="margin-bottom:12px">For anything else, the AI Librarian can answer questions and take actions for you.</p><button class="p-btn" data-act="ai">Ask AI Librarian</button>`)
+    };
+
+    function showPanel(name) {
+      currentPanel = name;
+      const isHome = name === "Home" || !PANELS[name];
+      workspace.hidden = !isHome;
+      panelView.hidden = isHome;
+      if (!isHome) panelView.innerHTML = PANELS[name]();
+      window.scrollTo({ top: 0 });
+      const s = document.getElementById("pSearch");
+      if (s) {
+        s.focus();
+        s.addEventListener("input", () => {
+          document.getElementById("pResults").innerHTML = results(s.value);
+        });
+      }
+    }
+
+    function navigateTo(name) {
+      document.querySelectorAll("#sidebarNav .nav-item").forEach((b) => {
+        b.classList.toggle("active", b.dataset.nav === name);
+      });
+      showPanel(name);
+      document.getElementById("sidebar").classList.remove("open");
+    }
+
+    function renewLoanByTitle(title) {
+      const loan = DATA.loans.find((l) => l.title === title);
+      if (!loan || loan.renewed) return false;
+      loan.daysLeft += 7;
+      loan.renewed = true;
+      pushActivity(loan.title, "Renewed for 7 days", "book");
+      renderHomeData();
+      if (currentPanel === "My Loans") showPanel("My Loans");
+      return true;
+    }
+
+    function renewAllLoans() {
+      let count = 0;
+      DATA.loans.forEach((l) => {
+        if (!l.renewed) { l.daysLeft += 7; l.renewed = true; count++; }
+      });
+      if (count > 0) {
+        pushActivity(`${count} loan${count > 1 ? "s" : ""} renewed`, "Extended by 7 days", "book");
+        renderHomeData();
+        if (currentPanel === "My Loans") showPanel("My Loans");
+        showToast(`Renewed ${count} eligible loan${count > 1 ? "s" : ""} for 7 days!`);
+      } else {
+        showToast("All active loans have already been renewed.");
+      }
+    }
+
+    function settleAllFines() {
+      const total = getFineTotal();
+      if (total <= 0) return;
+      DATA.fines.forEach((f) => { f.paid = true; });
+      pushActivity("Library Fine Settled", `Paid ${php(total)}`, "card");
+      renderHomeData();
+      if (currentPanel === "Fines") showPanel("Fines");
+      showToast(`Fine of ${php(total)} settled!`);
+    }
+
+    panelView.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-act]");
+      if (!b) return;
+      const act = b.dataset.act;
+      const title = b.dataset.t;
+      if (act === "ai") { e.stopPropagation(); return focusAI(); }
+      if (act === "copy-id") return copyStudentId();
+      if (act === "dl-qr") return downloadStudentQr();
+      if (act === "renew") {
+        if (renewLoanByTitle(title)) showToast(`${title} renewed for 7 more days.`);
+        return;
+      }
+      if (act === "cancel") {
+        const res = DATA.reservations.find((r) => r.title === title && r.active);
+        if (res) {
+          res.active = false;
+          pushActivity(res.title, "Reservation cancelled", "bookmark");
+          renderHomeData();
+          showPanel("Reservations");
+        }
+        showToast(`Reservation for ${title} cancelled.`);
+        return;
+      }
+      if (act === "pay") {
+        openPayFineModal();
+        return;
+      }
+      if (act === "toggle") {
+        const setting = DATA.settings.find((s) => s.key === b.dataset.key);
+        if (setting) {
+          setting.on = b.checked;
+          if (setting.key === "reduceMotion") {
+            document.body.classList.toggle("reduce-motion", setting.on);
+          }
+        }
+        showToast(`${title} ${b.checked ? "enabled" : "disabled"}.`);
+        return;
+      }
+      if (act === "hold") {
+        pushActivity(title, "Hold placed (24h)", "bookmark");
+        renderHomeData();
+        showToast(`${title} is on hold for 24 hours.`);
+        return;
+      }
+      if (act === "reserve") {
+        pushActivity(title, "Joined reservation queue", "bookmark");
+        renderHomeData();
+        showToast(`You joined the queue for ${title}.`);
+        return;
+      }
+      if (act === "shelf") {
+        showToast(`Flying to the ${title} section...`);
+      }
+    });
+
+    document.querySelectorAll("#sidebarNav .nav-item").forEach((btn) => {
+      btn.addEventListener("click", () => navigateTo(btn.dataset.nav));
+    });
+
+    document.getElementById("hamburgerBtn").addEventListener("click", () => {
+      document.getElementById("sidebar").classList.toggle("open");
+    });
+
+    function openPayFineModal() {
+      const total = getFineTotal();
+      if (total <= 0) { showToast("No outstanding fines."); return; }
+      openModal(`
+        <h3 style="font-size:16px;font-weight:700;color:#1B2A22;margin-bottom:5px;">Pay Library Fine</h3>
+        <p style="font-size:12.5px;color:#65726B;margin-bottom:14px;">Current balance due: <strong>${php(total)}</strong></p>
+        <button id="confirmFine" style="width:100%;padding:10px;background:#1B3025;color:#FFF;border-radius:8px;font-size:12.5px;font-weight:600;">Confirm Payment (${php(total)})</button>
+      `);
+      document.getElementById("confirmFine").addEventListener("click", () => {
+        closeModal();
+        settleAllFines();
+      });
+    }
+
+    document.getElementById("payFineBtn").addEventListener("click", openPayFineModal);
+
+    document.getElementById("cancelResBtn").addEventListener("click", () => {
+      const primary = DATA.reservations[0];
+      if (!primary) { navigateTo("Search"); return; }
+      primary.active = !primary.active;
+      pushActivity(primary.title, primary.active ? "Reservation restored" : "Reservation cancelled", "bookmark");
+      renderHomeData();
+      showToast(primary.active ? `Reservation restored (#${primary.queuePos} in line).` : "Reservation cancelled.");
+    });
+
+    // Header search box jumps into Search panel with live query
+    document.getElementById("searchInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        const q = e.target.value.trim();
+        navigateTo("Search");
+        const ps = document.getElementById("pSearch");
+        if (ps && q) {
+          ps.value = q;
+          document.getElementById("pResults").innerHTML = results(q);
+        }
+      }
+    });
+
+    /* ==========================================================================
+       7. AI LIBRARIAN (Connected to DATA)
+       ========================================================================== */
+    const aiReply = document.getElementById("aiReply");
+    const aiInput = document.getElementById("aiInput");
+
+    function askAI(q) {
+      const lower = q.toLowerCase();
+      if (lower.includes("alchemist")) {
+        const b = DATA.catalog.find((x) => x.title === "The Alchemist");
+        aiReply.innerHTML = b && b.available
+          ? `Yes! <strong>${esc(b.title)}</strong> by ${esc(b.author)} is currently available on ${esc(b.shelf)}.`
+          : `<strong>The Alchemist</strong> is currently checked out.`;
+      } else if (lower.includes("renew")) {
+        const titles = DATA.loans.map((l) => `<em>${esc(l.title)}</em>`).join(", ");
+        aiReply.innerHTML = `Your ${DATA.loans.length} active loans (${titles}) can be renewed for 7 days from <strong>My Loans</strong>.`;
+      } else if (lower.includes("fantasy")) {
+        aiReply.innerHTML = `The Fantasy section is on <strong>Floor 2, West Wing (Aisles F1–F3)</strong> beside the study pods.`;
+      } else {
+        const matches = DATA.catalog.filter((b) => (b.title + " " + b.author).toLowerCase().includes(lower));
+        aiReply.innerHTML = matches.length
+          ? `I found ${matches.length} catalog match${matches.length > 1 ? "es" : ""}: <strong>${esc(matches[0].title)}</strong> (${esc(matches[0].shelf)}).`
+          : `I found ${DATA.catalog.length} catalog titles. Try searching in the <strong>Search</strong> panel or ask about loans, fines (${php(getFineTotal())}), or shelves.`;
+      }
+      aiReply.classList.add("show");
+    }
+
+    document.querySelectorAll(".ai-pill").forEach((p) => p.addEventListener("click", () => askAI(p.dataset.q)));
+    document.getElementById("aiForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const v = aiInput.value.trim();
+      if (!v) return;
+      askAI(v);
+      aiInput.value = "";
+    });
+
+    /* Marquee: hover near a side edge and the books keep drifting that way */
+    const stage = document.querySelector(".coverflow-stage");
+    let driftDir = 0, driftTimer = null;
+    function step(dir) {
+      activeIdx = (activeIdx + dir + DATA.heroBooks.length) % DATA.heroBooks.length;
+      activeDotIdx = (activeDotIdx + dir + 5) % 5;
+      renderCarousel();
+    }
+    function setDrift(dir) {
+      if (dir === driftDir) return;
+      driftDir = dir;
+      clearInterval(driftTimer);
+      stage.classList.toggle("drift-left", dir < 0);
+      stage.classList.toggle("drift-right", dir > 0);
+      if (dir) { step(dir); driftTimer = setInterval(() => step(dir), 900); }
+    }
+    stage.addEventListener("pointermove", (e) => {
+      if (e.pointerType === "touch") return;
+      const r = stage.getBoundingClientRect();
+      const x = (e.clientX - r.left) / r.width;
+      setDrift(x < 0.18 ? -1 : x > 0.82 ? 1 : 0);
+    });
+    stage.addEventListener("pointerleave", () => setDrift(0));
+    document.addEventListener("visibilitychange", () => { if (document.hidden) setDrift(0); });
+
+    /* AI Librarian dodges books under the pointer */
+    const fab = document.getElementById("aiFabBtn");
+    const BOOK_SEL = ".book-3d, .rec-item, .due-thumb, .res-thumb";
+    function dodge(book) {
+      const r = fab.getBoundingClientRect(), b = book.getBoundingClientRect(), gap = 10;
+      const ox = parseFloat(fab.style.getPropertyValue("--dx")) || 0, oy = parseFloat(fab.style.getPropertyValue("--dy")) || 0;
+      const f = { left: r.left - ox, right: r.right - ox, top: r.top - oy, bottom: r.bottom - oy, height: r.height };
+      const hit = !(b.right + gap < f.left || b.left - gap > f.right || b.bottom + gap < f.top || b.top - gap > f.bottom);
+      if (!hit) return rest();
+      const up = f.bottom - (b.top - gap);
+      const left = f.right - (b.left - gap);
+      const right = (b.right + gap) - f.left;
+      const sr = { left: 0, right: innerWidth };
+      const opts = [[-left, 0, left]];
+      if (f.right + right < sr.right - 34) opts.push([right, 0, right]);
+      if (f.left - left < sr.left + 34) opts.shift();
+      if (!opts.length) opts.push([0, -up, up]);
+      const [dx, dy] = opts.sort((a, c) => a[2] - c[2])[0];
+      fab.style.setProperty("--dx", dx + "px"); fab.style.setProperty("--dy", dy + "px");
+    }
+    function rest() { fab.style.setProperty("--dx", "0px"); fab.style.setProperty("--dy", "0px"); }
+    document.addEventListener("pointerover", (e) => {
+      const book = e.target.closest(BOOK_SEL);
+      if (book) dodge(book);
+    });
+    document.addEventListener("pointerout", (e) => {
+      const from = e.target.closest(BOOK_SEL);
+      if (from && !(e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest(BOOK_SEL))) rest();
+    });
+
+    /* AI Librarian panel opens out of the robot */
+    const aiPanel = document.getElementById("aiWidget");
+    document.body.appendChild(aiPanel);
+    function placeAI() {
+      const r = fab.getBoundingClientRect(), w = aiPanel.offsetWidth, h = aiPanel.offsetHeight;
+      const cx = r.left + r.width / 2;
+      let left = Math.min(Math.max(12, cx - w / 2), innerWidth - w - 12);
+      let top = r.bottom + 10;
+      if (top + h > innerHeight - 12) top = Math.max(12, r.top - h - 10);
+      aiPanel.style.left = left + "px";
+      aiPanel.style.top = top + "px";
+      aiPanel.style.transformOrigin = `${cx - left}px ${top > r.top ? 0 : h}px`;
+    }
+    function openAI() {
+      placeAI();
+      aiPanel.classList.add("open");
+      fab.classList.add("active");
+      setTimeout(() => aiInput.focus({ preventScroll: true }), 200);
+    }
+    function closeAI() {
+      aiPanel.classList.remove("open");
+      fab.classList.remove("active");
+    }
+    function focusAI() {
+      if (aiPanel.classList.contains("open")) return closeAI();
+      const r = fab.getBoundingClientRect();
+      if (r.top < 0 || r.bottom > innerHeight) {
+        fab.scrollIntoView({ behavior: "smooth", block: "center" });
+        setTimeout(openAI, 450);
+      } else openAI();
+    }
+    document.getElementById("sidebarHelpBtn").addEventListener("click", (e) => { e.stopPropagation(); focusAI(); });
+    fab.addEventListener("click", (e) => { e.stopPropagation(); focusAI(); });
+    document.getElementById("aiClose").addEventListener("click", closeAI);
+    document.addEventListener("click", (e) => {
+      if (aiPanel.classList.contains("open") && !aiPanel.contains(e.target)) closeAI();
+    });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") { closeAI(); closeModal(); } });
+    addEventListener("scroll", () => { if (aiPanel.classList.contains("open")) placeAI(); }, { passive: true, capture: true });
+    addEventListener("resize", () => { if (aiPanel.classList.contains("open")) placeAI(); });
+    document.getElementById("view3dBtn").addEventListener("click", () => navigateTo("3D Library"));
+    document.getElementById("notifBtn").addEventListener("click", () => {
+      openModal(`
+        <h3 style="font-size:16px;font-weight:700;color:#1B2A22;margin-bottom:10px;">Notifications</h3>
+        <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px;">
+          ${DATA.notifications.map((n) => `
+            <div style="padding:10px;border-radius:8px;background:${n.unread ? "#EEF3EA" : "#F3F4F0"};">
+              <div style="font-size:12.5px;font-weight:700;color:#1B2A22;">${esc(n.title)}</div>
+              <div style="font-size:11.5px;color:#65726B;margin-top:2px;">${esc(n.detail)}</div>
+            </div>`).join("")}
+        </div>
+        <button id="markReadBtn" style="width:100%;padding:9px;background:#1B3025;color:#FFF;border-radius:8px;font-size:12px;font-weight:600;">Mark all as read</button>
+      `);
+      document.getElementById("markReadBtn").addEventListener("click", () => {
+        DATA.notifications.forEach((n) => { n.unread = false; });
+        renderHomeData();
+        closeModal();
+        showToast("All notifications marked as read.");
+      });
+    });
+    document.getElementById("micBtn").addEventListener("click", () => showToast("Voice search ready..."));
+
+    // Wire Quick Action Renew Loans button
+    const renewQa = document.querySelector(".qa-tile");
+    if (renewQa) renewQa.setAttribute("onclick", "renewAllLoans()");
+
+    renderHomeData();
+    renderCarousel();
+    renderRecommendations();
+  </script>
+</body>
+</html>

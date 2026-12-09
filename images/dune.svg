@@ -1,0 +1,16 @@
+<svg viewBox="0 0 284 428" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="duneG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1A2238"/>
+      <stop offset="52%" stop-color="#C96A2B"/>
+      <stop offset="100%" stop-color="#5C2612"/>
+    </linearGradient>
+  </defs>
+  <rect width="284" height="428" fill="url(#duneG)"/>
+  <circle cx="142" cy="184" r="44" fill="#F2B857" opacity="0.72"/>
+  <circle cx="198" cy="148" r="14" fill="#DCE6F5" opacity="0.55"/>
+  <path d="M0 320 Q88 262 178 308 T284 294 V428 H0 Z" fill="#7A3216"/>
+  <path d="M0 356 Q104 322 204 360 T284 344 V428 H0 Z" fill="#461A0A"/>
+  <text x="142" y="96" fill="#FCEAD2" font-family="Georgia, serif" font-size="46" text-anchor="middle" font-weight="700" letter-spacing="8">DUNE</text>
+  <text x="142" y="396" fill="#F2C99A" font-family="Georgia, serif" font-size="16" text-anchor="middle" letter-spacing="3">FRANK HERBERT</text>
+</svg>

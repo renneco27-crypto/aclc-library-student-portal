@@ -1,0 +1,21 @@
+<svg viewBox="0 0 284 428" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="hobG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#3A4E4A"/>
+      <stop offset="46%" stop-color="#4F6962"/>
+      <stop offset="70%" stop-color="#DFBA76"/>
+      <stop offset="100%" stop-color="#192820"/>
+    </linearGradient>
+  </defs>
+  <rect width="284" height="428" fill="url(#hobG)"/>
+  <ellipse cx="150" cy="244" rx="108" ry="56" fill="#F6DF9F" opacity="0.45"/>
+  <path d="M0 312 L64 224 L120 284 L196 208 L284 296 V428 H0 Z" fill="#2A4036" opacity="0.88"/>
+  <path d="M128 300 Q160 332 116 368 T156 428" stroke="#E5D39E" stroke-width="11" fill="none" opacity="0.72"/>
+  <rect x="30" y="204" width="26" height="124" fill="#17261E"/>
+  <path d="M24 204 L43 168 L62 204 Z" fill="#17261E"/>
+  <path d="M0 332 L36 272 L68 336 L104 312 L284 332 V428 H0 Z" fill="#121F18"/>
+  <path d="M240 40 L243.6 50 L253.6 53.6 L243.6 57.2 L240 67.2 L236.4 57.2 L226.4 53.6 L236.4 50 Z" fill="#E8C670"/>
+  <text x="142" y="84" fill="#EAE3CE" font-family="Georgia, serif" font-size="22" text-anchor="middle" letter-spacing="4">THE</text>
+  <text x="142" y="140" fill="#F7F0DC" font-family="Georgia, serif" font-size="48" text-anchor="middle" font-weight="700" letter-spacing="3">HOBBIT</text>
+  <text x="142" y="392" fill="#E8DCBC" font-family="Georgia, serif" font-size="20" text-anchor="middle" letter-spacing="3" font-weight="600">J.R.R. TOLKIEN</text>
+</svg>

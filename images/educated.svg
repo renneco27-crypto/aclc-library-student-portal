@@ -1,0 +1,14 @@
+<svg viewBox="0 0 284 428" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="eduG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#4A5F6B"/>
+      <stop offset="52%" stop-color="#C69D63"/>
+      <stop offset="100%" stop-color="#222B30"/>
+    </linearGradient>
+  </defs>
+  <rect width="284" height="428" fill="url(#eduG)"/>
+  <path d="M0 300 L92 152 L180 264 L240 184 L284 272 V428 H0 Z" fill="#2A363D"/>
+  <path d="M92 152 L128 224 L84 236 Z" fill="#E3BC78" opacity="0.55"/>
+  <text x="142" y="232" fill="#F6F1E6" font-family="Georgia, serif" font-size="44" text-anchor="middle" font-weight="600">Educated</text>
+  <text x="142" y="376" fill="#D2C7B0" font-family="Georgia, serif" font-size="19" text-anchor="middle" letter-spacing="3">TARA WESTOVER</text>
+</svg>

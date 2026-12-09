@@ -1,0 +1,14 @@
+<svg viewBox="0 0 284 428" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="spG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1E2D38"/>
+      <stop offset="55%" stop-color="#354D5C"/>
+      <stop offset="100%" stop-color="#152028"/>
+    </linearGradient>
+  </defs>
+  <rect width="284" height="428" fill="url(#spG)"/>
+  <path d="M0 290 L70 190 L134 260 L204 166 L284 286 V428 H0 Z" fill="#223440"/>
+  <path d="M0 330 L86 242 L162 310 L226 236 L284 324 V428 H0 Z" fill="#131E26"/>
+  <text x="142" y="96" fill="#DCE8EE" font-family="Georgia, serif" font-size="28" text-anchor="middle" font-weight="700" letter-spacing="3">STORMY</text>
+  <text x="142" y="134" fill="#DCE8EE" font-family="Georgia, serif" font-size="28" text-anchor="middle" font-weight="700" letter-spacing="3">PEAKS</text>
+</svg>

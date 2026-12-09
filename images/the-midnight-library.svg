@@ -1,0 +1,22 @@
+<svg viewBox="0 0 284 428" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="midG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#111E36"/>
+      <stop offset="100%" stop-color="#1A3550"/>
+    </linearGradient>
+  </defs>
+  <rect width="284" height="428" fill="url(#midG)"/>
+  <circle cx="56" cy="56" r="3" fill="#F2D07A"/>
+  <circle cx="226" cy="76" r="4" fill="#F2D07A"/>
+  <circle cx="142" cy="38" r="2.5" fill="#FFFFFF"/>
+  <circle cx="88" cy="112" r="2" fill="#F2D07A"/>
+  <circle cx="204" cy="136" r="2" fill="#FFFFFF"/>
+  <text x="142" y="132" fill="#E8C468" font-family="Georgia, serif" font-size="22" text-anchor="middle" font-weight="700" letter-spacing="3">THE</text>
+  <text x="142" y="176" fill="#FFFFFF" font-family="Georgia, serif" font-size="30" text-anchor="middle" font-weight="700" letter-spacing="2">MIDNIGHT</text>
+  <text x="142" y="218" fill="#E8C468" font-family="Georgia, serif" font-size="28" text-anchor="middle" font-weight="700" letter-spacing="2">LIBRARY</text>
+  <path d="M56 428 V314 C56 276 228 276 228 314 V428 Z" fill="#0D1726"/>
+  <rect x="80" y="322" width="24" height="76" fill="#E6B84C" opacity="0.85"/>
+  <rect x="128" y="304" width="28" height="94" fill="#F2CA63" opacity="0.95"/>
+  <rect x="180" y="322" width="24" height="76" fill="#E6B84C" opacity="0.8"/>
+  <text x="142" y="408" fill="#C7D2DE" font-family="Georgia, serif" font-size="16" text-anchor="middle" letter-spacing="3">MATT HAIG</text>
+</svg>
