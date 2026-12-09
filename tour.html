@@ -47,7 +47,7 @@
     .video-wrap video {
       width: 100%;
       height: 100%;
-      object-fit: cover;
+      object-fit: contain;
       display: block;
       background: #080E0B;
     }
@@ -309,24 +309,24 @@
         label: "0:03 · ENTRANCE",
         title: "Step Inside the Library",
         desc: "Starting at 3 seconds — scroll down once to fast-forward to the Study Tables.",
-        origin: "50% 48%",
-        zoom: 1.12
+        origin: "50% 50%",
+        zoom: 1.00
       },
       {
         sec: 9,
         label: "0:09 · STUDY TABLES",
         title: "The Study Tables",
         desc: "Quiet, sunlit reading tables designed for solo focus, group research, and laptop study sessions.",
-        origin: "48% 58%",
-        zoom: 1.40
+        origin: "50% 50%",
+        zoom: 1.00
       },
       {
         sec: 14,
         label: "0:14 · THE BOOKS",
         title: "The Books & Stacks",
         desc: "Browse curated academic references, fiction, and course reserves — every volume indexed for instant ISBN & QR lookup.",
-        origin: "52% 46%",
-        zoom: 1.40
+        origin: "50% 50%",
+        zoom: 1.00
       },
       {
         sec: 39,
@@ -334,15 +334,15 @@
         title: "Librarian Reception",
         desc: "Your circulation desk for instant QR check-outs, renewals, and clearance verification.",
         origin: "50% 50%",
-        zoom: 1.40
+        zoom: 1.00
       },
       {
         sec: 52,
         label: "0:52 · LIBRARY OPENING",
         title: "Welcome to the Library Opening",
         desc: "ACLC Learning Commons is open Mon–Sat, 8:00 AM – 6:00 PM. Ready to borrow, reserve, and explore.",
-        origin: "50% 45%",
-        zoom: 1.40
+        origin: "50% 50%",
+        zoom: 1.00
       }
     ];
 
@@ -410,9 +410,9 @@
         const eased = easeInOutCubic(raw);
 
         currentTime = startTime + (endStop.sec - startTime) * eased;
-        // Pull back slightly mid-travel then zoom smoothly into 1.4x on arrival
-        const travelDip = Math.sin(raw * Math.PI) * 0.18;
-        currentZoom = clamp((startZoom + (endStop.zoom - startZoom) * eased) - travelDip, 1.0, 1.45);
+        // Subtle zoom-out glide mid-travel, settling cleanly at 1.00x full view
+        const travelDip = Math.sin(raw * Math.PI) * 0.06;
+        currentZoom = clamp((startZoom + (endStop.zoom - startZoom) * eased) - travelDip, 0.90, 1.05);
 
         applyFrame(currentTime, currentZoom, endStop.origin);
 
