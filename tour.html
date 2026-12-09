@@ -220,14 +220,14 @@
       pointer-events: none;
     }
 
-    /* 3D Perspective Glass Console Laid Directly onto the Red-Box Study Table Surface */
+    /* 3D Perspective Glass Console Laid Directly onto the Study Table Surface */
     .table-3d-rig {
       position: absolute;
-      left: 41.5%;
-      top: 66.5%;
+      left: 45.4%;
+      top: 64.8%;
       width: 24.5%;
-      height: 25%;
-      perspective: 640px;
+      height: 25.0%;
+      perspective: 300px;
       pointer-events: none;
     }
 
@@ -235,7 +235,7 @@
       width: 100%;
       height: 100%;
       transform-style: preserve-3d;
-      transform: rotateX(58deg) rotateY(10deg) rotateZ(26deg);
+      transform: rotateX(54deg) rotateY(-8deg) rotateZ(-46deg);
       transform-origin: 50% 50%;
       background: rgba(14, 24, 18, 0.24);
       border: 1px solid rgba(232, 198, 120, 0.42);
@@ -574,10 +574,10 @@
       <strong style="color:#E8C678;">3D Table Editor (Drag &amp; Resize)</strong>
       <button type="button" id="closeEditorBtn" style="background:none;border:0;color:#A9B5AE;cursor:pointer;font-size:14px;">&times;</button>
     </div>
-    <label>rotateX <input type="range" id="rxSlider" min="0" max="80" step="1" value="58"></label>
-    <label>rotateY <input type="range" id="rySlider" min="-45" max="45" step="1" value="10"></label>
-    <label>rotateZ <input type="range" id="rzSlider" min="-60" max="60" step="1" value="26"></label>
-    <label>perspective <input type="range" id="perspSlider" min="300" max="1200" step="20" value="640"></label>
+    <label>rotateX <input type="range" id="rxSlider" min="0" max="80" step="1" value="54"></label>
+    <label>rotateY <input type="range" id="rySlider" min="-45" max="45" step="1" value="-8"></label>
+    <label>rotateZ <input type="range" id="rzSlider" min="-60" max="60" step="1" value="-46"></label>
+    <label>perspective <input type="range" id="perspSlider" min="300" max="1200" step="20" value="300"></label>
     <div class="editor-coords" id="coordsOut"></div>
     <div style="display:flex;gap:6px;">
       <button type="button" id="saveCoordsBtn" style="flex:1;padding:6px;border-radius:6px;border:0;background:#E8C678;color:#101A14;font-weight:700;cursor:pointer;">Ctrl+S Save &amp; Copy</button>
@@ -791,7 +791,7 @@
     const rzSlider = document.getElementById("rzSlider");
     const perspSlider = document.getElementById("perspSlider");
 
-    const DEFAULT_BOX = { left: 41.5, top: 66.5, width: 24.5, height: 25.0, rx: 58, ry: 10, rz: 26, persp: 640 };
+    const DEFAULT_BOX = { left: 45.4, top: 64.8, width: 24.5, height: 25.0, rx: 54, ry: -8, rz: -46, persp: 300 };
     let box = Object.assign({}, DEFAULT_BOX);
     try {
       const saved = JSON.parse(localStorage.getItem("aclc_table3d_coords") || "null");
