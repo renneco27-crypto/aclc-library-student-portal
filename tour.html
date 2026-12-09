@@ -546,10 +546,19 @@
           </div>
         </div>
 
-        <!-- Interactive 1-Splice Forward Book Tip on The Books & Stacks (0:14) -->
+        <!-- Interactive 1-Splice Forward Book Tips on The Books & Stacks (0:14) - each reveals only on hover -->
         <div class="books-fx" id="booksFx">
-          <div class="books-tip-zone" id="booksTipZone" title="Hover or click to tip LAW EACH DAY forward">
-            <img src="images/law-book-splice.jpg" alt="LAW EACH DAY book spine" />
+          <div class="books-tip-zone" style="left:95.46%;top:8.73%;width:2.31%;height:23.15%;" title="Tip LAW EACH DAY forward">
+            <img src="images/law-book-splice.jpg" alt="LAW EACH DAY book" />
+          </div>
+          <div class="books-tip-zone" style="left:57.59%;top:44.44%;width:5.80%;height:17.46%;" title="Tip ENGLISH book forward">
+            <img src="images/english-book-splice.jpg" alt="ENGLISH book" />
+          </div>
+          <div class="books-tip-zone" style="left:76.19%;top:75.93%;width:4.61%;height:23.02%;" title="Tip Auditing book forward">
+            <img src="images/auditing-book-splice.jpg" alt="Auditing book" />
+          </div>
+          <div class="books-tip-zone" style="left:53.94%;top:17.59%;width:6.40%;height:20.37%;" title="Tip Applied Science book forward">
+            <img src="images/science-book-splice.jpg" alt="Applied Science book" />
           </div>
         </div>
 
@@ -648,14 +657,19 @@
     const cornerCue = document.getElementById("cornerCue");
     const studyFx = document.getElementById("studyFx");
     const booksFx = document.getElementById("booksFx");
-    const booksTipZone = document.getElementById("booksTipZone");
     const padLightsBtn = document.getElementById("padLightsBtn");
     const padEditBtn = document.getElementById("padEditBtn");
     const padTime = document.getElementById("padTime");
     const tableStopBtns = Array.from(document.querySelectorAll(".t3d-btn[data-stop]"));
 
     STOPS.forEach((s) => { const i = new Image(); i.src = s.lit; });
-    ["images/tour-09s-off.jpg", "images/law-book-splice.jpg"].forEach((src) => {
+    [
+      "images/tour-09s-off.jpg",
+      "images/law-book-splice.jpg",
+      "images/english-book-splice.jpg",
+      "images/auditing-book-splice.jpg",
+      "images/science-book-splice.jpg"
+    ].forEach((src) => {
       const i = new Image(); i.src = src;
     });
 
@@ -768,8 +782,8 @@
     document.getElementById("lampRight").addEventListener("click", toggleStudyLights);
     padLightsBtn.addEventListener("click", toggleStudyLights);
 
-    booksTipZone.addEventListener("click", () => {
-      booksTipZone.classList.toggle("is-tipped");
+    document.querySelectorAll(".books-tip-zone").forEach((zone) => {
+      zone.addEventListener("click", () => zone.classList.toggle("is-tipped"));
     });
 
     tableStopBtns.forEach((b) => b.addEventListener("click", (e) => {
