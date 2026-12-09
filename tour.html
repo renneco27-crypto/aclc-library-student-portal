@@ -460,7 +460,7 @@
         const bx = blurPx.toFixed(2);
         const by = (blurPx * 0.35).toFixed(2);
         motionBlurNode.setAttribute("stdDeviation", `${bx} ${by}`);
-        videoWrap.style.filter = blurPx > 0.05 ? "url(#tourMotionBlur) grayscale(100%) contrast(1.08)" : "none";
+        videoWrap.style.filter = blurPx > 0.05 ? "url(#tourMotionBlur)" : "none";
       }
       timeReadout.textContent = fmtTime(t);
       zoomReadout.textContent = `${zoom.toFixed(2)}×`;
