@@ -313,6 +313,85 @@
       color: var(--gold);
     }
 
+    .table-3d-pad.is-editing {
+      border-color: #6EE7B7;
+      box-shadow: 0 0 0 2px rgba(110, 231, 183, 0.5), 0 0 28px rgba(110, 231, 183, 0.25);
+      cursor: move;
+    }
+
+    .resize-handle {
+      position: absolute;
+      right: -6px;
+      bottom: -6px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #E8C678;
+      border: 2px solid #0B120E;
+      cursor: nwse-resize;
+      display: none;
+      z-index: 30;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+    }
+    .table-3d-rig.is-editing .resize-handle { display: block; }
+
+    .editor-hud {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      z-index: 60;
+      width: 270px;
+      background: rgba(11, 18, 14, 0.92);
+      border: 1px solid rgba(232, 198, 120, 0.45);
+      border-radius: 12px;
+      padding: 12px;
+      backdrop-filter: blur(10px);
+      font-size: 11px;
+      color: #F5F6F2;
+      display: none;
+      flex-direction: column;
+      gap: 7px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.65);
+    }
+    .editor-hud.open { display: flex; }
+    .editor-hud label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      color: #C7D1CB;
+    }
+    .editor-hud input[type="range"] { width: 130px; accent-color: #E8C678; }
+    .editor-coords {
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: 10px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 6px;
+      padding: 6px;
+      color: #E8C678;
+      word-break: break-all;
+      user-select: all;
+    }
+    .save-toast {
+      position: fixed;
+      top: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 80;
+      background: rgba(16, 28, 21, 0.96);
+      border: 1px solid #E8C678;
+      color: #F5F6F2;
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+    }
+    .save-toast.show { opacity: 1; }
+
     .frame-vignette {
       position: absolute;
       inset: 0;
@@ -443,8 +522,8 @@
           </div>
 
           <!-- 3D Semi-Transparent Tabletop Console -->
-          <div class="table-3d-rig">
-            <div class="table-3d-pad">
+          <div class="table-3d-rig" id="table3dRig">
+            <div class="table-3d-pad" id="table3dPad">
               <div class="table-pad-head">
                 <span>ACLC COMMONS · TABLE SURFACE</span>
                 <span id="padTime">0:09</span>
@@ -458,9 +537,10 @@
                 <button type="button" class="t3d-btn" id="padLightsBtn">Lights: ON</button>
                 <a class="t3d-btn" href="login.html">Welcome Portal</a>
                 <a class="t3d-btn" href="index.html">Dashboard</a>
-                <button type="button" class="t3d-btn" id="padNextBtn">Next ↓</button>
+                <button type="button" class="t3d-btn" id="padEditBtn">Resize / Edit</button>
               </div>
             </div>
+            <div class="resize-handle" id="resizeHandle" title="Drag to resize"></div>
           </div>
         </div>
 
@@ -478,6 +558,24 @@
       </div>
     </main>
   </div>
+
+  <!-- 3D Tabletop Live Resize & Coordinate Editor (Ctrl+S to save & copy coords) -->
+  <div class="editor-hud" id="editorHud">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <strong style="color:#E8C678;">3D Table Editor (Drag &amp; Resize)</strong>
+      <button type="button" id="closeEditorBtn" style="background:none;border:0;color:#A9B5AE;cursor:pointer;font-size:14px;">&times;</button>
+    </div>
+    <label>rotateX <input type="range" id="rxSlider" min="0" max="80" step="1" value="58"></label>
+    <label>rotateY <input type="range" id="rySlider" min="-45" max="45" step="1" value="10"></label>
+    <label>rotateZ <input type="range" id="rzSlider" min="-60" max="60" step="1" value="26"></label>
+    <label>perspective <input type="range" id="perspSlider" min="300" max="1200" step="20" value="640"></label>
+    <div class="editor-coords" id="coordsOut"></div>
+    <div style="display:flex;gap:6px;">
+      <button type="button" id="saveCoordsBtn" style="flex:1;padding:6px;border-radius:6px;border:0;background:#E8C678;color:#101A14;font-weight:700;cursor:pointer;">Ctrl+S Save &amp; Copy</button>
+      <button type="button" id="resetCoordsBtn" style="padding:6px 9px;border-radius:6px;border:1px solid rgba(255,255,255,0.2);background:transparent;color:#F5F6F2;cursor:pointer;">Reset</button>
+    </div>
+  </div>
+  <div class="save-toast" id="saveToast"></div>
 
   <script>
     const STOPS = [
@@ -544,7 +642,7 @@
     const spliceHalf = document.getElementById("spliceHalf");
     const spliceTipped = document.getElementById("spliceTipped");
     const padLightsBtn = document.getElementById("padLightsBtn");
-    const padNextBtn = document.getElementById("padNextBtn");
+    const padEditBtn = document.getElementById("padEditBtn");
     const padTime = document.getElementById("padTime");
     const tableStopBtns = Array.from(document.querySelectorAll(".t3d-btn[data-stop]"));
 
@@ -683,9 +781,137 @@
     bookSpliceZone.addEventListener("mouseleave", tipBookBack);
     bookSpliceZone.addEventListener("click", () => (bookTipped ? tipBookBack() : tipBookForward()));
 
-    tableStopBtns.forEach((b) => b.addEventListener("click", () => goToStop(Number(b.dataset.stop))));
-    padNextBtn.addEventListener("click", () => goToStop(currentIdx < STOPS.length - 1 ? currentIdx + 1 : 0));
+    tableStopBtns.forEach((b) => b.addEventListener("click", (e) => {
+      if (isEditingTable) { e.preventDefault(); return; }
+      goToStop(Number(b.dataset.stop));
+    }));
     cornerCue.addEventListener("click", () => goToStop(currentIdx < STOPS.length - 1 ? currentIdx + 1 : 0));
+
+    /* Live 3D Tabletop Drag + Resize + Ctrl+S Save & Copy Coordinates */
+    const frameMat = document.querySelector(".frame-mat");
+    const table3dRig = document.getElementById("table3dRig");
+    const table3dPad = document.getElementById("table3dPad");
+    const resizeHandle = document.getElementById("resizeHandle");
+    const editorHud = document.getElementById("editorHud");
+    const coordsOut = document.getElementById("coordsOut");
+    const saveToast = document.getElementById("saveToast");
+    const rxSlider = document.getElementById("rxSlider");
+    const rySlider = document.getElementById("rySlider");
+    const rzSlider = document.getElementById("rzSlider");
+    const perspSlider = document.getElementById("perspSlider");
+
+    const DEFAULT_BOX = { left: 41.5, top: 66.5, width: 24.5, height: 25.0, rx: 58, ry: 10, rz: 26, persp: 640 };
+    let box = Object.assign({}, DEFAULT_BOX);
+    try {
+      const saved = JSON.parse(localStorage.getItem("aclc_table3d_coords") || "null");
+      if (saved && typeof saved.left === "number") box = Object.assign({}, DEFAULT_BOX, saved);
+    } catch (_) {}
+
+    let isEditingTable = false;
+
+    function formatBoxCoords() {
+      return `left: ${box.left.toFixed(1)}%; top: ${box.top.toFixed(1)}%; width: ${box.width.toFixed(1)}%; height: ${box.height.toFixed(1)}%; perspective: ${box.persp}px; transform: rotateX(${box.rx}deg) rotateY(${box.ry}deg) rotateZ(${box.rz}deg);`;
+    }
+
+    function applyBox() {
+      table3dRig.style.left = box.left + "%";
+      table3dRig.style.top = box.top + "%";
+      table3dRig.style.width = box.width + "%";
+      table3dRig.style.height = box.height + "%";
+      table3dRig.style.perspective = box.persp + "px";
+      table3dPad.style.transform = `rotateX(${box.rx}deg) rotateY(${box.ry}deg) rotateZ(${box.rz}deg)`;
+      rxSlider.value = box.rx;
+      rySlider.value = box.ry;
+      rzSlider.value = box.rz;
+      perspSlider.value = box.persp;
+      coordsOut.textContent = formatBoxCoords();
+    }
+
+    function flashToast(msg) {
+      saveToast.textContent = msg;
+      saveToast.classList.add("show");
+      setTimeout(() => saveToast.classList.remove("show"), 2600);
+    }
+
+    function saveAndCopyCoords() {
+      const txt = formatBoxCoords();
+      try { localStorage.setItem("aclc_table3d_coords", JSON.stringify(box)); } catch (_) {}
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).catch(() => {});
+      }
+      flashToast("Saved & copied exact coords! Paste them in chat.");
+    }
+
+    function setEditorOpen(open) {
+      isEditingTable = open;
+      table3dRig.classList.toggle("is-editing", open);
+      table3dPad.classList.toggle("is-editing", open);
+      editorHud.classList.toggle("open", open);
+      padEditBtn.textContent = open ? "Done Editing" : "Resize / Edit";
+    }
+
+    padEditBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      setEditorOpen(!isEditingTable);
+    });
+    document.getElementById("closeEditorBtn").addEventListener("click", () => setEditorOpen(false));
+    document.getElementById("saveCoordsBtn").addEventListener("click", saveAndCopyCoords);
+    document.getElementById("resetCoordsBtn").addEventListener("click", () => {
+      box = Object.assign({}, DEFAULT_BOX);
+      applyBox();
+      saveAndCopyCoords();
+    });
+
+    [rxSlider, rySlider, rzSlider, perspSlider].forEach((sl) => {
+      sl.addEventListener("input", () => {
+        box.rx = Number(rxSlider.value);
+        box.ry = Number(rySlider.value);
+        box.rz = Number(rzSlider.value);
+        box.persp = Number(perspSlider.value);
+        applyBox();
+      });
+    });
+
+    // Drag to move & corner handle to resize
+    let dragMode = null;
+    let dragStart = null;
+    table3dPad.addEventListener("pointerdown", (e) => {
+      if (!isEditingTable || e.target === resizeHandle) return;
+      e.preventDefault();
+      dragMode = "move";
+      dragStart = { x: e.clientX, y: e.clientY, left: box.left, top: box.top };
+    });
+    resizeHandle.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      dragMode = "resize";
+      dragStart = { x: e.clientX, y: e.clientY, width: box.width, height: box.height };
+    });
+    window.addEventListener("pointermove", (e) => {
+      if (!dragMode || !dragStart) return;
+      const rect = frameMat.getBoundingClientRect();
+      const dxPct = ((e.clientX - dragStart.x) / rect.width) * 100;
+      const dyPct = ((e.clientY - dragStart.y) / rect.height) * 100;
+      if (dragMode === "move") {
+        box.left = clamp(dragStart.left + dxPct, 0, 95 - box.width);
+        box.top = clamp(dragStart.top + dyPct, 0, 95 - box.height);
+      } else if (dragMode === "resize") {
+        box.width = clamp(dragStart.width + dxPct, 12, 80);
+        box.height = clamp(dragStart.height + dyPct, 10, 70);
+      }
+      applyBox();
+    });
+    window.addEventListener("pointerup", () => { dragMode = null; dragStart = null; });
+
+    // Ctrl+S (or Cmd+S) saves & copies exact coordinates
+    window.addEventListener("keydown", (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        saveAndCopyCoords();
+      }
+    });
+
+    applyBox();
 
     video.addEventListener("loadedmetadata", () => {
       video.pause();
