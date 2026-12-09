@@ -168,46 +168,19 @@
     }
     .lamp-hotspot:hover::after { opacity: 1; }
 
-    /* Perspective-Clipped Shelf Bays on The Books & Stacks (0:14) */
+    /* Full-Frame Crossfade on The Books & Stacks (0:14) - click to fade between full books and empty shelves */
     .books-fx {
       position: absolute;
       inset: 0;
       z-index: 12;
       pointer-events: none;
       opacity: 0;
+      cursor: pointer;
       transition: opacity 0.3s ease;
     }
-    .books-fx.is-active { opacity: 1; }
-    .shelf-bay {
-      position: absolute;
-      inset: 0;
-      cursor: pointer;
-      pointer-events: none;
-      perspective: 900px;
-    }
-    .books-fx.is-active .shelf-bay { pointer-events: auto; }
-    .shelf-bay img {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-      display: block;
-    }
-    .shelf-bay img.bay-empty { z-index: 1; }
-    .shelf-bay img.bay-books {
-      z-index: 2;
-      transform-origin: 50% 65%;
-      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.32s ease, filter 0.25s ease;
-    }
-    .shelf-bay:not(.is-taken):hover img.bay-books {
-      transform: rotateX(-12deg) translateZ(16px);
-      filter: brightness(1.08);
-    }
-    .shelf-bay.is-taken img.bay-books {
-      opacity: 0;
-      transform: rotateX(-18deg) translateZ(24px);
-      pointer-events: none;
+    .books-fx.is-active {
+      opacity: 1;
+      pointer-events: auto;
     }
 
     /* 3D Perspective Glass Console Laid Directly onto the Study Table Surface */
@@ -536,33 +509,8 @@
           </div>
         </div>
 
-        <!-- Perspective-Clipped Shelf Bays on The Books & Stacks (0:14) - click any bay to empty it -->
-        <div class="books-fx" id="booksFx">
-          <div class="shelf-bay" style="clip-path:polygon(35.8% 18.0%, 64.5% 12.2%, 64.5% 37.8%, 35.8% 40.5%);" title="Applied Science (Top) · Hover to tip · Click to empty">
-            <img class="bay-empty" src="images/tour-14s-empty.jpg" alt="" />
-            <img class="bay-books" src="images/tour-14s-lit.jpg" alt="" />
-          </div>
-          <div class="shelf-bay" style="clip-path:polygon(35.8% 41.2%, 64.5% 38.8%, 64.5% 66.2%, 35.8% 66.0%);" title="Applied Science (Middle) · Hover to tip · Click to empty">
-            <img class="bay-empty" src="images/tour-14s-empty.jpg" alt="" />
-            <img class="bay-books" src="images/tour-14s-lit.jpg" alt="" />
-          </div>
-          <div class="shelf-bay" style="clip-path:polygon(35.8% 66.8%, 64.5% 67.2%, 64.5% 96.5%, 35.8% 91.2%);" title="Applied Science (Bottom) · Hover to tip · Click to empty">
-            <img class="bay-empty" src="images/tour-14s-empty.jpg" alt="" />
-            <img class="bay-books" src="images/tour-14s-lit.jpg" alt="" />
-          </div>
-          <div class="shelf-bay" style="clip-path:polygon(69.3% 10.5%, 100% 3.5%, 100% 33.8%, 69.3% 36.5%);" title="Right Shelf (Top) · Hover to tip · Click to empty">
-            <img class="bay-empty" src="images/tour-14s-empty.jpg" alt="" />
-            <img class="bay-books" src="images/tour-14s-lit.jpg" alt="" />
-          </div>
-          <div class="shelf-bay" style="clip-path:polygon(69.3% 37.2%, 100% 34.8%, 100% 68.5%, 69.3% 67.2%);" title="Right Shelf (Middle) · Hover to tip · Click to empty">
-            <img class="bay-empty" src="images/tour-14s-empty.jpg" alt="" />
-            <img class="bay-books" src="images/tour-14s-lit.jpg" alt="" />
-          </div>
-          <div class="shelf-bay" style="clip-path:polygon(69.3% 68.0%, 100% 69.5%, 100% 100%, 69.3% 99.5%);" title="Right Shelf (Bottom) · Hover to tip · Click to empty">
-            <img class="bay-empty" src="images/tour-14s-empty.jpg" alt="" />
-            <img class="bay-books" src="images/tour-14s-lit.jpg" alt="" />
-          </div>
-        </div>
+        <!-- Full-Frame Click Target for The Books & Stacks (0:14) - fades full image to empty shelves -->
+        <div class="books-fx" id="booksFx" title="Click anywhere on the shelves to toggle empty view"></div>
 
         <section class="caption-wrap" id="captionWrap" aria-live="polite">
           <div class="plate-inline" id="stopTag">PLATE 01 · 0:03 · ENTRANCE</div>
@@ -675,6 +623,7 @@
     let animId = null;
     let wheelLockUntil = 0;
     let lightsOn = true;
+    let booksEmpty = false;
 
     const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
     const easeInOutCubic = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
@@ -686,15 +635,29 @@
       stopTitle.innerHTML = s.titleHtml;
       stopDesc.textContent = idx === 1
         ? (lightsOn
-          ? "Use the glowing 3D pad on the table, click either lamp for lights, or hover the green shelf book to tip it."
-          : "Lights OFF — click the 3D pad or either lamp to turn them back on, or hover the shelf book to tip it.")
-        : s.desc;
+          ? "Use the glowing 3D pad on the table, click either lamp for lights."
+          : "Lights OFF — click the 3D pad or either lamp to turn them back on.")
+        : idx === 2
+          ? (booksEmpty
+            ? "Empty shelves — click anywhere on the shelves to bring the books back."
+            : "Click anywhere on the shelves to fade into the empty bookshelf view.")
+          : s.desc;
       captionWrap.classList.toggle("is-moving", moving);
       cueLabel.textContent = idx < STOPS.length - 1 ? "Scroll / Next ↓" : "Restart ↑";
       tableStopBtns.forEach((b) => b.classList.toggle("active-stop", Number(b.dataset.stop) === idx));
       if (!moving) {
-        litStill.src = idx === 1 && !lightsOn ? "images/tour-09s-off.jpg" : s.lit;
-        litStill.classList.add("is-visible");
+        const nextSrc = idx === 1 && !lightsOn
+          ? "images/tour-09s-off.jpg"
+          : (idx === 2 && booksEmpty ? "images/tour-14s-empty.jpg" : s.lit);
+        if (!litStill.src.endsWith(nextSrc)) {
+          litStill.classList.remove("is-visible");
+          requestAnimationFrame(() => {
+            litStill.src = nextSrc;
+            litStill.classList.add("is-visible");
+          });
+        } else {
+          litStill.classList.add("is-visible");
+        }
       } else {
         litStill.classList.remove("is-visible");
       }
@@ -778,8 +741,9 @@
     document.getElementById("lampRight").addEventListener("click", toggleStudyLights);
     padLightsBtn.addEventListener("click", toggleStudyLights);
 
-    document.querySelectorAll(".shelf-bay").forEach((bay) => {
-      bay.addEventListener("click", () => bay.classList.toggle("is-taken"));
+    booksFx.addEventListener("click", () => {
+      booksEmpty = !booksEmpty;
+      if (currentIdx === 2) setStopUI(2, false);
     });
 
     tableStopBtns.forEach((b) => b.addEventListener("click", (e) => {
