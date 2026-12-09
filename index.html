@@ -1613,6 +1613,18 @@
     /* Other panels */
     .panel-view { padding: 20px 24px 26px; display: flex; flex-direction: column; gap: 16px; }
     .panel-view[hidden], .workspace[hidden] { display: none; }
+    body.guest-mode .workspace { grid-template-columns: 1fr; }
+    body.guest-mode .right-col,
+    body.guest-mode .mid-grid,
+    body.guest-mode .kpi-pill,
+    body.guest-mode #headerScanBtn,
+    body.guest-mode #notifBtn,
+    body.guest-mode #reserveCartBtn,
+    body.guest-mode #aiFabBtn,
+    body.guest-mode #sidebarHelpBtn,
+    body.guest-mode #sidebarNav .nav-item:not([data-nav="Home"]):not([data-nav="Search"]) {
+      display: none !important;
+    }
     .panel-view > * { animation: panelIn 0.32s cubic-bezier(0.22,1,0.36,1) both; }
     .panel-view > *:nth-child(2) { animation-delay: 0.05s; }
     .panel-view > *:nth-child(3) { animation-delay: 0.1s; }
@@ -2788,9 +2800,10 @@
           <div><strong>Availability:</strong> <span style="color:${isAvail ? "#457B3F" : "#8A5B12"};font-weight:600;">${isAvail ? "Available Now" : "Checked Out"}</span></div>
           <div><strong>Shelf Location:</strong> ${esc(book.shelf)}</div>
         </div>
-        <button id="holdBtn" style="width:100%;padding:10px;background:#1B3025;color:#FFF;border-radius:8px;font-size:12.5px;font-weight:600;">${isAvail ? "Place Hold" : "Join Queue"}</button>
+        <button id="holdBtn" style="width:100%;padding:10px;background:#1B3025;color:#FFF;border-radius:8px;font-size:12.5px;font-weight:600;">${DATA.student.isGuest ? "Sign in to Borrow / Hold" : (isAvail ? "Place Hold" : "Join Queue")}</button>
       `);
       document.getElementById("holdBtn").addEventListener("click", () => {
+        if (DATA.student.isGuest) { window.location.href = "/login"; return; }
         closeModal();
         addToReserveCart(book);
       });
@@ -3030,8 +3043,8 @@
     const results = (q) => DATA.catalog
       .filter((b) => (b.title + " " + b.author + " " + (b.isbn || "")).toLowerCase().includes(q.toLowerCase()))
       .map((b) => row(b.cover, b.title, `${b.author} · ${b.shelf}`, b.available
-        ? `<button class="p-btn" data-act="hold" data-t="${esc(b.title)}">Hold</button>`
-        : `<button class="p-btn ghost" data-act="reserve" data-t="${esc(b.title)}">Reserve</button>`))
+        ? (DATA.student.isGuest ? `<a class="p-btn ghost" href="/login">Sign in</a>` : `<button class="p-btn" data-act="hold" data-t="${esc(b.title)}">Hold</button>`)
+        : (DATA.student.isGuest ? `<span class="p-tag warn">Checked Out</span>` : `<button class="p-btn ghost" data-act="reserve" data-t="${esc(b.title)}">Reserve</button>`)))
       .join("") || `<div style="text-align:center;padding:24px 12px;">
         <p class="p-t" style="margin-bottom:4px;">No matching books found</p>
         <p class="p-s" style="margin-bottom:12px;">Try another title/ISBN, or import your catalog from Excel (.xls / .csv).</p>
@@ -3245,6 +3258,11 @@
     let tour3dGoTo = null;
 
     function showPanel(name) {
+      const allow3dFromExplore = name === "3D Library" && window.location.hash === "#3d-library";
+      if (DATA.student.isGuest && !["Home", "Search"].includes(name) && !allow3dFromExplore) {
+        showToast("Sign in with a student account to access this section.");
+        name = "Home";
+      }
       if (tour3dCleanup) {
         tour3dCleanup();
         tour3dCleanup = null;
@@ -3984,6 +4002,8 @@
       DATA.student.idNumber = sess.studentId || (sess.guest ? "GUEST" : DATA.student.idNumber);
       DATA.student.dept = sess.dept || (sess.guest ? "Visitor" : "BSIT");
       DATA.student.role = sess.guest ? "Guest Visitor" : (sess.role || `Student · ${DATA.student.dept}`);
+      DATA.student.isGuest = Boolean(sess.guest);
+      document.body.classList.toggle("guest-mode", DATA.student.isGuest);
       if (sess.photoUrl) {
         DATA.student.photoUrl = sess.photoUrl;
       } else if (!sess.guest) {
@@ -4054,6 +4074,10 @@
       const cfg = getSupabaseCfg();
       const sess = getStudentSession();
       if (sess) applySessionToStudent(sess);
+      else {
+        DATA.student.isGuest = true;
+        document.body.classList.add("guest-mode");
+      }
       renderHomeData();
 
       if (!cfg) return;
