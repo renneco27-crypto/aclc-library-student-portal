@@ -1279,19 +1279,102 @@
     .ai-reply {
       display: none;
       margin-top: 10px;
-      background: rgba(255, 255, 255, 0.07);
-      border-left: 2px solid #C8A95C;
-      border-radius: 6px;
-      padding: 8px 10px;
-      font-size: 11px;
-      line-height: 1.45;
-      color: #E7EEE9;
+      max-height: 230px;
+      overflow-y: auto;
+      flex-direction: column;
+      gap: 7px;
+      padding-right: 2px;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(200, 169, 92, 0.35) transparent;
     }
 
     .ai-reply.show {
-      display: block;
+      display: flex;
       animation: fadeIn 0.2s ease;
     }
+
+    .ai-msg {
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 11px;
+      line-height: 1.48;
+      word-break: break-word;
+    }
+
+    .ai-msg.user {
+      align-self: flex-end;
+      max-width: 88%;
+      background: #273A2F;
+      border: 1px solid rgba(200, 169, 92, 0.28);
+      color: #F2F6F3;
+    }
+
+    .ai-msg.bot {
+      align-self: flex-start;
+      width: 100%;
+      background: rgba(255, 255, 255, 0.07);
+      border-left: 2px solid #C8A95C;
+      color: #E7EEE9;
+    }
+
+    .ai-msg-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 9.5px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #A8B8AE;
+      margin-bottom: 4px;
+    }
+
+    .ai-msg-meta .ai-badge {
+      color: #E8C678;
+      font-weight: 600;
+    }
+
+    .ai-action-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 7px;
+    }
+
+    .ai-action-btn {
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 4px 9px;
+      border-radius: 6px;
+      background: rgba(200, 169, 92, 0.18);
+      border: 1px solid rgba(200, 169, 92, 0.45);
+      color: #F4DC9A;
+      transition: background 0.16s, transform 0.16s;
+    }
+
+    .ai-action-btn:hover {
+      background: rgba(200, 169, 92, 0.32);
+      transform: translateY(-1px);
+    }
+
+    .ai-thinking {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      color: #C8A95C;
+      font-size: 11px;
+    }
+
+    .ai-thinking span {
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: #E8C678;
+      animation: aiPulse 1s infinite ease-in-out;
+    }
+
+    .ai-thinking span:nth-child(2) { animation-delay: 0.16s; }
+    .ai-thinking span:nth-child(3) { animation-delay: 0.32s; }
+    @keyframes aiPulse { 0%, 80%, 100% { opacity: 0.25; transform: scale(0.8); } 40% { opacity: 1; transform: scale(1.15); } }
 
     .ai-form {
       margin-top: 12px;
@@ -1424,8 +1507,76 @@
     .p-search { width: 100%; padding: 12px 14px; border-radius: 10px; border: 1px solid #DDE2DA; font-size: 14px; background: #fff; }
     .p-stat { font-size: 26px; font-weight: 700; color: #1B2A22; font-variant-numeric: tabular-nums; }
     .p-map { height: 300px; border-radius: 16px; background: radial-gradient(ellipse at 50% 40%, #1A3327, #0D1B14); display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; padding: 22px; }
-    .p-shelf { border-radius: 10px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.04); color: #E5ECE7; font-size: 12.5px; font-weight: 600; display: flex; align-items: flex-end; padding: 12px; transition: background .2s, transform .2s; }
-    .p-shelf:hover { background: rgba(214,178,98,.16); transform: translateY(-2px); }
+    .p-shelf { border-radius: 10px; border: 1px solid #E3E7E0; background: #F9FAF7; color: #1B2A22; font-size: 12.5px; font-weight: 600; display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 4px; padding: 11px 13px; text-align: left; transition: background .18s, border-color .18s, transform .18s, box-shadow .18s; }
+    .p-shelf span { font-size: 10.5px; font-weight: 500; color: #6E7C74; }
+    .p-shelf:hover { background: #FFFFFF; border-color: #C8A95C; transform: translateY(-2px); box-shadow: 0 6px 16px rgba(22, 40, 31, 0.08); }
+    .p-shelf.active { background: #16281F; border-color: #C8A95C; color: #F5F7F3; }
+    .p-shelf.active span { color: #E8C678; }
+
+    /* Embedded 3D Library Interactive Walkthrough (matched to index.html) */
+    .t3d-card { background: #FFFFFF; border: 1px solid #E6EAE3; border-radius: 16px; padding: 16px; box-shadow: 0 4px 18px rgba(22, 40, 31, 0.05); display: flex; flex-direction: column; gap: 13px; }
+    .t3d-topbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+    .t3d-meta { display: flex; align-items: center; gap: 10px; }
+    .t3d-pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 99px; background: #16281F; color: #E8C678; font-size: 11px; font-weight: 600; letter-spacing: 0.04em; }
+    .t3d-pill-dot { width: 6px; height: 6px; border-radius: 50%; background: #E8C678; box-shadow: 0 0 8px #E8C678; }
+    .t3d-time { font-size: 12px; font-weight: 600; color: #4A5A51; font-variant-numeric: tabular-nums; }
+    .t3d-controls { display: flex; align-items: center; gap: 7px; }
+    .t3d-stage { position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; background: #0C1611; border: 1px solid #20362B; box-shadow: inset 0 0 0 1px rgba(200, 169, 92, 0.14); user-select: none; }
+    .t3d-video-wrap { position: absolute; inset: 0; transition: filter 0.12s ease; }
+    .t3d-video-wrap.is-moving { filter: url(#t3dMotionBlur); }
+    .t3d-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #0C1611; }
+    .t3d-lit-still { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; opacity: 0; transition: opacity 0.45s ease; pointer-events: none; z-index: 2; }
+    .t3d-lit-still.visible { opacity: 1; }
+    .t3d-vignette { position: absolute; inset: 0; pointer-events: none; z-index: 3; background: linear-gradient(180deg, rgba(12, 22, 17, 0.22) 0%, transparent 26%, transparent 66%, rgba(12, 22, 17, 0.78) 100%); }
+
+    /* Study Tables (0:09) Lights ON/OFF + Calibrated 3D Tabletop Console */
+    .t3d-study-fx { position: absolute; inset: 0; z-index: 6; pointer-events: none; }
+    .t3d-study-off { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; opacity: 0; transition: opacity 0.45s ease; pointer-events: none; }
+    .t3d-study-fx.lights-off .t3d-study-off { opacity: 1; }
+    .t3d-lamp { position: absolute; border-radius: 50%; border: 1.5px dashed rgba(232, 198, 120, 0.75); background: radial-gradient(circle, rgba(255, 224, 140, 0.24), transparent 72%); cursor: pointer; pointer-events: auto; opacity: 0; transition: opacity 0.25s ease, transform 0.2s ease, box-shadow 0.25s ease; }
+    .t3d-study-fx.is-at-stop .t3d-lamp { opacity: 1; }
+    .t3d-lamp:hover { transform: scale(1.08); box-shadow: 0 0 22px rgba(232, 198, 120, 0.65); }
+    .t3d-lamp-1 { left: 44.5%; top: 10%; width: 13%; height: 13%; }
+    .t3d-lamp-2 { left: 65%; top: 20%; width: 11%; height: 12%; }
+    .t3d-table-rig { position: absolute; left: 45.4%; top: 64.8%; width: 24.5%; height: 25.0%; perspective: 300px; opacity: 0; pointer-events: none; transition: opacity 0.16s linear; z-index: 8; }
+    .t3d-table-rig.is-interactive { pointer-events: auto; }
+    .t3d-table-pad { width: 100%; height: 100%; transform: rotateX(54deg) rotateY(-8deg) rotateZ(-46deg); transform-style: preserve-3d; border-radius: 10px; border: 1.5px solid rgba(232, 198, 120, 0.55); background: linear-gradient(135deg, rgba(22, 40, 31, 0.68), rgba(200, 169, 92, 0.22)); backdrop-filter: blur(4px); box-shadow: 0 0 18px rgba(232, 198, 120, 0.28), inset 0 0 14px rgba(232, 198, 120, 0.18); padding: 8px 10px; display: flex; flex-direction: column; justify-content: space-between; color: #FAF4E2; cursor: pointer; transition: box-shadow 0.22s ease, background 0.22s ease, border-color 0.22s ease; }
+    .t3d-table-pad:hover, .t3d-table-pad.is-glow { border-color: #F4DC9A; background: linear-gradient(135deg, rgba(22, 40, 31, 0.82), rgba(232, 198, 120, 0.36)); box-shadow: 0 0 28px rgba(232, 198, 120, 0.72), inset 0 0 20px rgba(255, 240, 190, 0.32); }
+    .t3d-pad-kicker { font-size: 8px; letter-spacing: 0.14em; text-transform: uppercase; color: #E8C678; font-weight: 700; }
+    .t3d-pad-title { font-size: 11px; font-weight: 700; color: #FFFFFF; line-height: 1.15; }
+    .t3d-pad-actions { display: flex; gap: 4px; flex-wrap: wrap; }
+    .t3d-pad-btn { font-size: 8.5px; font-weight: 700; padding: 3px 6px; border-radius: 4px; background: rgba(232, 198, 120, 0.24); border: 1px solid rgba(232, 198, 120, 0.65); color: #FFF8E6; }
+    .t3d-pad-btn:hover { background: #E8C678; color: #16281F; }
+
+    /* Books & Stacks (0:14) Full-Frame Smooth Empty Fade */
+    .t3d-books-fx { position: absolute; inset: 0; z-index: 6; pointer-events: none; opacity: 0; transition: opacity 0.28s ease; }
+    .t3d-books-fx.is-at-stop { opacity: 1; pointer-events: auto; cursor: pointer; }
+    .t3d-books-empty { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; opacity: 0; transition: opacity 0.65s ease; pointer-events: none; }
+    .t3d-books-fx.is-empty .t3d-books-empty { opacity: 1; }
+
+    /* Stage HUD overlay (always above interactive layers) */
+    .t3d-hud { position: absolute; left: 16px; right: 16px; bottom: 14px; z-index: 12; pointer-events: none; display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+    .t3d-caption { max-width: 68%; }
+    .t3d-caption h2 { font-family: "Playfair Display", Georgia, serif; font-size: 20px; font-weight: 600; color: #FFFFFF; line-height: 1.15; text-shadow: 0 2px 10px rgba(0,0,0,0.65); }
+    .t3d-caption p { font-size: 11.5px; color: #DCE5DF; margin-top: 3px; text-shadow: 0 1px 6px rgba(0,0,0,0.7); }
+    .t3d-hint { pointer-events: auto; display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px; border-radius: 99px; background: rgba(22, 40, 31, 0.86); border: 1px solid rgba(232, 198, 120, 0.45); color: #F5E1A8; font-size: 11px; font-weight: 600; backdrop-filter: blur(6px); white-space: nowrap; }
+    .t3d-hint:hover { background: #1F3A2B; }
+
+    /* 5-Stop Stepper & Section Grid */
+    .t3d-stops { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+    .t3d-stop-btn { padding: 9px 10px; border-radius: 10px; border: 1px solid #E2E6DF; background: #F8F9F6; text-align: left; transition: all 0.18s ease; }
+    .t3d-stop-btn:hover { border-color: #C8A95C; background: #FFFFFF; }
+    .t3d-stop-btn.active { background: #16281F; border-color: #16281F; color: #FFFFFF; box-shadow: 0 4px 12px rgba(22, 40, 31, 0.18); }
+    .t3d-stop-t { font-size: 10px; font-weight: 700; color: #8A6B29; letter-spacing: 0.04em; }
+    .t3d-stop-btn.active .t3d-stop-t { color: #E8C678; }
+    .t3d-stop-n { font-size: 12px; font-weight: 600; color: #1B2A22; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .t3d-stop-btn.active .t3d-stop-n { color: #FFFFFF; }
+    .t3d-shelves { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+    @media (max-width: 780px) {
+      .t3d-stops { grid-template-columns: repeat(2, 1fr); }
+      .t3d-hud { flex-direction: column; align-items: flex-start; }
+      .t3d-caption { max-width: 100%; }
+    }
     .p-qr { width: 200px; height: 200px; margin: 6px auto; display: flex; align-items: center; justify-content: center; background: #fff; padding: 10px; border-radius: 10px; }
     .p-qr svg, .qr-wrap svg { width: 100%; height: 100%; display: block; }
     .p-card-wrap { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 18px; padding-top: 12px; }
@@ -2675,8 +2826,90 @@
       "Search": () => head("Search", "Type, speak, or scan a barcode. Availability updates live.") +
         `<input class="p-search" id="pSearch" placeholder="Search by title, author, or ISBN..." autocomplete="off">` +
         card("", `<div id="pResults">${results("")}</div>`),
-      "3D Library": () => head("3D Library", "Pick a section and the camera flies to that shelf.") +
-        `<div class="p-map">${DATA.library.shelves.map((n) => `<button class="p-shelf" data-act="shelf" data-t="${esc(n)}">${esc(n)}</button>`).join("")}</div>`,
+      "3D Library": () => {
+        const shelfTargets = {
+          "Fiction": { stop: 2, zone: "Books & Stacks · 0:14" },
+          "Fantasy": { stop: 2, zone: "Books & Stacks · 0:14" },
+          "History": { stop: 2, zone: "Books & Stacks · 0:14" },
+          "Science": { stop: 2, zone: "Books & Stacks · 0:14" },
+          "Self-Help": { stop: 2, zone: "Books & Stacks · 0:14" },
+          "Philosophy": { stop: 2, zone: "Books & Stacks · 0:14" },
+          "Reference": { stop: 3, zone: "Librarian Desk · 0:39" },
+          "Study Rooms": { stop: 1, zone: "Study Tables · 0:09" }
+        };
+        return head("3D Library", "Scroll on the walkthrough or pick any stop to glide through the ACLC Learning Commons.") +
+          `<div class="t3d-card">
+            <div class="t3d-topbar">
+              <div class="t3d-meta">
+                <span class="t3d-pill"><span class="t3d-pill-dot"></span><span id="t3dStopBadge">STOP 01 / 05</span></span>
+                <span class="t3d-time" id="t3dTimecode">0:03 / 0:52</span>
+              </div>
+              <div class="t3d-controls">
+                <button type="button" class="p-btn ghost" id="t3dPrev">← Prev</button>
+                <button type="button" class="p-btn" id="t3dNext">Next Stop →</button>
+                <a class="p-btn ghost" href="tour.html" target="_blank" rel="noopener">Fullscreen ↗</a>
+              </div>
+            </div>
+            <div class="t3d-stage" id="t3dStage" title="Scroll wheel or use arrow keys to fast-forward between stops">
+              <svg width="0" height="0" style="position:absolute">
+                <defs>
+                  <filter id="t3dMotionBlur" x="-10%" y="-10%" width="120%" height="120%">
+                    <feGaussianBlur id="t3dBlurNode" in="SourceGraphic" stdDeviation="0 0" />
+                  </filter>
+                </defs>
+              </svg>
+              <div class="t3d-video-wrap" id="t3dVideoWrap">
+                <video class="t3d-video" id="t3dVideo" src="media/tour.mp4" muted playsinline preload="auto"></video>
+              </div>
+              <img class="t3d-lit-still" id="t3dLitStill" src="images/tour-03s-lit.jpg" alt="Enhanced library stop" />
+              <div class="t3d-vignette"></div>
+
+              <!-- Stop 1 (0:09) Study Tables: Lights Toggle + Calibrated 3D Tabletop Console -->
+              <div class="t3d-study-fx" id="t3dStudyFx">
+                <img class="t3d-study-off" src="images/tour-09s-off.jpg" alt="Study tables lights off" />
+                <button type="button" class="t3d-lamp t3d-lamp-1" id="t3dLamp1" aria-label="Toggle overhead study light"></button>
+                <button type="button" class="t3d-lamp t3d-lamp-2" id="t3dLamp2" aria-label="Toggle rear study light"></button>
+                <div class="t3d-table-rig" id="t3dTableRig">
+                  <div class="t3d-table-pad" id="t3dTablePad">
+                    <div>
+                      <div class="t3d-pad-kicker">ACLC TABLE SURFACE</div>
+                      <div class="t3d-pad-title">Study Table Console</div>
+                    </div>
+                    <div class="t3d-pad-actions">
+                      <button type="button" class="t3d-pad-btn" id="t3dPadLights">Lights</button>
+                      <button type="button" class="t3d-pad-btn" id="t3dPadCard">My QR</button>
+                      <button type="button" class="t3d-pad-btn" id="t3dPadAsk">Ask AI</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Stop 2 (0:14) Books & Stacks: Full-Frame Smooth Empty Shelf Fade -->
+              <div class="t3d-books-fx" id="t3dBooksFx" title="Click anywhere on the shelves to toggle full vs. empty shelves">
+                <img class="t3d-books-empty" src="images/tour-14s-empty.jpg" alt="Empty library shelves" />
+              </div>
+
+              <div class="t3d-hud">
+                <div class="t3d-caption">
+                  <h2 id="t3dTitle">Library Entrance</h2>
+                  <p id="t3dSub">Welcome to the ACLC Learning Commons. Scroll down to glide inside.</p>
+                </div>
+                <button type="button" class="t3d-hint" id="t3dHintBtn">Scroll to advance ↓</button>
+              </div>
+            </div>
+            <div class="t3d-stops" id="t3dStops">
+              <button type="button" class="t3d-stop-btn active" data-stop="0"><div class="t3d-stop-t">0:03</div><div class="t3d-stop-n">Entrance</div></button>
+              <button type="button" class="t3d-stop-btn" data-stop="1"><div class="t3d-stop-t">0:09</div><div class="t3d-stop-n">Study Tables</div></button>
+              <button type="button" class="t3d-stop-btn" data-stop="2"><div class="t3d-stop-t">0:14</div><div class="t3d-stop-n">Books &amp; Stacks</div></button>
+              <button type="button" class="t3d-stop-btn" data-stop="3"><div class="t3d-stop-t">0:39</div><div class="t3d-stop-n">Reception Desk</div></button>
+              <button type="button" class="t3d-stop-btn" data-stop="4"><div class="t3d-stop-t">0:52</div><div class="t3d-stop-n">Library Opening</div></button>
+            </div>
+          </div>` +
+          card("Jump to a Section", `<div class="t3d-shelves">${DATA.library.shelves.map((n) => {
+            const meta = shelfTargets[n] || { stop: 2, zone: "Books & Stacks · 0:14" };
+            return `<button type="button" class="p-shelf" data-act="shelf" data-t="${esc(n)}" data-stop="${meta.stop}">${esc(n)}<span>${esc(meta.zone)}</span></button>`;
+          }).join("")}</div>`);
+      },
       "My Card": () => `<div class="p-card-wrap">` + head("My Card", "Show this scannable QR at the entrance or a kiosk to check out on your own.") +
         `${card("Digital Library Card", `<div class="p-qr">${renderQrSvgString(getStudentQrPayload(), 240)}</div><p class="p-s p-card-id">${esc(DATA.student.fullName)} · Student ID ${esc(DATA.student.idNumber)}</p><div style="display:flex;gap:8px;justify-content:center;margin-top:12px;"><button class="p-btn ghost" data-act="copy-id">Copy ID</button><button class="p-btn" data-act="dl-qr">Download QR</button></div>`)}</div>`,
       "History": () => head("History", "Everything you have read with us.") +
@@ -2699,13 +2932,22 @@
         card("", `<p class="p-s" style="margin-bottom:12px">For anything else, the AI Librarian can answer questions and take actions for you.</p><button class="p-btn" data-act="ai">Ask AI Librarian</button>`)
     };
 
+    let tour3dCleanup = null;
+    let tour3dGoTo = null;
+
     function showPanel(name) {
+      if (tour3dCleanup) {
+        tour3dCleanup();
+        tour3dCleanup = null;
+        tour3dGoTo = null;
+      }
       currentPanel = name;
       const isHome = name === "Home" || !PANELS[name];
       workspace.hidden = !isHome;
       panelView.hidden = isHome;
       if (!isHome) panelView.innerHTML = PANELS[name]();
       window.scrollTo({ top: 0 });
+      if (name === "3D Library") init3dLibraryTour();
       const s = document.getElementById("pSearch");
       if (s) {
         s.focus();
@@ -2713,6 +2955,219 @@
           document.getElementById("pResults").innerHTML = results(s.value);
         });
       }
+    }
+
+    function init3dLibraryTour() {
+      const STOPS = [
+        { time: 3,  label: "0:03", title: "Library Entrance",     sub: "Welcome to the ACLC Learning Commons. Scroll to glide inside.", still: "images/tour-03s-lit.jpg", hint: "Scroll to Study Tables ↓" },
+        { time: 9,  label: "0:09", title: "Study Tables",         sub: "Click the overhead lamps to switch lights ON/OFF, or tap the glowing 3D tabletop console.", still: "images/tour-09s-lit.jpg", hint: "💡 Toggle Study Lights" },
+        { time: 14, label: "0:14", title: "Books & Stacks",       sub: "Click anywhere on the bookshelves to smoothly fade between full and empty shelves.", still: "images/tour-14s-lit.jpg", hint: "📚 Toggle Empty Shelves" },
+        { time: 39, label: "0:39", title: "Librarian Reception",  sub: "Check out titles, scan your Digital QR Card, or ask the AI Librarian for instant help.", still: "images/tour-39s-lit.jpg", hint: "Scroll to Library Opening ↓" },
+        { time: 52, label: "0:52", title: "Library Opening",      sub: "Full panoramic view of the ACLC Learning Commons. Ready to explore.", still: "images/tour-52s-lit.jpg", hint: "↺ Return to Entrance" }
+      ];
+
+      const stage = document.getElementById("t3dStage");
+      const video = document.getElementById("t3dVideo");
+      const videoWrap = document.getElementById("t3dVideoWrap");
+      const blurNode = document.getElementById("t3dBlurNode");
+      const litStill = document.getElementById("t3dLitStill");
+      const studyFx = document.getElementById("t3dStudyFx");
+      const tableRig = document.getElementById("t3dTableRig");
+      const tablePad = document.getElementById("t3dTablePad");
+      const booksFx = document.getElementById("t3dBooksFx");
+      const badgeEl = document.getElementById("t3dStopBadge");
+      const timeEl = document.getElementById("t3dTimecode");
+      const titleEl = document.getElementById("t3dTitle");
+      const subEl = document.getElementById("t3dSub");
+      const hintBtn = document.getElementById("t3dHintBtn");
+      const stopBtns = Array.from(document.querySelectorAll("#t3dStops .t3d-stop-btn"));
+      if (!stage || !video) return;
+
+      let currentIdx = 0;
+      let targetIdx = 0;
+      let moving = false;
+      let lightsOff = false;
+      let booksEmpty = false;
+      let rafId = null;
+      let wheelLockUntil = 0;
+      let lastFrameTs = 0;
+
+      const fmt = (sec) => {
+        const s = Math.max(0, Math.round(sec));
+        return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+      };
+
+      function updateOverlays(nowSec) {
+        timeEl.textContent = `${fmt(nowSec)} / 0:52`;
+
+        // Continuous fade-in of 3D tabletop console as camera approaches 0:09
+        const distStudy = Math.abs(nowSec - 9);
+        const padAlpha = Math.max(0, Math.min(1, 1 - distStudy / 3.2));
+        tableRig.style.opacity = padAlpha.toFixed(3);
+        tableRig.classList.toggle("is-interactive", !moving && currentIdx === 1 && padAlpha > 0.85);
+
+        const atStudy = !moving && currentIdx === 1;
+        studyFx.classList.toggle("is-at-stop", atStudy);
+        if (!atStudy) studyFx.classList.remove("lights-off");
+        else studyFx.classList.toggle("lights-off", lightsOff);
+
+        const atBooks = !moving && currentIdx === 2;
+        booksFx.classList.toggle("is-at-stop", atBooks);
+        if (!atBooks) booksFx.classList.remove("is-empty");
+        else booksFx.classList.toggle("is-empty", booksEmpty);
+      }
+
+      function applyStopUI(idx) {
+        const st = STOPS[idx];
+        badgeEl.textContent = `STOP 0${idx + 1} / 0${STOPS.length}`;
+        titleEl.textContent = st.title;
+        subEl.textContent = st.sub;
+        hintBtn.textContent = st.hint;
+        stopBtns.forEach((b, i) => b.classList.toggle("active", i === idx));
+        litStill.src = st.still;
+      }
+
+      function setBlur(px) {
+        if (px > 0.2) {
+          videoWrap.classList.add("is-moving");
+          blurNode.setAttribute("stdDeviation", `${px.toFixed(1)} ${(px * 0.25).toFixed(1)}`);
+        } else {
+          videoWrap.classList.remove("is-moving");
+          blurNode.setAttribute("stdDeviation", "0 0");
+        }
+      }
+
+      function settleAtStop(idx) {
+        moving = false;
+        currentIdx = idx;
+        video.pause();
+        video.playbackRate = 1;
+        try { video.currentTime = STOPS[idx].time; } catch {}
+        setBlur(0);
+        applyStopUI(idx);
+        litStill.classList.add("visible");
+        updateOverlays(STOPS[idx].time);
+      }
+
+      function goToStop(idx) {
+        const clamped = Math.max(0, Math.min(STOPS.length - 1, idx));
+        targetIdx = clamped;
+        const targetTime = STOPS[clamped].time;
+        applyStopUI(clamped);
+
+        if (Math.abs((video.currentTime || 0) - targetTime) < 0.15) {
+          settleAtStop(clamped);
+          return;
+        }
+
+        moving = true;
+        litStill.classList.remove("visible");
+        studyFx.classList.remove("is-at-stop", "lights-off");
+        booksFx.classList.remove("is-at-stop", "is-empty");
+        const forward = targetTime > (video.currentTime || 0);
+        lastFrameTs = performance.now();
+
+        if (forward) {
+          video.playbackRate = 3.2;
+          video.play().catch(() => {});
+        } else {
+          video.pause();
+        }
+
+        if (rafId) cancelAnimationFrame(rafId);
+        const tick = (ts) => {
+          const dt = Math.min(0.05, Math.max(0.008, (ts - lastFrameTs) / 1000));
+          lastFrameTs = ts;
+
+          if (!forward) {
+            const nextT = Math.max(targetTime, (video.currentTime || 0) - dt * 11.5);
+            try { video.currentTime = nextT; } catch {}
+          }
+
+          const cur = video.currentTime || 0;
+          const rem = Math.abs(targetTime - cur);
+          updateOverlays(cur);
+          setBlur(Math.min(7.5, Math.max(1.2, rem * 0.9)));
+
+          if ((forward && cur >= targetTime - 0.08) || (!forward && cur <= targetTime + 0.08)) {
+            rafId = null;
+            settleAtStop(clamped);
+            return;
+          }
+          rafId = requestAnimationFrame(tick);
+        };
+        rafId = requestAnimationFrame(tick);
+      }
+
+      tour3dGoTo = goToStop;
+
+      const toggleLights = (e) => {
+        if (e) e.stopPropagation();
+        if (currentIdx !== 1 || moving) return;
+        lightsOff = !lightsOff;
+        studyFx.classList.toggle("lights-off", lightsOff);
+        hintBtn.textContent = lightsOff ? "💡 Turn Study Lights ON" : "💡 Turn Study Lights OFF";
+        showToast(lightsOff ? "Study table lights switched OFF" : "Study table lights switched ON");
+      };
+
+      const toggleBooks = () => {
+        if (currentIdx !== 2 || moving) return;
+        booksEmpty = !booksEmpty;
+        booksFx.classList.toggle("is-empty", booksEmpty);
+        hintBtn.textContent = booksEmpty ? "📚 Restore Full Shelves" : "📚 Fade to Empty Shelves";
+      };
+
+      document.getElementById("t3dLamp1").addEventListener("click", toggleLights);
+      document.getElementById("t3dLamp2").addEventListener("click", toggleLights);
+      document.getElementById("t3dPadLights").addEventListener("click", toggleLights);
+      document.getElementById("t3dPadCard").addEventListener("click", (e) => { e.stopPropagation(); navigateTo("My Card"); });
+      document.getElementById("t3dPadAsk").addEventListener("click", (e) => { e.stopPropagation(); focusAI(); });
+      tablePad.addEventListener("click", (e) => {
+        e.stopPropagation();
+        tablePad.classList.toggle("is-glow");
+      });
+      booksFx.addEventListener("click", toggleBooks);
+
+      document.getElementById("t3dPrev").addEventListener("click", () => goToStop(targetIdx - 1));
+      document.getElementById("t3dNext").addEventListener("click", () => goToStop(targetIdx + 1));
+      stopBtns.forEach((b) => b.addEventListener("click", () => goToStop(Number(b.dataset.stop))));
+
+      hintBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (currentIdx === 1) return toggleLights();
+        if (currentIdx === 2) return toggleBooks();
+        if (currentIdx === STOPS.length - 1) return goToStop(0);
+        goToStop(currentIdx + 1);
+      });
+
+      const onWheel = (e) => {
+        if (Math.abs(e.deltaY) < 12) return;
+        e.preventDefault();
+        const now = performance.now();
+        if (now < wheelLockUntil) return;
+        wheelLockUntil = now + 520;
+        goToStop(e.deltaY > 0 ? targetIdx + 1 : targetIdx - 1);
+      };
+      stage.addEventListener("wheel", onWheel, { passive: false });
+
+      const onKey = (e) => {
+        if (currentPanel !== "3D Library") return;
+        if (document.activeElement && ["INPUT", "TEXTAREA"].includes(document.activeElement.tagName)) return;
+        if (e.key === "ArrowRight" || e.key === "ArrowDown") { e.preventDefault(); goToStop(targetIdx + 1); }
+        if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); goToStop(targetIdx - 1); }
+      };
+      document.addEventListener("keydown", onKey);
+
+      const onLoaded = () => settleAtStop(0);
+      if (video.readyState >= 1) settleAtStop(0);
+      else video.addEventListener("loadedmetadata", onLoaded, { once: true });
+
+      tour3dCleanup = () => {
+        if (rafId) cancelAnimationFrame(rafId);
+        video.pause();
+        stage.removeEventListener("wheel", onWheel);
+        document.removeEventListener("keydown", onKey);
+      };
     }
 
     function navigateTo(name) {
@@ -2810,7 +3265,13 @@
         return;
       }
       if (act === "shelf") {
-        showToast(`Flying to the ${title} section...`);
+        const stopIdx = Number(b.dataset.stop);
+        panelView.querySelectorAll(".p-shelf").forEach((el) => el.classList.toggle("active", el === b));
+        if (typeof tour3dGoTo === "function" && Number.isFinite(stopIdx)) {
+          tour3dGoTo(stopIdx);
+          document.getElementById("t3dStage")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        }
+        showToast(`Gliding to ${title}...`);
       }
     });
 
@@ -2861,30 +3322,151 @@
     });
 
     /* ==========================================================================
-       7. AI LIBRARIAN (Connected to DATA)
+       7. AI LIBRARIAN (NVIDIA NIM mistral-large-4-1t-a52b via /api/ai/ask + Fallback)
        ========================================================================== */
     const aiReply = document.getElementById("aiReply");
     const aiInput = document.getElementById("aiInput");
+    let aiBusy = false;
 
-    function askAI(q) {
+    function formatAiText(rawText) {
+      return esc(String(rawText || "").trim())
+        .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+        .replace(/\n/g, "<br>");
+    }
+
+    function buildAiActions(question, answer) {
+      const combo = `${question} ${answer}`.toLowerCase();
+      const actions = [];
+      if (combo.includes("renew")) {
+        actions.push({ label: "Renew Eligible Loans", fn: () => renewAllLoans() });
+        actions.push({ label: "Open My Loans", fn: () => navigateTo("My Loans") });
+      }
+      if (combo.includes("fine") || combo.includes("overdue") || combo.includes("pay")) {
+        if (getFineTotal() > 0) actions.push({ label: `Pay ${php(getFineTotal())}`, fn: () => openPayFineModal() });
+        else actions.push({ label: "View Fines", fn: () => navigateTo("Fines") });
+      }
+      if (combo.includes("study") || combo.includes("table") || combo.includes("light")) {
+        actions.push({ label: "Visit Study Tables (0:09)", fn: () => { navigateTo("3D Library"); setTimeout(() => tour3dGoTo && tour3dGoTo(1), 120); } });
+      } else if (combo.includes("3d") || combo.includes("tour") || combo.includes("fantasy") || combo.includes("stack") || combo.includes("shelf") || combo.includes("section")) {
+        actions.push({ label: "Open 3D Library", fn: () => { navigateTo("3D Library"); setTimeout(() => tour3dGoTo && tour3dGoTo(2), 120); } });
+      }
+      if (combo.includes("qr") || combo.includes("card") || combo.includes("kiosk")) {
+        actions.push({ label: "Show My QR Card", fn: () => navigateTo("My Card") });
+      }
+      return actions.slice(0, 2);
+    }
+
+    function localFallbackAnswer(q) {
       const lower = q.toLowerCase();
       if (lower.includes("alchemist")) {
         const b = DATA.catalog.find((x) => x.title === "The Alchemist");
-        aiReply.innerHTML = b && b.available
-          ? `Yes! <strong>${esc(b.title)}</strong> by ${esc(b.author)} is currently available on ${esc(b.shelf)}.`
-          : `<strong>The Alchemist</strong> is currently checked out.`;
-      } else if (lower.includes("renew")) {
-        const titles = DATA.loans.map((l) => `<em>${esc(l.title)}</em>`).join(", ");
-        aiReply.innerHTML = `Your ${DATA.loans.length} active loans (${titles}) can be renewed for 7 days from <strong>My Loans</strong>.`;
-      } else if (lower.includes("fantasy")) {
-        aiReply.innerHTML = `The Fantasy section is on <strong>Floor 2, West Wing (Aisles F1–F3)</strong> beside the study pods.`;
-      } else {
-        const matches = DATA.catalog.filter((b) => (b.title + " " + b.author).toLowerCase().includes(lower));
-        aiReply.innerHTML = matches.length
-          ? `I found ${matches.length} catalog match${matches.length > 1 ? "es" : ""}: <strong>${esc(matches[0].title)}</strong> (${esc(matches[0].shelf)}).`
-          : `I found ${DATA.catalog.length} catalog titles. Try searching in the <strong>Search</strong> panel or ask about loans, fines (${php(getFineTotal())}), or shelves.`;
+        return b && b.available
+          ? `Yes! **${b.title}** by ${b.author} is currently available on ${b.shelf}.`
+          : `**The Alchemist** is currently checked out.`;
       }
+      if (lower.includes("renew")) {
+        const titles = DATA.loans.map((l) => l.title).join(", ");
+        return `Your ${DATA.loans.length} active loans (${titles}) can be renewed for 7 days right now or from **My Loans**.`;
+      }
+      if (lower.includes("fine") || lower.includes("pay")) {
+        const total = getFineTotal();
+        return total > 0
+          ? `You currently have ${php(total)} in unpaid library fines (₱${DATA.library.finePerDay}/day overdue).`
+          : `Good news — you have ₱0.00 in unpaid library fines!`;
+      }
+      if (lower.includes("hour") || lower.includes("open")) {
+        return `The ACLC Learning Commons is open **${DATA.library.hours}**. Loan limit is ${DATA.library.loanLimit} books for ${DATA.library.loanDays} days.`;
+      }
+      if (lower.includes("fantasy") || lower.includes("study") || lower.includes("3d") || lower.includes("tour")) {
+        return `You can glide right to **Study Tables (0:09)** or **Books & Stacks (0:14)** inside the **3D Library** panel.`;
+      }
+      const matches = DATA.catalog.filter((b) => (b.title + " " + b.author).toLowerCase().includes(lower));
+      if (matches.length) {
+        return `I found ${matches.length} catalog match${matches.length > 1 ? "es" : ""}: **${matches[0].title}** by ${matches[0].author} (${matches[0].shelf}, ${matches[0].available ? "Available" : "Checked Out"}).`;
+      }
+      return `I searched ${DATA.catalog.length} catalog titles. Ask me about your loans (${DATA.loans.length}), fines (${php(getFineTotal())}), library hours, or the 3D Library tour.`;
+    }
+
+    function appendAiBubble(role, html, metaLabel, actions) {
       aiReply.classList.add("show");
+      const msg = document.createElement("div");
+      msg.className = `ai-msg ${role}`;
+      if (role === "bot" && metaLabel) {
+        const meta = document.createElement("div");
+        meta.className = "ai-msg-meta";
+        meta.innerHTML = `<span>AI Librarian</span><span class="ai-badge">${esc(metaLabel)}</span>`;
+        msg.appendChild(meta);
+      }
+      const body = document.createElement("div");
+      body.innerHTML = html;
+      msg.appendChild(body);
+      if (actions && actions.length) {
+        const rowEl = document.createElement("div");
+        rowEl.className = "ai-action-row";
+        actions.forEach((a) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "ai-action-btn";
+          btn.textContent = a.label;
+          btn.addEventListener("click", a.fn);
+          rowEl.appendChild(btn);
+        });
+        msg.appendChild(rowEl);
+      }
+      aiReply.appendChild(msg);
+      aiReply.scrollTop = aiReply.scrollHeight;
+      return msg;
+    }
+
+    async function askAI(q) {
+      const cleanQ = String(q || "").trim();
+      if (!cleanQ || aiBusy) return;
+      aiBusy = true;
+
+      appendAiBubble("user", esc(cleanQ));
+      const thinkingEl = appendAiBubble(
+        "bot",
+        `<span class="ai-thinking">Thinking<span></span><span></span><span></span></span>`,
+        "Connecting…"
+      );
+
+      let answerText = "";
+      let badge = "Local KB";
+
+      try {
+        if (window.location.protocol.startsWith("http")) {
+          const resp = await fetch("/api/ai/ask", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              question: cleanQ,
+              context: {
+                student: DATA.student,
+                library: DATA.library,
+                loans: DATA.loans,
+                reservations: DATA.reservations,
+                catalog: DATA.catalog,
+                fineTotal: getFineTotal()
+              }
+            })
+          });
+          const data = await resp.json();
+          if (resp.ok && data && data.ok && data.answer) {
+            answerText = data.answer;
+            badge = "NVIDIA NIM";
+          }
+        }
+      } catch (err) {
+        console.warn("AI Librarian fallback:", err);
+      }
+
+      if (!answerText) {
+        answerText = localFallbackAnswer(cleanQ);
+      }
+
+      thinkingEl.remove();
+      appendAiBubble("bot", formatAiText(answerText), badge, buildAiActions(cleanQ, answerText));
+      aiBusy = false;
     }
 
     document.querySelectorAll(".ai-pill").forEach((p) => p.addEventListener("click", () => askAI(p.dataset.q)));
