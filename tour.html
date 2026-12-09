@@ -271,6 +271,13 @@
   </header>
 
   <main class="tour-stage" id="tourStage">
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+      <defs>
+        <filter id="tourMotionBlur">
+          <feGaussianBlur id="motionBlurNode" in="SourceGraphic" stdDeviation="0 0" />
+        </filter>
+      </defs>
+    </svg>
     <div class="video-wrap" id="videoWrap">
       <video id="tourVideo" src="media/tour.mp4" poster="images/tour-03s.jpg" muted playsinline preload="auto"></video>
     </div>
@@ -348,6 +355,7 @@
 
     const video = document.getElementById("tourVideo");
     const videoWrap = document.getElementById("videoWrap");
+    const motionBlurNode = document.getElementById("motionBlurNode");
     const captionWrap = document.getElementById("captionWrap");
     const stopTag = document.getElementById("stopTag");
     const stopTitle = document.getElementById("stopTitle");
@@ -378,12 +386,18 @@
       nextStopBtn.textContent = idx < STOPS.length - 1 ? "Next Stop ↓" : "Restart ↑";
     }
 
-    function applyFrame(t, zoom, origin) {
+    function applyFrame(t, zoom, origin, blurPx = 0) {
       if (video.readyState >= 1 && !video.seeking && Math.abs(video.currentTime - t) > 0.025) {
         video.currentTime = clamp(t, 0, video.duration || 55.9);
       }
       videoWrap.style.transformOrigin = origin;
       videoWrap.style.transform = `scale(${zoom.toFixed(4)})`;
+      if (motionBlurNode) {
+        const bx = blurPx.toFixed(2);
+        const by = (blurPx * 0.35).toFixed(2);
+        motionBlurNode.setAttribute("stdDeviation", `${bx} ${by}`);
+        videoWrap.style.filter = blurPx > 0.05 ? "url(#tourMotionBlur)" : "none";
+      }
       timeReadout.textContent = fmtTime(t);
       zoomReadout.textContent = `${zoom.toFixed(2)}×`;
     }
@@ -409,12 +423,16 @@
         const raw = clamp((now - t0) / durationMs, 0, 1);
         const eased = easeInOutCubic(raw);
 
-        currentTime = startTime + (endStop.sec - startTime) * eased;
+        const nextTime = startTime + (endStop.sec - startTime) * eased;
+        const velocity = Math.abs(nextTime - currentTime);
+        currentTime = nextTime;
         // Subtle zoom-out glide mid-travel, settling cleanly at 1.00x full view
         const travelDip = Math.sin(raw * Math.PI) * 0.06;
         currentZoom = clamp((startZoom + (endStop.zoom - startZoom) * eased) - travelDip, 0.90, 1.05);
+        // Velocity-driven anisotropic motion blur while running, 0 when stopped
+        const blurPx = clamp(Math.sin(raw * Math.PI) * (3.5 + velocity * 14), 0, 14);
 
-        applyFrame(currentTime, currentZoom, endStop.origin);
+        applyFrame(currentTime, currentZoom, endStop.origin, blurPx);
 
         if (raw < 1) {
           animId = requestAnimationFrame(tick);
@@ -422,9 +440,9 @@
           animId = null;
           currentTime = endStop.sec;
           currentZoom = endStop.zoom;
-          // Exact final frame lock
+          // Exact final frame lock with zero motion blur
           if (video.readyState >= 1) video.currentTime = endStop.sec;
-          applyFrame(currentTime, currentZoom, endStop.origin);
+          applyFrame(currentTime, currentZoom, endStop.origin, 0);
           setStopUI(targetIdx, false);
           stateReadout.textContent = "Stopped · Scroll ↓ / ↑";
         }
