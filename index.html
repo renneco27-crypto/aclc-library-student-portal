@@ -5886,6 +5886,7 @@
                 <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
                   <span class="p-tag ${isReturned ? "" : "warn"}">${isReturned ? "Returned" : "Not Returned Yet"}</span>
                   ${!isReturned ? `<button type="button" class="p-btn ghost" data-assign-fine="${esc(l.id)}" data-f-user="${esc(l.borrower_name)}" data-f-book="${esc(l.book_title)}" data-f-due="${esc(l.due_date || "")}">Assign Fine (₱50)</button>` : ""}
+                  ${!isReturned ? `<button type="button" class="p-btn ghost" style="color:#B91C1C;border-color:#FECACA;" data-assign-fine="${esc(l.id)}" data-f-reason="Book Damage Fee" data-f-user="${esc(l.borrower_name)}" data-f-book="${esc(l.book_title)}" data-f-due="${esc(l.due_date || "")}">Report Damage</button>` : ""}
                   ${!isReturned ? `<button type="button" class="p-btn ghost" data-send-email-rem="${esc(l.id)}" data-e-user="${esc(l.borrower_name)}" data-e-book="${esc(l.book_title)}" data-e-due="${esc(l.due_date || "")}">Send Email Reminder</button>` : ""}
                   ${openFine ? `<button type="button" class="p-btn" style="background:#B45309;" data-pay-print="${esc(openFine.id)}" data-p-user="${esc(l.borrower_name)}" data-p-book="${esc(openFine.book_title || l.book_title)}" data-p-amt="${esc(openFine.amount)}">Pay and Print</button>` : ""}
                   ${!isReturned ? `<button type="button" class="p-btn" data-mark-ret="${esc(l.id)}">Mark as Returned</button>` : ""}
@@ -5912,26 +5913,34 @@
           });
           bodyEl.querySelectorAll("[data-assign-fine]").forEach((btn) => {
             btn.addEventListener("click", () => {
+              const defaultReason = btn.dataset.fReason || "Overdue Fine";
+              const isDmg = defaultReason.toLowerCase().includes("damage");
               openModal(`
-                <h3 style="font-size:16px;font-weight:700;color:#16281F;margin-bottom:4px;">Assign Overdue Fine</h3>
+                <h3 style="font-size:16px;font-weight:700;color:${isDmg ? "#991B1B" : "#16281F"};margin-bottom:4px;">${isDmg ? "Report Book Damage" : "Assign Library Fine"}</h3>
                 <p style="font-size:12px;color:#5E6B64;margin-bottom:12px;">Student: <strong>${esc(btn.dataset.fUser)}</strong> · ${esc(btn.dataset.fBook)}</p>
+                <label style="display:block;font-size:11px;font-weight:600;color:#5E6B64;margin-bottom:4px;">Reason (notifies student bell)</label>
+                <select id="assignFineReasonInput" style="width:100%;padding:9px 11px;border:1px solid #DDE2DA;border-radius:8px;font-size:13px;background:#FAFBF9;margin-bottom:10px;">
+                  <option value="Overdue Fine" ${!isDmg ? "selected" : ""}>Overdue Fine</option>
+                  <option value="Book Damage Fee" ${isDmg ? "selected" : ""}>Book Damage Fee</option>
+                </select>
                 <label style="display:block;font-size:11px;font-weight:600;color:#5E6B64;margin-bottom:4px;">Fine Amount (₱)</label>
                 <input id="assignFineAmtInput" type="number" min="1" step="1" value="50" style="width:100%;padding:9px 11px;border:1px solid #DDE2DA;border-radius:8px;font-size:14px;font-weight:700;margin-bottom:14px;" />
                 <div style="display:flex;gap:8px;">
                   <button type="button" class="p-btn ghost" style="flex:1;" onclick="closeModal()">Cancel</button>
-                  <button type="button" id="confirmAssignFineBtn" class="p-btn" style="flex:1;">Assign Fine</button>
+                  <button type="button" id="confirmAssignFineBtn" class="p-btn" style="flex:1;${isDmg ? "background:#B91C1C;" : ""}">${isDmg ? "Send Damage Notice" : "Assign Fine"}</button>
                 </div>
               `, null, btn);
               document.getElementById("confirmAssignFineBtn")?.addEventListener("click", async () => {
                 const amount = Number(document.getElementById("assignFineAmtInput")?.value || 0);
+                const reason = document.getElementById("assignFineReasonInput")?.value || defaultReason;
                 if (!Number.isFinite(amount) || amount <= 0) return showToast("Enter a valid fine amount.");
                 const res = await apiJson("/api/admin/assign-fine", {
                   method: "POST",
                   headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({ borrower_name: btn.dataset.fUser, book_title: btn.dataset.fBook, due_date: btn.dataset.fDue, amount })
+                  body: JSON.stringify({ borrower_name: btn.dataset.fUser, book_title: btn.dataset.fBook, due_date: btn.dataset.fDue, amount, reason })
                 });
                 closeModal();
-                if (res.ok) { showToast(`Assigned ${php(amount)} fine to ${btn.dataset.fUser}.`); renderTab("loans", true); }
+                if (res.ok) { showToast(`${reason} (${php(amount)}) sent to ${btn.dataset.fUser}'s bell!`); renderTab("loans", true); }
                 else showToast(res.error || "Could not assign fine.");
               });
             });

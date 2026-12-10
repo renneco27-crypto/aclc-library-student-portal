@@ -360,6 +360,13 @@ def issue_loan_with_random_fine(supa: SupabaseAdminClient, public_env: dict, boo
         return st, loan_row, False
     if res_id:
         supa.req("PATCH", f"reservations?id=eq.{res_id}", {"status": "Fulfilled"})
+    if borrower_name:
+        supa.req("POST", "notifications", {
+            "external_id": borrower_name.lower(),
+            "title": f"Book Approved: {book_title}",
+            "detail": f"Your book has been approved and issued to My Loans. Due {due.isoformat()}.",
+            "is_read": False,
+        })
     fine_assigned = False
     if random.random() < 0.5:
         fine_amt = 50.0
@@ -853,6 +860,21 @@ def build_handler(root: Path, api_key: str, merged_env: dict, https_enabled: boo
                     "paid": 0,
                 }
                 st, row = supa.req("POST", "fine_logs", payload)
+                if st < 400:
+                    reason = str(data.get("reason") or "Overdue Fine").strip()
+                    is_dmg = "damage" in reason.lower()
+                    notif_title = f"Book Damage Notice: {book_title or 'Library Book'}" if is_dmg else f"Fine Assigned: {book_title or 'Overdue Book'}"
+                    notif_detail = (
+                        f"A book damage fee of PHP {amount:.2f} was recorded for {book_title or 'your loan'}. Settle via GCash or at the Library Desk."
+                        if is_dmg
+                        else f"An overdue fine of PHP {amount:.2f} was assigned for {book_title or 'your loan'}."
+                    )
+                    supa.req("POST", "notifications", {
+                        "external_id": borrower_name.lower(),
+                        "title": notif_title,
+                        "detail": notif_detail,
+                        "is_read": False,
+                    })
                 return self._send_json({"ok": st < 400, "fine": row[0] if isinstance(row, list) and row else row}, status=200 if st < 400 else st)
 
             if path == "/api/notifications/send":
