@@ -1677,6 +1677,10 @@
     .p-tag.warn { background: #FBF1DE; color: #8A5B12; }
     .p-btn { font-size: 12px; font-weight: 600; padding: 7px 12px; border-radius: 8px; background: #1F3A2B; color: #fff; white-space: nowrap; }
     .p-btn.ghost { background: transparent; color: #1F3A2B; border: 1px solid #D5DCD3; }
+    .p-btn.hold-btn { position: relative; overflow: hidden; z-index: 1; transition: color 0.25s ease, border-color 0.25s ease; }
+    .p-btn.hold-btn::before { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, #C8A95C, #E8C678); transform: scaleX(0); transform-origin: left; transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1); z-index: -1; }
+    .p-btn.hold-btn.is-holding::before, .p-btn.hold-btn.is-held::before { transform: scaleX(1); }
+    .p-btn.hold-btn.is-holding, .p-btn.hold-btn.is-held { color: #14241C; border-color: #C8A95C; font-weight: 700; }
     .p-search { width: 100%; padding: 12px 14px; border-radius: 10px; border: 1px solid #DDE2DA; font-size: 14px; background: #fff; }
     .p-stat { font-size: 26px; font-weight: 700; color: #1B2A22; font-variant-numeric: tabular-nums; }
     .p-map { height: 300px; border-radius: 16px; background: radial-gradient(ellipse at 50% 40%, #1A3327, #0D1B14); display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; padding: 22px; }
@@ -2062,8 +2066,10 @@
       <header class="top-header">
         <!-- Exact Wordmark: ACLC + tiny inline dark-green ornamental glyph + LIBRARY -->
         <div class="brand-wordmark">
+          <span>ACLC</span>
           <img src="images/aclc-logo.png" alt="ACLC Logo" style="width:24px;height:24px;object-fit:contain;border-radius:50%;" />
-          <span>ACLC LIBRARY</span>        </div>
+          <span>LIBRARY</span>
+        </div>
 
         <div class="header-search-cluster">
           <div class="search-input-wrap">
@@ -3316,9 +3322,15 @@
     const row = (cover, t, sub, right) => `<div class="p-row">${coverImg(cover, t)}<div class="p-main"><div class="p-t">${esc(t)}</div><div class="p-s">${esc(sub)}</div></div>${right}</div>`;
     const results = (q) => DATA.catalog
       .filter((b) => (b.title + " " + b.author + " " + (b.isbn || "")).toLowerCase().includes(q.toLowerCase()))
-      .map((b) => row(b.cover, b.title, `${b.author} · ${b.shelf}`, b.available
-        ? (DATA.student.isAdmin ? `<span class="p-tag">Available</span>` : (DATA.student.isGuest ? `<a class="p-btn ghost" href="/login">Sign in</a>` : `<button class="p-btn" data-act="hold" data-t="${esc(b.title)}">Hold</button>`))
-        : (DATA.student.isAdmin || DATA.student.isGuest ? `<span class="p-tag warn">Checked Out</span>` : `<button class="p-btn ghost" data-act="reserve" data-t="${esc(b.title)}">Reserve</button>`)))
+      .map((b) => row(b.cover, b.title, `${b.author} · ${b.shelf}`, (() => {
+        if (DATA.student.isAdmin) return b.available ? `<span class="p-tag">Available</span>` : `<span class="p-tag warn">Checked Out</span>`;
+        if (DATA.student.isGuest) return b.available ? `<a class="p-btn ghost" href="/login">Sign in</a>` : `<span class="p-tag warn">Checked Out</span>`;
+        const isHeld = (DATA.reservations || []).some((r) => r.active && r.title === b.title);
+        if (isHeld) return `<button class="p-btn hold-btn is-held" data-act="hold" data-t="${esc(b.title)}">✓ Held</button>`;
+        return b.available
+          ? `<button class="p-btn hold-btn" data-act="hold" data-t="${esc(b.title)}">Hold</button>`
+          : `<button class="p-btn ghost hold-btn" data-act="reserve" data-t="${esc(b.title)}">Reserve</button>`;
+      })()))
       .join("") || `<div style="text-align:center;padding:24px 12px;">
         <p class="p-t" style="margin-bottom:4px;">No matching books found</p>
         <p class="p-s" style="margin-bottom:12px;">Try another title/ISBN, or import your catalog from Excel (.xls / .csv).</p>
@@ -3367,7 +3379,7 @@
                 </defs>
               </svg>
               <div class="t3d-video-wrap" id="t3dVideoWrap">
-                <video class="t3d-video" id="t3dVideo" src="media/tour.mp4" poster="images/tour-03s-lit.jpg" muted playsinline preload="auto"></video>
+                <video class="t3d-video" id="t3dVideo" data-src="media/tour.mp4" poster="images/tour-03s-lit.jpg" muted playsinline preload="none"></video>
                 <img class="t3d-lit-still visible" id="t3dLitStill" src="images/tour-03s-lit.jpg" alt="Enhanced library stop" />
               </div>
               <div class="t3d-vignette"></div>
@@ -3375,11 +3387,11 @@
               <!-- Stop 0 (0:03) Library Entrance: Nanobanana 5-View 3D Street-View Pan -->
               <div class="t3d-entrance-3d is-at-stop" id="t3dEntrance3d">
                 <div class="t3d-ent-rig" id="t3dEntRig">
-                  <img class="t3d-ent-img" data-yaw="-2" src="images/entrance-left-2.jpg" alt="Entrance Far Left" draggable="false" />
-                  <img class="t3d-ent-img" data-yaw="-1" src="images/entrance-left-1.jpg" alt="Entrance Left" draggable="false" />
-                  <img class="t3d-ent-img" data-yaw="0" src="images/tour-03s-lit.jpg" alt="Entrance Center" draggable="false" style="opacity:1;" />
-                  <img class="t3d-ent-img" data-yaw="1" src="images/entrance-right-1.jpg" alt="Entrance Right" draggable="false" />
-                  <img class="t3d-ent-img" data-yaw="2" src="images/entrance-right-2.jpg" alt="Entrance Far Right" draggable="false" />
+                  <img class="t3d-ent-img" loading="lazy" decoding="async" data-yaw="-2" src="images/entrance-left-2.jpg" alt="Entrance Far Left" draggable="false" />
+                  <img class="t3d-ent-img" loading="lazy" decoding="async" data-yaw="-1" src="images/entrance-left-1.jpg" alt="Entrance Left" draggable="false" />
+                  <img class="t3d-ent-img" loading="lazy" decoding="async" data-yaw="0" src="images/tour-03s-lit.jpg" alt="Entrance Center" draggable="false" style="opacity:1;" />
+                  <img class="t3d-ent-img" loading="lazy" decoding="async" data-yaw="1" src="images/entrance-right-1.jpg" alt="Entrance Right" draggable="false" />
+                  <img class="t3d-ent-img" loading="lazy" decoding="async" data-yaw="2" src="images/entrance-right-2.jpg" alt="Entrance Far Right" draggable="false" />
                 </div>
                 <div class="t3d-ent-hud">
                   <span class="t3d-ent-badge">🧭 Drag to Look Around · 3D Entrance</span>
@@ -3393,7 +3405,7 @@
 
               <!-- Stop 1 (0:09) Study Tables: Lights Toggle + Calibrated 3D Tabletop Console -->
               <div class="t3d-study-fx" id="t3dStudyFx">
-                <img class="t3d-study-off" src="images/tour-09s-off.jpg" alt="Study tables lights off" />
+                <img class="t3d-study-off" loading="lazy" decoding="async" src="images/tour-09s-off.jpg" alt="Study tables lights off" />
                 <button type="button" class="t3d-lamp t3d-lamp-1" id="t3dLamp1" aria-label="Toggle overhead study light"></button>
                 <button type="button" class="t3d-lamp t3d-lamp-2" id="t3dLamp2" aria-label="Toggle rear study light"></button>
                 <div class="t3d-table-rig" id="t3dTableRig">
@@ -3413,7 +3425,7 @@
 
               <!-- Stop 2 (0:14) Books & Stacks: Full-Frame Smooth Empty Shelf Fade -->
               <div class="t3d-books-fx" id="t3dBooksFx" title="Click anywhere on the shelves to toggle full vs. empty shelves">
-                <img class="t3d-books-empty" src="images/tour-14s-empty.jpg" alt="Empty library shelves" />
+                <img class="t3d-books-empty" loading="lazy" decoding="async" src="images/tour-14s-empty.jpg" alt="Empty library shelves" />
               </div>
 
               <div class="t3d-hud">
@@ -3565,9 +3577,13 @@
             b.cover,
             b.title,
             `${b.author || "Recommended Selection"} · ${b.shelf || "Floor 2 · Curated Display"}`,
-            b.available !== false
-              ? `<button class="p-btn" data-act="hold" data-t="${esc(b.title)}">Hold</button>`
-              : `<button class="p-btn ghost" data-act="reserve" data-t="${esc(b.title)}">Reserve</button>`
+            (() => {
+              const isHeld = (DATA.reservations || []).some((r) => r.active && r.title === b.title);
+              if (isHeld) return `<button class="p-btn hold-btn is-held" data-act="hold" data-t="${esc(b.title)}">✓ Held</button>`;
+              return b.available !== false
+                ? `<button class="p-btn hold-btn" data-act="hold" data-t="${esc(b.title)}">Hold</button>`
+                : `<button class="p-btn ghost hold-btn" data-act="reserve" data-t="${esc(b.title)}">Reserve</button>`;
+            })()
           )).join(""));
       },
       "Admin": () => head("Librarian Admin Portal", "Live Supabase backend: Roster Verification, FIFO Reservation Queue, Dual Fine Guardrails, Receipts, and Analytics.") +
@@ -3748,11 +3764,12 @@
       const hintBtn = document.getElementById("t3dHintBtn");
       const stopBtns = Array.from(document.querySelectorAll("#t3dStops .t3d-stop-btn"));
       if (!stage || !video) return;
+      if (!video.getAttribute("src") && video.dataset.src) {
+        video.src = video.dataset.src;
+        video.preload = "metadata";
+      }
 
-      STOPS.forEach((s) => { const im = new Image(); im.src = s.still; });
-      ["images/tour-09s-off.jpg", "images/tour-14s-empty.jpg"].forEach((src) => {
-        const im = new Image(); im.src = src;
-      });
+      // Lazy-load stop stills only when needed
 
       let currentIdx = 0;
       let currentTime = STOPS[0].time;
@@ -4073,30 +4090,47 @@
       if (act === "delete-account") {
         const sess = getStudentSession();
         if (!sess || sess.guest) return;
-        if (!confirm(`Permanently delete your account (${DATA.student.fullName})? This cannot be undone.`)) return;
-        fetch(`${API_BASE}/api/auth/delete-account`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            user_id: sess.userId || "",
-            email: sess.email || "",
-            student_id: DATA.student.idNumber || ""
-          })
-        })
-          .then((r) => r.json())
-          .then((res) => {
+        openModal(`
+          <h3 style="font-size:16px;font-weight:700;color:#991B1B;margin-bottom:6px;">Delete Student Account?</h3>
+          <p style="font-size:12.5px;color:#5E6B64;margin-bottom:14px;line-height:1.45;">
+            Permanently remove your login (<strong>${esc(DATA.student.fullName)} · ${esc(DATA.student.idNumber)}</strong>) from the library portal. This cannot be undone.
+          </p>
+          <div style="display:flex;gap:8px;">
+            <button type="button" class="p-btn ghost" style="flex:1;" onclick="closeModal()">Cancel</button>
+            <button type="button" id="confirmDeleteAcctBtn" class="p-btn" style="flex:1;background:#B91C1C;">Delete Account</button>
+          </div>
+        `, null, b);
+        document.getElementById("confirmDeleteAcctBtn")?.addEventListener("click", async () => {
+          const btn = document.getElementById("confirmDeleteAcctBtn");
+          if (btn) { btn.disabled = true; btn.textContent = "Deleting…"; }
+          try {
+            const r = await fetch(`${API_BASE}/api/auth/delete-account`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                user_id: sess.userId || "",
+                email: sess.email || "",
+                student_id: DATA.student.idNumber || ""
+              })
+            });
+            const res = await r.json();
             if (res && res.ok) {
               try {
                 localStorage.removeItem("aclc_student_session");
                 sessionStorage.removeItem("aclc_student_session");
               } catch (_) {}
-              showToast("Account deleted. Redirecting to login...");
-              setTimeout(() => { window.location.href = "/login"; }, 700);
+              closeModal();
+              showToast("Account deleted.");
+              setTimeout(() => { window.location.href = "/login"; }, 600);
             } else {
               showToast((res && res.error) || "Could not delete account.");
+              if (btn) { btn.disabled = false; btn.textContent = "Delete Account"; }
             }
-          })
-          .catch(() => showToast("Could not reach server to delete account."));
+          } catch (_) {
+            showToast("Server unreachable — could not delete account.");
+            if (btn) { btn.disabled = false; btn.textContent = "Delete Account"; }
+          }
+        });
         return;
       }
       if (act === "pay") {
@@ -4127,7 +4161,7 @@
       }
       if (act === "hold" || act === "reserve") {
         const bookObj = DATA.catalog.find((c) => c.title === title) || { title, author: "ACLC Collection", cover: EMPTY_COVER_SVG };
-        addToReserveCart(bookObj);
+        addToReserveCart(bookObj, b);
         return;
       }
       if (act === "shelf") {
@@ -5430,12 +5464,13 @@
       `);
     }
 
-    async function addToReserveCart(book) {
+    async function addToReserveCart(book, triggerBtn) {
       if (!book || !book.title) return;
       if (DATA.student.isGuest) { window.location.href = "/login"; return; }
       if (DATA.student.isAdmin) { navigateTo("Admin"); return; }
 
       if ((DATA.reservations || []).some((r) => r.active && r.title === book.title)) {
+        if (triggerBtn) { triggerBtn.classList.add("is-held"); triggerBtn.textContent = "✓ Held"; }
         showToast(`"${book.title}" is already in your Reservations.`);
         return;
       }
@@ -5447,6 +5482,11 @@
         return;
       }
 
+      if (triggerBtn) {
+        triggerBtn.classList.add("is-holding");
+        triggerBtn.textContent = "Holding…";
+        triggerBtn.disabled = true;
+      }
       showToast(`Holding "${book.title}"…`);
       try {
         const resp = await fetch(`${API_BASE}/api/student/lock-reserve`, {
@@ -5461,12 +5501,20 @@
         });
         const res = await resp.json();
         if (resp.status === 403 || res.blocked) {
+          if (triggerBtn) { triggerBtn.classList.remove("is-holding"); triggerBtn.textContent = "Hold"; triggerBtn.disabled = false; }
           openClearanceReceiptModal(res.unpaid_total || unpaid);
           return;
         }
         if (!resp.ok || !res.ok) {
+          if (triggerBtn) { triggerBtn.classList.remove("is-holding"); triggerBtn.textContent = "Hold"; triggerBtn.disabled = false; }
           showToast(res.error || "Could not hold & reserve book.");
           return;
+        }
+        if (triggerBtn) {
+          triggerBtn.classList.remove("is-holding");
+          triggerBtn.classList.add("is-held");
+          triggerBtn.textContent = res.auto_approved ? "✓ In Loans" : "✓ Held";
+          triggerBtn.disabled = false;
         }
         if (res.auto_approved) {
           pushActivity(book.title, "Auto-approved & issued to My Loans", "check");
@@ -5914,17 +5962,29 @@
             });
           });
           bodyEl.querySelectorAll("[data-assign-fine]").forEach((btn) => {
-            btn.addEventListener("click", async () => {
-              const rawAmt = prompt(`Assign overdue fine (₱) for ${btn.dataset.fUser}:`, "50");
-              const amount = Number(rawAmt);
-              if (!rawAmt || !Number.isFinite(amount) || amount <= 0) return;
-              const res = await apiJson("/api/admin/assign-fine", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ borrower_name: btn.dataset.fUser, book_title: btn.dataset.fBook, due_date: btn.dataset.fDue, amount })
+            btn.addEventListener("click", () => {
+              openModal(`
+                <h3 style="font-size:16px;font-weight:700;color:#16281F;margin-bottom:4px;">Assign Overdue Fine</h3>
+                <p style="font-size:12px;color:#5E6B64;margin-bottom:12px;">Student: <strong>${esc(btn.dataset.fUser)}</strong> · ${esc(btn.dataset.fBook)}</p>
+                <label style="display:block;font-size:11px;font-weight:600;color:#5E6B64;margin-bottom:4px;">Fine Amount (₱)</label>
+                <input id="assignFineAmtInput" type="number" min="1" step="1" value="50" style="width:100%;padding:9px 11px;border:1px solid #DDE2DA;border-radius:8px;font-size:14px;font-weight:700;margin-bottom:14px;" />
+                <div style="display:flex;gap:8px;">
+                  <button type="button" class="p-btn ghost" style="flex:1;" onclick="closeModal()">Cancel</button>
+                  <button type="button" id="confirmAssignFineBtn" class="p-btn" style="flex:1;">Assign Fine</button>
+                </div>
+              `, null, btn);
+              document.getElementById("confirmAssignFineBtn")?.addEventListener("click", async () => {
+                const amount = Number(document.getElementById("assignFineAmtInput")?.value || 0);
+                if (!Number.isFinite(amount) || amount <= 0) return showToast("Enter a valid fine amount.");
+                const res = await apiJson("/api/admin/assign-fine", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ borrower_name: btn.dataset.fUser, book_title: btn.dataset.fBook, due_date: btn.dataset.fDue, amount })
+                });
+                closeModal();
+                if (res.ok) { showToast(`Assigned ${php(amount)} fine to ${btn.dataset.fUser}.`); renderTab("loans", true); }
+                else showToast(res.error || "Could not assign fine.");
               });
-              if (res.ok) { showToast(`Assigned ${php(amount)} fine to ${btn.dataset.fUser}.`); renderTab("loans", true); }
-              else showToast(res.error || "Could not assign fine.");
             });
           });
           bodyEl.querySelectorAll("[data-pay-print]").forEach((btn) => {
