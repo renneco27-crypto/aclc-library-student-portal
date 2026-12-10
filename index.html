@@ -2931,14 +2931,15 @@
       const halfW = Math.min(28, Math.max(14, originRect.width * 0.25));
       const s1xL = s1cx - halfW;
       const s1xR = s1cx + halfW;
-      const fromTop = s1cy < (modRect.top + modRect.height * 0.5);
+      const fromTop = s1cy < modRect.top;
       const anchorY = fromTop ? modRect.top : modRect.bottom;
-      const duration = 310;
+      const duration = 380;
       const t0 = performance.now();
 
       function sampleWalls(y, bend) {
-        const span = s1cy - anchorY;
-        const rawT = Math.abs(span) < 1 ? 0 : (y - anchorY) / span;
+        const rawSpan = s1cy - anchorY;
+        const span = Math.abs(rawSpan) < 60 ? (rawSpan < 0 ? -60 : 60) : rawSpan;
+        const rawT = (y - anchorY) / span;
         const clampedT = Math.max(0, Math.min(1, rawT));
         const lP0 = modRect.left, lP1 = modRect.left + (s1xL - modRect.left) * 0.12, lP2 = s1xL + (modRect.left - s1xL) * 0.35, lP3 = s1xL;
         const rP0 = modRect.right, rP1 = modRect.right - (modRect.right - s1xR) * 0.42, rP2 = s1xR + (modRect.right - s1xR) * 0.14, rP3 = s1xR;
@@ -3001,7 +3002,10 @@
         ? rect
         : { left: window.innerWidth / 2 - 40, top: 40, width: 80, height: 36 };
 
-      if (modalCardEl) modalCardEl.style.opacity = "0";
+      if (modalCardEl) {
+        modalCardEl.style.transition = "opacity 0.14s ease";
+        modalCardEl.style.opacity = "0";
+      }
       modalOverlay.classList.add("open");
       const modRect = modalCardEl ? modalCardEl.getBoundingClientRect() : null;
       const titleEl = modalBody.querySelector("h3, h2");
@@ -3661,21 +3665,23 @@
           if (entDragging) {
             const dx = e.clientX - entDragStartX;
             const dy = e.clientY - entDragStartY;
-            entTargetYaw = clamp(entStartYaw - dx / 180, -2, 2);
+            entTargetYaw = clamp(entStartYaw + dx / 150, -2, 2);
             entTargetPitch = clamp(entStartPitch + dy / 220, -1, 1);
             kickEntrance3d();
           } else {
             const r = entrance3d.getBoundingClientRect();
-            const nx = ((e.clientX - r.left) / Math.max(1, r.width) - 0.5) * 2;
             const ny = ((e.clientY - r.top) / Math.max(1, r.height) - 0.5) * 2;
-            entTargetPitch = clamp(-ny * 0.45, -0.6, 0.6);
-            if (Math.abs(nx) > 0.05) kickEntrance3d();
+            entTargetPitch = clamp(-ny * 0.35, -0.5, 0.5);
+            kickEntrance3d();
           }
         });
         const endDrag = () => {
           if (!entDragging) return;
           entDragging = false;
           entrance3d.classList.remove("is-dragging");
+          entTargetYaw = clamp(Math.round(entTargetYaw), -2, 2);
+          entTargetPitch = 0;
+          kickEntrance3d();
         };
         entrance3d.addEventListener("pointerup", endDrag);
         entrance3d.addEventListener("pointercancel", endDrag);
