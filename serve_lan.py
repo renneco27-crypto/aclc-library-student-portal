@@ -490,12 +490,18 @@ def build_handler(root: Path, api_key: str, merged_env: dict, https_enabled: boo
                 name_l = name.lower()
                 my_loans = [l for l in (loans if isinstance(loans, list) else []) if str(l.get("borrower_name") or "").strip().lower() == name_l] if name_l else []
                 my_res = [r for r in (reservations if isinstance(reservations, list) else []) if str(r.get("requester_name") or "").strip().lower() == name_l and str(r.get("status") or "").lower() not in ("cancelled", "fulfilled")] if name_l else []
+                _, notifs = supa.req("GET", "notifications?select=*&order=id.desc&limit=30")
+                my_notifs = [
+                    n for n in (notifs if isinstance(notifs, list) else [])
+                    if str(n.get("external_id") or "").strip().lower() in (name_l, "all", "")
+                ] if name_l else []
                 return self._send_json({
                     "ok": True,
                     "loans": my_loans,
                     "reservations": my_res,
                     "fines": unpaid_fines,
                     "fine_total": unpaid_total,
+                    "notifications": my_notifs,
                 })
 
             # 3. 301 Redirect *.html -> clean extensionless URLs
@@ -799,6 +805,34 @@ def build_handler(root: Path, api_key: str, merged_env: dict, https_enabled: boo
                 }
                 st, row = supa.req("POST", "fine_logs", payload)
                 return self._send_json({"ok": st < 400, "fine": row[0] if isinstance(row, list) and row else row}, status=200 if st < 400 else st)
+
+            if path == "/api/notifications/send":
+                try:
+                    data = self._read_json()
+                except Exception:
+                    return self._send_json({"ok": False, "error": "Invalid JSON body."}, status=400)
+                borrower_name = str(data.get("borrower_name") or "").strip()
+                title = str(data.get("title") or "Email Due-Date Reminder").strip()
+                detail = str(data.get("detail") or "").strip()
+                payload = {
+                    "external_id": borrower_name.lower() if borrower_name else "all",
+                    "title": title,
+                    "detail": detail,
+                    "is_read": False,
+                }
+                st, row = supa.req("POST", "notifications", payload)
+                return self._send_json({"ok": st < 400, "notification": row[0] if isinstance(row, list) and row else row}, status=200 if st < 400 else st)
+
+            if path == "/api/notifications/mark-read":
+                try:
+                    data = self._read_json()
+                except Exception:
+                    return self._send_json({"ok": False, "error": "Invalid JSON body."}, status=400)
+                borrower_name = str(data.get("borrower_name") or "").strip().lower()
+                if borrower_name:
+                    q = urllib.parse.quote(borrower_name, safe="")
+                    supa.req("PATCH", f"notifications?external_id=eq.{q}&is_read=eq.false", {"is_read": True})
+                return self._send_json({"ok": True})
 
             if path == "/api/admin/pay-fine":
                 try:
