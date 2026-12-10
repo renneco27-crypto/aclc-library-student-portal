@@ -3265,8 +3265,16 @@
           card("", fineRows +
           `<div class="p-row" style="justify-content:space-between"><span class="p-t">Total due ${php(total)}</span><button class="p-btn" data-act="pay" ${total <= 0 ? 'disabled style="opacity:.5"' : ""}>${total > 0 ? "Pay now" : "Settled"}</button></div>`);
       },
-      "Settings": () => head("Settings", "Choose how the library reaches you and manage your account.") +
-        card("Preferences", DATA.settings.map((s) => `<label class="p-set">${esc(s.label)}<input type="checkbox" ${s.on ? "checked" : ""} data-act="toggle" data-key="${esc(s.key)}" data-t="${esc(s.label)}"></label>`).join("")) +
+      "Settings": () => head("Settings", "Choose how the library reaches you and simulate each alert.") +
+        card("Preferences & Live Simulators", DATA.settings.map((s) => `
+          <div class="p-set" style="gap:10px;">
+            <label style="display:flex;align-items:center;gap:10px;flex:1;cursor:pointer;">
+              <input type="checkbox" ${s.on ? "checked" : ""} data-act="toggle" data-key="${esc(s.key)}" data-t="${esc(s.label)}" />
+              <span>${esc(s.label)}</span>
+            </label>
+            <button type="button" class="p-btn ghost" style="padding:5px 10px;font-size:11px;" data-act="sim-setting" data-key="${esc(s.key)}">Simulate</button>
+          </div>
+        `).join("")) +
         (!DATA.student.isGuest && !DATA.student.isAdmin ? card("Account Management", `
           <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
             <div>
@@ -3698,6 +3706,10 @@
         openPayFineModal();
         return;
       }
+      if (act === "sim-setting") {
+        simulateSetting(b.dataset.key);
+        return;
+      }
       if (act === "toggle") {
         const setting = DATA.settings.find((s) => s.key === b.dataset.key);
         if (setting) {
@@ -3705,6 +3717,7 @@
           if (setting.key === "reduceMotion") {
             document.body.classList.toggle("reduce-motion", setting.on);
           }
+          if (b.checked) simulateSetting(setting.key);
         }
         showToast(`${title} ${b.checked ? "enabled" : "disabled"}.`);
         return;
@@ -3732,6 +3745,95 @@
     document.getElementById("hamburgerBtn").addEventListener("click", () => {
       document.getElementById("sidebar").classList.toggle("open");
     });
+
+    function playScanBeep() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return false;
+        const ctx = new AudioCtx();
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(1046.5, now);
+        osc.frequency.setValueAtTime(1318.5, now + 0.08);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.exponentialRampToValueAtTime(0.18, now + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.23);
+        return true;
+      } catch (_) {
+        return false;
+      }
+    }
+
+    function simulateSetting(key) {
+      const sampleLoan = DATA.loans[0] || { title: "Clean Code", dueDate: "Tomorrow, 5:00 PM", daysLeft: 1 };
+      const sess = getStudentSession() || {};
+      const studentEmail = sess.email || "student@aclc.ormoc";
+
+      if (key === "emailReminders") {
+        openModal(`
+          <div style="border:1px solid #DDE2DA;border-radius:12px;overflow:hidden;background:#FFFFFF;">
+            <div style="background:#16281F;color:#FAF7EE;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;">
+              <div style="display:flex;align-items:center;gap:8px;">
+                <img src="images/aclc-logo.png" alt="ACLC" style="width:22px;height:22px;border-radius:50%;object-fit:contain;" />
+                <strong style="font-size:13px;">Simulated Email Reminder</strong>
+              </div>
+              <span style="font-size:10.5px;color:#E8C678;">Gmail Preview</span>
+            </div>
+            <div style="padding:14px 16px;font-size:12.5px;color:#1B2A22;display:flex;flex-direction:column;gap:8px;">
+              <div style="font-size:11.5px;color:#65726B;border-bottom:1px solid #EEF0EC;padding-bottom:8px;">
+                <div><strong>From:</strong> ACLC Ormoc Library &lt;library@aclc.ormoc&gt;</div>
+                <div><strong>To:</strong> ${esc(DATA.student.fullName)} &lt;${esc(studentEmail)}&gt;</div>
+                <div><strong>Subject:</strong> Due-Date Reminder: ${esc(sampleLoan.title)}</div>
+              </div>
+              <p style="line-height:1.5;">Hi <strong>${esc(DATA.student.firstName)}</strong>,<br/><br/>This is a friendly reminder that <strong>${esc(sampleLoan.title)}</strong> is due on <strong>${esc(sampleLoan.dueDate)}</strong> (${sampleLoan.daysLeft} day${sampleLoan.daysLeft === 1 ? "" : "s"} remaining). Please return or renew it in the ACLC Library Portal to avoid a ₱${DATA.library.finePerDay}/day overdue fine.</p>
+              <div style="text-align:right;margin-top:4px;">
+                <button type="button" class="p-btn" onclick="closeModal()">Done</button>
+              </div>
+            </div>
+          </div>
+        `);
+        return;
+      }
+
+      if (key === "smsReminders") {
+        const nowStr = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+        openModal(`
+          <div style="max-width:320px;margin:0 auto;border:6px solid #16281F;border-radius:26px;background:#F3F4F0;overflow:hidden;box-shadow:0 16px 34px rgba(17,34,26,0.2);">
+            <div style="background:#16281F;color:#FFFFFF;padding:8px 16px;font-size:11px;display:flex;justify-content:space-between;align-items:center;">
+              <span>${esc(nowStr)}</span>
+              <span style="font-weight:700;color:#E8C678;">ACLC-LIB SMS</span>
+              <span>5G</span>
+            </div>
+            <div style="padding:16px;display:flex;flex-direction:column;gap:10px;">
+              <div style="font-size:10.5px;color:#65726B;text-align:center;">Today · ${esc(nowStr)}</div>
+              <div style="background:#FFFFFF;border:1px solid #E2E6DF;border-radius:16px 16px 16px 4px;padding:11px 13px;font-size:12.5px;color:#1B2A22;line-height:1.45;box-shadow:0 3px 10px rgba(0,0,0,0.05);">
+                <strong>[ACLC Library]</strong> Hi ${esc(DATA.student.firstName)}, reminder: "${esc(sampleLoan.title)}" is due ${esc(sampleLoan.dueDate)}. Return or renew via the portal.
+              </div>
+              <button type="button" class="p-btn" style="width:100%;" onclick="closeModal()">Close SMS Preview</button>
+            </div>
+          </div>
+        `);
+        return;
+      }
+
+      if (key === "scanSound") {
+        const played = playScanBeep();
+        showToast(played ? "Beep! Kiosk scanner chime played." : "Scan sound simulated (audio blocked by browser).");
+        return;
+      }
+
+      if (key === "reduceMotion") {
+        const cur = Boolean(DATA.settings.find((s) => s.key === "reduceMotion")?.on);
+        document.body.classList.toggle("reduce-motion", cur);
+        showToast(cur ? "Reduce motion active: transitions & animations minimized." : "Standard motion active: smooth transitions enabled.");
+      }
+    }
 
     function openPayFineModal() {
       const total = getFineTotal();
