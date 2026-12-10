@@ -1912,7 +1912,7 @@
           <button class="nav-item" data-nav="Reservations">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M6 3h12a1 1 0 011 1v17l-7-4-7 4V4a1 1 0 011-1z"/></svg>
             <span>Reservations</span>
-            <span class="nav-res-badge" id="sidebarResBadge">1</span>
+            <span class="nav-res-badge" id="sidebarResBadge" hidden>0</span>
           </button>
           <button class="nav-item" data-nav="Search">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>
@@ -2014,7 +2014,7 @@
               <path d="M13.73 21a2 2 0 01-3.46 0"/>
             </svg>
             <!-- DATA: unread notification count -->
-            <span class="notif-badge" id="notifBadge">2</span>
+            <span class="notif-badge" id="notifBadge" hidden>0</span>
           </button>
 
           <div class="profile-menu-wrap" id="profileMenuWrap">
@@ -4149,20 +4149,22 @@
 
         if (rRes.ok) {
           const rRows = await rRes.json();
-          if (Array.isArray(rRows) && rRows.length > 0) {
-            const active = rRows.filter((r) => String(r.status || "").toLowerCase() !== "cancelled");
-            if (active.length > 0) {
-              DATA.reservations = active.map((r) => ({
-                dbId: r.id,
-                title: r.book_title,
-                author: r.dept || "ACLC Commons",
-                queuePos: Number(r.queue_position || 1),
-                estReady: r.requested_date || "Soon",
-                cover: resolveLocalCover(r.book_title, ""),
-                active: true
-              }));
-            }
-          }
+          const curName = (DATA.student.fullName || "").trim().toLowerCase();
+          const active = Array.isArray(rRows) ? rRows.filter((r) => {
+            const st = String(r.status || "").toLowerCase();
+            if (st === "cancelled" || st === "fulfilled") return false;
+            if (DATA.student.isGuest || !curName || curName === "guest visitor") return false;
+            return String(r.requester_name || "").trim().toLowerCase() === curName;
+          }) : [];
+          DATA.reservations = active.map((r) => ({
+            dbId: r.id,
+            title: r.book_title,
+            author: r.dept || "ACLC Commons",
+            queuePos: Number(r.queue_position || 1),
+            estReady: r.requested_date || "Soon",
+            cover: resolveLocalCover(r.book_title, ""),
+            active: true
+          }));
         }
 
         if (nRes.ok) {
