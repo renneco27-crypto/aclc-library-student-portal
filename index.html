@@ -5218,32 +5218,12 @@
       }
       renderHomeData();
 
-      if (!cfg) return;
-      const token = (sess && sess.accessToken) || cfg.key;
-      const headers = { apikey: cfg.key, Authorization: `Bearer ${token}` };
-
       try {
-        const [bRes, lRes, rRes, sRes, nRes] = await Promise.all([
-          fetch(`${cfg.url}/rest/v1/books?select=*&order=id.desc`, { headers }),
-          fetch(`${cfg.url}/rest/v1/loans?returned_at=is.null&select=*&order=id.desc`, { headers }),
-          fetch(`${cfg.url}/rest/v1/reservations?select=*&order=id.desc`, { headers }),
-          fetch(`${cfg.url}/rest/v1/library_settings?select=*&limit=1`, { headers }),
-          fetch(`${cfg.url}/rest/v1/notifications?select=*&order=id.desc&limit=10`, { headers })
-        ]);
-
-        if (sRes.ok) {
-          const settings = await sRes.json();
-          if (Array.isArray(settings) && settings[0]) {
-            DATA.library.loanDays = Number(settings[0].loan_period_days || DATA.library.loanDays);
-            DATA.library.finePerDay = Number(settings[0].overdue_fine_rate || DATA.library.finePerDay);
-            DATA.library.loanLimit = Number(settings[0].max_concurrent_loans || DATA.library.loanLimit);
-          }
-        }
-
-        if (bRes.ok) {
-          const rows = await bRes.json();
-          if (Array.isArray(rows) && rows.length > 0) {
-            const mapped = rows.map((b) => ({
+        const res = await fetch(`${API_BASE}/api/admin/overview`);
+        if (res.ok) {
+          const ov = await res.json();
+          if (ov && ov.ok && Array.isArray(ov.books) && ov.books.length > 0) {
+            const mapped = ov.books.map((b) => ({
               dbId: b.id,
               title: b.title || "Untitled",
               author: b.author || "ACLC Collection",
@@ -5256,65 +5236,8 @@
             populateHomeShelvesFromCatalog();
           }
         }
-
-        if (lRes.ok) {
-          const lRows = await lRes.json();
-          if (Array.isArray(lRows) && lRows.length > 0) {
-            const mine = sess && sess.fullName && !sess.guest
-              ? lRows.filter((l) => String(l.borrower_name || "").toLowerCase() === sess.fullName.toLowerCase())
-              : lRows;
-            if (mine.length > 0) {
-              DATA.loans = mine.map((l) => {
-                const dueMs = new Date(l.due_date).getTime();
-                const daysLeft = Number.isFinite(dueMs) ? Math.max(0, Math.ceil((dueMs - Date.now()) / 86400000)) : 7;
-                return {
-                  dbId: l.id,
-                  title: l.book_title,
-                  author: l.borrower_name || "ACLC Collection",
-                  dueDate: l.due_date,
-                  daysLeft,
-                  cover: resolveLocalCover(l.book_title, l.cover_url),
-                  renewed: Number(l.renewed_count || 0) > 0
-                };
-              });
-            }
-          }
-        }
-
-        if (rRes.ok) {
-          const rRows = await rRes.json();
-          const curName = (DATA.student.fullName || "").trim().toLowerCase();
-          const active = Array.isArray(rRows) ? rRows.filter((r) => {
-            const st = String(r.status || "").toLowerCase();
-            if (st === "cancelled" || st === "fulfilled") return false;
-            if (DATA.student.isGuest || !curName || curName === "guest visitor") return false;
-            return String(r.requester_name || "").trim().toLowerCase() === curName;
-          }) : [];
-          DATA.reservations = active.map((r) => ({
-            dbId: r.id,
-            title: r.book_title,
-            author: r.dept || "ACLC Commons",
-            queuePos: Number(r.queue_position || 1),
-            estReady: r.requested_date || "Soon",
-            cover: resolveLocalCover(r.book_title, ""),
-            active: true
-          }));
-        }
-
-        if (nRes.ok) {
-          const nRows = await nRes.json();
-          if (Array.isArray(nRows) && nRows.length > 0) {
-            DATA.notifications = nRows.map((n) => ({
-              id: String(n.id),
-              title: n.title,
-              detail: n.message,
-              unread: !n.is_read
-            }));
-          }
-        }
-
         renderHomeData();
-        if (currentPanel !== "Home") showPanel(currentPanel);
+        if (currentPanel !== "Home" && currentPanel !== "Admin") showPanel(currentPanel);
       } catch (_) {}
     }
 
@@ -5418,7 +5341,7 @@
     async function syncLocalBackend() {
       const sess = getStudentSession();
       const env = window.__ENV__ || {};
-      if (String(env.STORAGE_MODE || "").toLowerCase() === "supabase" && (!sess || !sess.accessToken)) {
+      if (String(env.STORAGE_MODE || "").toLowerCase() === "supabase") {
         return null;
       }
       try {
