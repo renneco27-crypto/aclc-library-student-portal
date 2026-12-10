@@ -1791,10 +1791,11 @@
       .dlc-grid { grid-template-columns: 1fr; }
       .dlc-right { border-left: 0; border-top: 1px solid rgba(232, 198, 120, 0.22); padding-left: 0; padding-top: 12px; }
     }
-    .adm-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
-    .adm-tab { padding: 8px 13px; border-radius: 9px; border: 1px solid #DCE2DA; background: #FFFFFF; color: #1B2A22; font-size: 12.5px; font-weight: 600; transition: all 0.16s; }
-    .adm-tab:hover { border-color: #C8A95C; }
-    .adm-tab.active { background: #16281F; border-color: #16281F; color: #E8C678; }
+    .adm-tabs { position: relative; display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: 12px; background: #EFF3ED; border: 1px solid #DCE2DA; max-width: 100%; }
+    .adm-tab-pill { position: absolute; top: 0; left: 0; border-radius: 9px; background: #16281F; box-shadow: 0 4px 12px rgba(22, 40, 31, 0.2); z-index: 0; pointer-events: none; will-change: transform, width, height; transition: transform 0.44s cubic-bezier(0.22, 1.18, 0.36, 1), width 0.38s cubic-bezier(0.22, 1.18, 0.36, 1), height 0.32s ease, opacity 0.2s ease; }
+    .adm-tab { position: relative; z-index: 1; padding: 8px 13px; border-radius: 9px; border: 0; background: transparent; color: #1B2A22; font-size: 12.5px; font-weight: 600; transition: color 0.24s ease 0.06s; }
+    .adm-tab:hover { color: #0F1E16; }
+    .adm-tab.active { color: #E8C678; }
     .adm-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; align-items: end; }
     .adm-field { display: flex; flex-direction: column; gap: 4px; }
     .adm-field label { font-size: 11px; font-weight: 600; color: #5E6B64; }
@@ -3340,6 +3341,7 @@
       },
       "Admin": () => head("Librarian Admin Portal", "Live Supabase backend: Roster Verification, FIFO Reservation Queue, Dual Fine Guardrails, Receipts, and Analytics.") +
         `<div class="adm-tabs" id="admTabs">
+          <span class="adm-tab-pill" id="admTabPill" aria-hidden="true"></span>
           <button type="button" class="adm-tab active" data-adm-tab="roster">Student Excel Roster</button>
           <button type="button" class="adm-tab" data-adm-tab="queue">Reservation Queue</button>
           <button type="button" class="adm-tab" data-adm-tab="loans">Loan &amp; History</button>
@@ -4849,6 +4851,19 @@
       if (!tabsEl || !bodyEl) return;
 
       let activeTab = "roster";
+      const tabPill = document.getElementById("admTabPill");
+      const moveAdmPill = (instant = false) => {
+        const activeBtn = tabsEl.querySelector(".adm-tab.active");
+        if (!tabPill || !activeBtn) return;
+        if (instant) tabPill.style.transition = "none";
+        tabPill.style.width = `${activeBtn.offsetWidth}px`;
+        tabPill.style.height = `${activeBtn.offsetHeight}px`;
+        tabPill.style.transform = `translate3d(${activeBtn.offsetLeft}px, ${activeBtn.offsetTop}px, 0)`;
+        if (instant) {
+          void tabPill.offsetWidth;
+          tabPill.style.transition = "";
+        }
+      };
       let overviewCache = null;
       let reqSeq = 0;
 
@@ -4905,6 +4920,7 @@
         activeTab = tab;
         const mySeq = ++reqSeq;
         tabsEl.querySelectorAll(".adm-tab").forEach((b) => b.classList.toggle("active", b.dataset.admTab === tab));
+        moveAdmPill();
 
         // TAB 1: Student Excel Roster (Instant form, glinting live list)
         if (tab === "roster") {
@@ -4989,7 +5005,6 @@
                   ${unpaid > 0 ? `<div style="margin-top:4px;font-size:11.5px;font-weight:700;color:#B91C1C;">⚠️ Unresolved ${php(unpaid)} fine — Admin Guardrail Active</div>` : ""}
                 </div>
                 <div style="display:flex;align-items:center;gap:6px;">
-                  ${isFirst && unpaid <= 0 ? '<span class="p-tag">Eligible / First in Line</span>' : ""}
                   <button type="button" class="p-btn" data-approve-res="${esc(r.id)}" data-res-title="${esc(r.book_title)}" data-res-user="${esc(reqName)}" data-res-bookid="${esc(r.book_id || "")}" ${unpaid > 0 ? 'disabled style="opacity:.45;cursor:not-allowed;background:#991B1B;" title="Blocked by unresolved fine"' : ""}>Approve and Issue</button>
                 </div>
               </div>`;
@@ -5223,6 +5238,8 @@
         b.addEventListener("click", () => renderTab(b.dataset.admTab));
       });
       renderTab(activeTab);
+      requestAnimationFrame(() => moveAdmPill(true));
+      window.addEventListener("resize", () => moveAdmPill(true));
     }
 
     const _initSess = getStudentSession();
