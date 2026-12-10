@@ -4951,8 +4951,38 @@
       "sapiens": "images/sapiens.jpg",
       "deep work": "images/deep-work.jpg",
       "dune": "images/dune.svg",
-      "the midnight library": "images/the-midnight-library.svg"
+      "the midnight library": "images/the-midnight-library.svg",
+      "clean code: a handbook of agile software craftsmanship": "images/books/9780132350884.jpg",
+      "clean code": "images/books/9780132350884.jpg",
+      "the c programming language": "images/books/9780131103627.jpg",
+      "database systems concepts": "images/books/9780078022159.jpg",
+      "the psychology of learning": "images/books/9780134895123.jpg",
+      "head first design patterns": "images/books/9780596007126.jpg",
+      "accounting principles": "images/books/9781119411017.jpg",
+      "computer networks (5th ed.)": "images/books/9780132126953.jpg",
+      "principles of marketing": "images/books/9780135766590.jpg",
+      "introduction to algorithms": "images/books/9780262033848.jpg",
+      "discrete mathematics with applications": "images/books/9781337694193.jpg",
+      "clean architecture": "images/books/9780134494166.jpg",
+      "data structures & algorithms in python": "images/books/9781118290279.jpg"
     };
+
+    function buildTitleCoverSvg(title) {
+      const words = String(title || "ACLC Library").trim().split(/\s+/);
+      const lines = [];
+      let cur = "";
+      for (const w of words) {
+        if ((cur + " " + w).trim().length > 15 && cur) { lines.push(cur); cur = w; }
+        else cur = (cur + " " + w).trim();
+        if (lines.length >= 3) break;
+      }
+      if (cur && lines.length < 4) lines.push(cur);
+      const textEls = lines.map((ln, idx) =>
+        `<text x="16" y="${54 + idx * 17}" fill="#FAF7EE" font-family="Georgia, serif" font-size="12" font-weight="700">${ln.replace(/&/g,"&amp;").replace(/</g,"&lt;")}</text>`
+      ).join("");
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="140" height="200" viewBox="0 0 140 200"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#193326"/><stop offset="100%" stop-color="#0E1D15"/></linearGradient></defs><rect width="140" height="200" rx="6" fill="url(#g)"/><rect x="8" y="8" width="124" height="184" rx="4" fill="none" stroke="#C8A95C" stroke-opacity="0.55" stroke-width="1.2"/><text x="16" y="28" fill="#E8C678" font-family="Inter, sans-serif" font-size="8" font-weight="700" letter-spacing="1.4">ACLC LIBRARY</text>${textEls}<line x1="16" y1="168" x2="124" y2="168" stroke="#C8A95C" stroke-opacity="0.35"/><text x="16" y="182" fill="#9BB3A5" font-family="Inter, sans-serif" font-size="8">Academic Collection</text></svg>`;
+      return "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svg);
+    }
 
     function resolveLocalCover(title, fallbackUrl) {
       if (fallbackUrl && String(fallbackUrl).trim()) return String(fallbackUrl).trim();
@@ -4961,10 +4991,7 @@
       const hit = [...DATA.heroBooks, ...DATA.recommendations, ...DATA.catalog, ...DATA.readingHistory]
         .find((b) => b.title && key && b.title.toLowerCase() === key && b.cover && !b.cover.startsWith("data:"));
       if (hit && hit.cover) return hit.cover;
-      if (!key) return REAL_BOOK_COVERS[0];
-      let h = 0;
-      for (let i = 0; i < key.length; i++) h = ((h * 31) + key.charCodeAt(i)) >>> 0;
-      return REAL_BOOK_COVERS[h % REAL_BOOK_COVERS.length];
+      return buildTitleCoverSvg(title);
     }
 
     async function hydrateFromSupabase() {
