@@ -1810,6 +1810,10 @@
     .adm-input:focus { outline: none; border-color: #1F3A2B; background: #FFFFFF; }
     .adm-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
     .adm-banner { padding: 10px 13px; border-radius: 10px; background: #F4F7F2; border: 1px solid #DCE4DA; font-size: 12.5px; color: #1B2A22; }
+    .adm-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 28px 18px; border-radius: 12px; background: #FAFBF8; border: 1.5px dashed #D2DDD1; gap: 8px; }
+    .adm-empty-ico { width: 44px; height: 44px; border-radius: 50%; background: #EBF1E9; color: #16281F; display: grid; place-items: center; margin-bottom: 2px; }
+    .adm-empty-t { font-size: 13.5px; font-weight: 700; color: #16281F; }
+    .adm-empty-s { font-size: 12px; color: #5E6B64; max-width: 340px; line-height: 1.45; }
     .sk-glint { position: relative; overflow: hidden; background: #EAEFEA; border-radius: 7px; }
     .sk-glint::after { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 20%, rgba(255,255,255,0.8) 48%, rgba(232,198,120,0.22) 54%, transparent 80%); transform: translateX(-100%); animation: skShimmer 1.35s ease-in-out infinite; }
     @keyframes skShimmer { 100% { transform: translateX(100%); } }
@@ -3520,6 +3524,18 @@
             <button type="button" class="p-btn ghost" style="padding:5px 10px;font-size:11px;" data-act="sim-setting" data-key="${esc(s.key)}">Simulate</button>
           </div>
         `).join("")) +
+        (DATA.student.isAdmin ? card("Admin Portal View Mode", `
+          <div class="p-set" style="gap:12px;">
+            <label style="display:flex;align-items:center;gap:10px;flex:1;cursor:pointer;">
+              <input type="checkbox" id="admEmptyPreviewToggle" ${window.__admEmptyPreview ? "checked" : ""} data-act="adm-empty-toggle" />
+              <div>
+                <div class="p-t">Empty State Preview Mode</div>
+                <div class="p-s">Switch Admin panels between Empty State (for demoing a clean slate) and Live Supabase Data without deleting records.</div>
+              </div>
+            </label>
+            <span class="p-tag ${window.__admEmptyPreview ? "warn" : ""}">${window.__admEmptyPreview ? "Empty State" : "Live Data"}</span>
+          </div>
+        `) : "") +
         (!DATA.student.isGuest && !DATA.student.isAdmin ? card("Account Management", `
           <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
             <div>
@@ -4056,6 +4072,12 @@
       }
       if (act === "sim-setting") {
         simulateSetting(b.dataset.key);
+        return;
+      }
+      if (act === "adm-empty-toggle") {
+        window.__admEmptyPreview = Boolean(b.checked);
+        showPanel("Settings");
+        showToast(window.__admEmptyPreview ? "Admin Empty State Preview ON." : "Admin Live Supabase Data restored.");
         return;
       }
       if (act === "toggle") {
@@ -5596,7 +5618,19 @@
         return r.json();
       }
 
+      const admEmptyState = (title, sub, svgInner) => `
+        <div class="adm-empty">
+          <div class="adm-empty-ico">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">${svgInner}</svg>
+          </div>
+          <div class="adm-empty-t">${esc(title)}</div>
+          <div class="adm-empty-s">${esc(sub)}</div>
+        </div>`;
+
       async function loadOverview(force = false) {
+        if (window.__admEmptyPreview) {
+          return { ok: true, roster: [], reservations: [], loans: [], fine_logs: [], books: [], unpaid_by_name: {}, money_collected: 0, outstanding_fines: 0, auto_approve: false, _emptyPreview: true };
+        }
         if (!force && overviewCache && overviewCache.ok) return overviewCache;
         if (!force && overviewInFlight) return overviewInFlight;
         overviewInFlight = apiJson("/api/admin/overview")
@@ -5679,7 +5713,7 @@
             const roster = ov.roster || [];
             liveEl.innerHTML = card(`Master Student Excel Roster (${roster.length})`, roster.length
               ? '<div id="admRosterLazyList"></div>'
-              : '<p class="p-s">No students in master roster yet.</p>');
+              : admEmptyState('No Verified Students Yet', 'Add a student above to populate the Master Student Excel Roster for portal sign-up verification.', '<path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/>'));
             if (roster.length) {
               mountLazyRows(
                 document.getElementById("admRosterLazyList"),
@@ -5905,7 +5939,7 @@
             ${card("", `<div class="p-stat">${(ov.roster || []).length}</div><div class="p-s">Verified Roster Students</div>`)}
           </div>` + card(`Collected Payments (${paidLogs.length})`, paidLogs.length
             ? paidLogs.map((f) => `<div class="p-row"><div class="p-main"><div class="p-t">${esc(f.borrower_name)} · ${esc(f.book_title)}</div><div class="p-s">Paid ${esc(f.paid_at ? new Date(f.paid_at).toLocaleString() : "Today")}</div></div><span class="p-tag">${php(f.amount)}</span></div>`).join("")
-            : '<p class="p-s">No fine payments collected yet.</p>');
+            : admEmptyState('No Fine Payments Collected Yet', 'Settled overdue balances and official printed receipts will appear here in real time.', '<path d="M12 1v22M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/>'));
           return;
         }
 
@@ -5942,7 +5976,7 @@
             const books = dedupeCatalog((ov.books || []).map((b) => ({ ...b, title: b.title || "Untitled" })));
             liveEl.innerHTML = card(`Catalog Books (${books.length} unique titles)`, books.length
               ? '<div id="admBooksLazyList"></div>'
-              : '<p class="p-s">No catalog books synced yet.</p>');
+              : admEmptyState('Catalog is Empty', 'Use the Add Book & Cover Picture form above to publish new titles and cover art to the library.', '<path d="M2 3h6a4 4 0 014 4v14a3 3 0 00-3-3H2z"/><path d="M22 3h-6a4 4 0 00-4 4v14a3 3 0 013-3h7z"/>'));
             if (books.length) {
               mountLazyRows(
                 document.getElementById("admBooksLazyList"),
