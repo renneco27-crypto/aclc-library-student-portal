@@ -2409,7 +2409,7 @@
     const getUnreadNotifs = () => DATA.notifications.filter((n) => n.unread);
     const getTimeGreeting = () => {
       const h = new Date().getHours();
-      return h < 12 ? "Magandang umaga" : h < 18 ? "Magandang hapon" : "Magandang gabi";
+      return h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
     };
     DATA.reserveCart = [];
     function pushActivity(title, event, icon = "book") {
@@ -3996,10 +3996,12 @@
     }
 
     function applySessionToStudent(sess) {
-      if (!sess || !sess.fullName) return;
-      const parts = String(sess.fullName).trim().split(/\s+/);
-      DATA.student.fullName = sess.fullName;
-      DATA.student.firstName = parts[0] || sess.fullName;
+      if (!sess) return;
+      const resolvedFullName = (sess.fullName || (sess.email ? sess.email.split("@")[0] : "")).trim();
+      if (!resolvedFullName) return;
+      const parts = resolvedFullName.split(/\s+/);
+      DATA.student.fullName = resolvedFullName;
+      DATA.student.firstName = parts[0] || resolvedFullName;
       DATA.student.shortName = parts.length > 1 ? `${parts[0]} ${parts[parts.length - 1][0]}.` : parts[0];
       DATA.student.idNumber = sess.studentId || (sess.guest ? "GUEST" : DATA.student.idNumber);
       DATA.student.dept = sess.dept || (sess.guest ? "Visitor" : "BSIT");
