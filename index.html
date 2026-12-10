@@ -2440,7 +2440,6 @@
       activity: [],
       settings: [
         { key: "emailReminders", label: "Due-date reminders by email", on: true },
-        { key: "smsReminders", label: "SMS reminders", on: false },
         { key: "scanSound", label: "Scan sound", on: false },
         { key: "reduceMotion", label: "Reduce motion", on: false },
         { key: "bellAlerts", label: "Notification bell alerts", on: true }
@@ -3816,27 +3815,6 @@
         return;
       }
 
-      if (key === "smsReminders") {
-        const nowStr = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-        openModal(`
-          <div style="max-width:320px;margin:0 auto;border:6px solid #16281F;border-radius:26px;background:#F3F4F0;overflow:hidden;box-shadow:0 16px 34px rgba(17,34,26,0.2);">
-            <div style="background:#16281F;color:#FFFFFF;padding:8px 16px;font-size:11px;display:flex;justify-content:space-between;align-items:center;">
-              <span>${esc(nowStr)}</span>
-              <span style="font-weight:700;color:#E8C678;">ACLC-LIB SMS</span>
-              <span>5G</span>
-            </div>
-            <div style="padding:16px;display:flex;flex-direction:column;gap:10px;">
-              <div style="font-size:10.5px;color:#65726B;text-align:center;">Today · ${esc(nowStr)}</div>
-              <div style="background:#FFFFFF;border:1px solid #E2E6DF;border-radius:16px 16px 16px 4px;padding:11px 13px;font-size:12.5px;color:#1B2A22;line-height:1.45;box-shadow:0 3px 10px rgba(0,0,0,0.05);">
-                <strong>[ACLC Library]</strong> Hi ${esc(DATA.student.firstName)}, reminder: "${esc(sampleLoan.title)}" is due ${esc(sampleLoan.dueDate)}. Return or renew via the portal.
-              </div>
-              <button type="button" class="p-btn" style="width:100%;" onclick="closeModal()">Close SMS Preview</button>
-            </div>
-          </div>
-        `);
-        return;
-      }
-
       if (key === "scanSound") {
         const played = playScanBeep();
         showToast(played ? "Beep! Kiosk scanner chime played." : "Scan sound simulated (audio blocked by browser).");
@@ -3844,9 +3822,12 @@
       }
 
       if (key === "reduceMotion") {
-        const cur = Boolean(DATA.settings.find((s) => s.key === "reduceMotion")?.on);
-        document.body.classList.toggle("reduce-motion", cur);
-        showToast(cur ? "Reduce motion active: transitions & animations minimized." : "Standard motion active: smooth transitions enabled.");
+        const setting = DATA.settings.find((s) => s.key === "reduceMotion");
+        if (setting) setting.on = true;
+        const cb = panelView.querySelector('input[data-act="toggle"][data-key="reduceMotion"]');
+        if (cb) cb.checked = true;
+        document.body.classList.add("reduce-motion");
+        showToast("Reduce motion enabled: transitions & animations minimized.");
         return;
       }
 
