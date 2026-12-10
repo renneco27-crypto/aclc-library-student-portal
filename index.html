@@ -4114,6 +4114,17 @@
           nb.classList.add("ringing");
         }
         if (DATA.settings.find((s) => s.key === "scanSound")?.on) playScanBeep();
+        if (DATA.student.fullName && DATA.student.fullName !== "Guest Visitor") {
+          fetch(`${API_BASE}/api/notifications/send`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              borrower_name: DATA.student.fullName,
+              title: `Email Due-Date Reminder: ${sampleLoan.title}`,
+              detail: `Sent to ${studentEmail} · Due ${sampleLoan.dueDate} (${sampleLoan.daysLeft}d left)`
+            })
+          }).catch(() => {});
+        }
         openModal(`
           <div style="border:1px solid #DDE2DA;border-radius:12px;overflow:hidden;background:#FFFFFF;">
             <div style="background:#16281F;color:#FAF7EE;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;">
@@ -4635,6 +4646,13 @@
       `);
       document.getElementById("markReadBtn").addEventListener("click", () => {
         DATA.notifications.forEach((n) => { n.unread = false; });
+        if (DATA.student.fullName && DATA.student.fullName !== "Guest Visitor") {
+          fetch(`${API_BASE}/api/notifications/mark-read`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ borrower_name: DATA.student.fullName })
+          }).catch(() => {});
+        }
         renderHomeData();
         closeModal();
         showToast("All notifications marked as read.");
@@ -5374,8 +5392,25 @@
           paid: Number(f.paid || 0) === 1,
           cover: resolveLocalCover(f.book_title, "")
         }));
+        if (Array.isArray(d.notifications)) {
+          window._seenNotifIds = window._seenNotifIds || new Set();
+          let gotNewUnread = false;
+          DATA.notifications = d.notifications.map((n) => {
+            const nid = String(n.id);
+            const unread = !n.is_read;
+            if (unread && window._seenNotifIds.size > 0 && !window._seenNotifIds.has(nid)) gotNewUnread = true;
+            window._seenNotifIds.add(nid);
+            return { id: nid, title: n.title || "Library Alert", detail: n.detail || "", unread };
+          });
+          if (gotNewUnread) {
+            const nb = document.getElementById("notifBtn");
+            if (nb) { nb.classList.remove("ringing"); void nb.offsetWidth; nb.classList.add("ringing"); }
+            if (DATA.settings.find((s) => s.key === "scanSound")?.on) playScanBeep();
+            showToast(DATA.notifications[0]?.title || "New library notification!");
+          }
+        }
         renderHomeData();
-        if (currentPanel !== "Home" && currentPanel !== "Admin") showPanel(currentPanel);
+        if (["My Loans", "Reservations", "Fines", "History"].includes(currentPanel)) showPanel(currentPanel);
       } catch (_) {}
     }
 
@@ -5646,6 +5681,7 @@
                 <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
                   <span class="p-tag ${isReturned ? "" : "warn"}">${isReturned ? "Returned" : "Not Returned Yet"}</span>
                   ${!isReturned ? `<button type="button" class="p-btn ghost" data-assign-fine="${esc(l.id)}" data-f-user="${esc(l.borrower_name)}" data-f-book="${esc(l.book_title)}" data-f-due="${esc(l.due_date || "")}">Assign Fine (₱50)</button>` : ""}
+                  ${!isReturned ? `<button type="button" class="p-btn ghost" data-send-email-rem="${esc(l.id)}" data-e-user="${esc(l.borrower_name)}" data-e-book="${esc(l.book_title)}" data-e-due="${esc(l.due_date || "")}">Send Email Reminder</button>` : ""}
                   ${openFine ? `<button type="button" class="p-btn" style="background:#B45309;" data-pay-print="${esc(openFine.id)}" data-p-user="${esc(l.borrower_name)}" data-p-book="${esc(openFine.book_title || l.book_title)}" data-p-amt="${esc(openFine.amount)}">Pay and Print</button>` : ""}
                   ${!isReturned ? `<button type="button" class="p-btn" data-mark-ret="${esc(l.id)}">Mark as Returned</button>` : ""}
                 </div>
@@ -5654,6 +5690,21 @@
           `);
 
           document.getElementById("lRefreshBtn")?.addEventListener("click", () => renderTab("loans"));
+          bodyEl.querySelectorAll("[data-send-email-rem]").forEach((btn) => {
+            btn.addEventListener("click", async () => {
+              const res = await apiJson("/api/notifications/send", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  borrower_name: btn.dataset.eUser,
+                  title: `Email Due-Date Reminder: ${btn.dataset.eBook}`,
+                  detail: `Due ${btn.dataset.eDue || "soon"} — return or renew to avoid ₱${DATA.library.finePerDay}/day overdue fine.`
+                })
+              });
+              if (res.ok) showToast(`Email due-date reminder sent to ${btn.dataset.eUser}'s bell!`);
+              else showToast(res.error || "Could not send reminder.");
+            });
+          });
           bodyEl.querySelectorAll("[data-assign-fine]").forEach((btn) => {
             btn.addEventListener("click", async () => {
               const rawAmt = prompt(`Assign overdue fine (₱) for ${btn.dataset.fUser}:`, "50");
@@ -5838,6 +5889,11 @@
       if (currentPanel !== "Home") showPanel(currentPanel);
     });
     hydrateFromSupabase().then(() => syncStudentLiveDashboard());
+    setInterval(() => {
+      if (!DATA.student.isGuest && !DATA.student.isAdmin && !document.hidden) {
+        syncStudentLiveDashboard();
+      }
+    }, 5000);
     if (window.location.pathname.endsWith("/admin") || window.location.hash === "#admin" || DATA.student.isAdmin) {
       document.body.classList.add("admin-mode");
       document.title = "ACLC Library — Librarian Admin Portal";
