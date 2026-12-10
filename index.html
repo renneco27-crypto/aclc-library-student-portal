@@ -1324,8 +1324,8 @@
       z-index: 70;
       opacity: 0;
       visibility: hidden;
-      transform: scale(0.2);
-      transition: transform 0.34s cubic-bezier(0.34, 1.4, 0.64, 1), opacity 0.2s ease, visibility 0s 0.34s;
+      transform: none;
+      transition: opacity 0.12s ease;
       background: linear-gradient(160deg, #192C22, #122119);
       border-radius: 14px;
       padding: 14px;
@@ -1336,8 +1336,8 @@
     .ai-widget.open {
       opacity: 1;
       visibility: visible;
-      transform: scale(1);
-      transition: transform 0.34s cubic-bezier(0.34, 1.4, 0.64, 1), opacity 0.2s ease;
+      transform: none;
+      transition: opacity 0.12s ease;
       box-shadow: 0 18px 44px rgba(8, 17, 12, 0.45);
     }
     .ai-close {
@@ -3659,15 +3659,9 @@
       function renderEntrance3d() {
         if (!entrance3d || !entRig) return;
         const clampedYaw = clamp(entYaw, -2, 2);
-        const pos = clampedYaw + 2; // 0..4
-        const i0 = Math.floor(pos);
-        const i1 = Math.min(4, i0 + 1);
-        const frac = pos - i0;
+        const activeFrame = clamp(Math.round(clampedYaw + 2), 0, 4);
         entImgs.forEach((img, idx) => {
-          let op = 0;
-          if (idx === i0) op = 1 - frac;
-          else if (idx === i1) op = frac;
-          img.style.opacity = op.toFixed(3);
+          img.style.opacity = idx === activeFrame ? "1" : "0";
           img.style.transform = "scale(1.06)";
         });
         const tiltY = clamp(-clampedYaw * 1.8, -3.6, 3.6);
