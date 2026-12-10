@@ -4502,8 +4502,14 @@
     });
 
     async function syncLocalBackend() {
+      const sess = getStudentSession();
+      const env = window.__ENV__ || {};
+      if (String(env.STORAGE_MODE || "").toLowerCase() === "supabase" && (!sess || !sess.accessToken)) {
+        return null;
+      }
       try {
-        const res = await fetch(`${API_BASE}/api/state/sync`);
+        const headers = (sess && sess.accessToken) ? { Authorization: `Bearer ${sess.accessToken}` } : {};
+        const res = await fetch(`${API_BASE}/api/state/sync`, { headers });
         if (!res.ok) return null;
         const snap = await res.json();
         if (!snap || !snap.ok) return null;
