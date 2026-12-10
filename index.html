@@ -3260,8 +3260,17 @@
           card("", fineRows +
           `<div class="p-row" style="justify-content:space-between"><span class="p-t">Total due ${php(total)}</span><button class="p-btn" data-act="pay" ${total <= 0 ? 'disabled style="opacity:.5"' : ""}>${total > 0 ? "Pay now" : "Settled"}</button></div>`);
       },
-      "Settings": () => head("Settings", "Choose how the library reaches you.") +
-        card("", DATA.settings.map((s) => `<label class="p-set">${esc(s.label)}<input type="checkbox" ${s.on ? "checked" : ""} data-act="toggle" data-key="${esc(s.key)}" data-t="${esc(s.label)}"></label>`).join("")),
+      "Settings": () => head("Settings", "Choose how the library reaches you and manage your account.") +
+        card("Preferences", DATA.settings.map((s) => `<label class="p-set">${esc(s.label)}<input type="checkbox" ${s.on ? "checked" : ""} data-act="toggle" data-key="${esc(s.key)}" data-t="${esc(s.label)}"></label>`).join("")) +
+        (!DATA.student.isGuest && !DATA.student.isAdmin ? card("Account Management", `
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+            <div>
+              <div class="p-t" style="color:#991B1B;">Delete Student Account</div>
+              <div class="p-s">Permanently remove your login (${esc(DATA.student.fullName)} · ${esc(DATA.student.idNumber)}) from the library portal.</div>
+            </div>
+            <button type="button" class="p-btn" style="background:#B91C1C;" data-act="delete-account">Delete Account</button>
+          </div>
+        `) : ""),
       "Recommended": () => {
         const extra = DATA.catalog.filter((c) => !DATA.recommendations.some((r) => r.title === c.title));
         const allRecs = [...DATA.recommendations.map((r) => ({ ...r, available: true })), ...extra];
@@ -3649,6 +3658,35 @@
           showPanel("Reservations");
         }
         showToast(`Reservation for ${title} cancelled.`);
+        return;
+      }
+      if (act === "delete-account") {
+        const sess = getStudentSession();
+        if (!sess || sess.guest) return;
+        if (!confirm(`Permanently delete your account (${DATA.student.fullName})? This cannot be undone.`)) return;
+        fetch(`${API_BASE}/api/auth/delete-account`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            user_id: sess.userId || "",
+            email: sess.email || "",
+            student_id: DATA.student.idNumber || ""
+          })
+        })
+          .then((r) => r.json())
+          .then((res) => {
+            if (res && res.ok) {
+              try {
+                localStorage.removeItem("aclc_student_session");
+                sessionStorage.removeItem("aclc_student_session");
+              } catch (_) {}
+              showToast("Account deleted. Redirecting to login...");
+              setTimeout(() => { window.location.href = "/login"; }, 700);
+            } else {
+              showToast((res && res.error) || "Could not delete account.");
+            }
+          })
+          .catch(() => showToast("Could not reach server to delete account."));
         return;
       }
       if (act === "pay") {

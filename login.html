@@ -1682,56 +1682,47 @@
               authSubmitBtn.disabled = false;
               return;
             }
-            // Strict Master Student Roster Gatekeeper (Part 1 & Part 2)
             const apiBase = window.location.protocol.startsWith('http') ? '' : 'http://127.0.0.1:8080';
-            const verRes = await fetch(`${apiBase}/api/roster/verify`, {
+            const regRes = await fetch(`${apiBase}/api/auth/register-student`, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ email, full_name: fullName, student_id: signupSid })
-            });
-            const verData = await verRes.json().catch(() => ({}));
-            if (!verRes.ok || !verData.found) {
-              showToast(verData.error || 'Student account not found');
-              authSubmitBtn.disabled = false;
-              return;
-            }
-            const rosterStudent = verData.student || {};
-            const verifiedSid = signupSid || rosterStudent.student_id || rawId;
-            const verifiedDept = dept || rosterStudent.course || 'BSIT';
-
-            const res = await fetch(`${cfg.url}/auth/v1/signup`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json', apikey: cfg.key },
               body: JSON.stringify({
                 email,
                 password,
-                data: { full_name: fullName, student_id: verifiedSid, dept: verifiedDept }
+                full_name: fullName,
+                student_id: signupSid || '',
+                dept: dept || 'BSIT'
               })
             });
-            const data = await res.json();
-            if (!res.ok) {
-              const errMsg = String(data.msg || data.error_description || 'Sign up failed.');
-              if (errMsg.toLowerCase().includes('already registered') || errMsg.toLowerCase().includes('already exists')) {
+            const regData = await regRes.json().catch(() => ({}));
+            if (!regRes.ok || !regData.ok) {
+              if (regRes.status === 409 || regData.exists) {
                 showToast('Account already registered, please sign in.');
                 setAuthMode('signin');
               } else {
-                showToast(errMsg);
+                showToast(regData.error || 'Could not create account.');
               }
               authSubmitBtn.disabled = false;
               return;
             }
-            const user = data.user || {};
-            if (data.access_token && user.id) {
-              await upsertMemberInSupabase(cfg, data.access_token, user.id, fullName, signupSid || rawId, dept);
-              showToast(`Account created for ${fullName}. Opening dashboard...`);
-              saveSessionAndRedirect({
-                email, fullName, studentId: signupSid || rawId, dept,
-                userId: user.id, accessToken: data.access_token, guest: false
-              });
-            } else {
-              showToast(`Check ${email} to confirm your account, then sign in.`);
-              authSubmitBtn.disabled = false;
-            }
+            // Immediately sign in with the newly confirmed Supabase account
+            const tokRes = await fetch(`${cfg.url}/auth/v1/token?grant_type=password`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', apikey: cfg.key },
+              body: JSON.stringify({ email, password })
+            });
+            const tokData = await tokRes.json().catch(() => ({}));
+            showToast(`Account created for ${fullName}! Opening dashboard...`);
+            saveSessionAndRedirect({
+              email,
+              fullName,
+              studentId: signupSid || rawId,
+              dept: dept || 'BSIT',
+              role: `Student · ${dept || 'BSIT'}`,
+              userId: regData.user_id || (tokData.user && tokData.user.id) || '',
+              accessToken: tokData.access_token || '',
+              guest: false
+            });
             return;
           } else {
             const res = await fetch(`${cfg.url}/auth/v1/token?grant_type=password`, {

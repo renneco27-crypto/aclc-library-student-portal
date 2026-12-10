@@ -480,6 +480,91 @@ def build_handler(root: Path, api_key: str, merged_env: dict, https_enabled: boo
                 st, res = supa.req("POST", "student_roster", {"student_id": student_id, "full_name": full_name, "email": email, "course": course})
                 return self._send_json({"ok": st < 400, "row": res, "error": res.get("message") if isinstance(res, dict) else None}, status=200 if st < 400 else st)
 
+            if path == "/api/auth/register-student":
+                try:
+                    data = self._read_json()
+                except Exception:
+                    return self._send_json({"ok": False, "error": "Invalid JSON body."}, status=400)
+                email = str(data.get("email") or "").strip().lower()
+                password = str(data.get("password") or "")
+                full_name = str(data.get("full_name") or "").strip()
+                student_id = str(data.get("student_id") or "").strip()
+                dept = str(data.get("dept") or "BSIT").strip() or "BSIT"
+                if not email or not password or not full_name:
+                    return self._send_json({"ok": False, "error": "Full Name, Email, and Password are required."}, status=400)
+                if len(password) < 6:
+                    return self._send_json({"ok": False, "error": "Password must be at least 6 characters."}, status=400)
+                if not supa.enabled:
+                    return self._send_json({"ok": False, "error": "Supabase is not configured."}, status=503)
+                # Create confirmed user via Supabase Admin Auth API
+                admin_req = urllib.request.Request(
+                    f"{supa.url}/auth/v1/admin/users",
+                    data=json.dumps({
+                        "email": email,
+                        "password": password,
+                        "email_confirm": True,
+                        "user_metadata": {"full_name": full_name, "student_id": student_id, "dept": dept},
+                    }).encode("utf-8"),
+                    headers={
+                        "apikey": supa.key,
+                        "Authorization": f"Bearer {supa.key}",
+                        "Content-Type": "application/json",
+                    },
+                    method="POST",
+                )
+                try:
+                    with urllib.request.urlopen(admin_req, timeout=15.0) as resp:
+                        user_obj = json.loads(resp.read().decode("utf-8"))
+                except urllib.error.HTTPError as exc:
+                    err_raw = exc.read().decode("utf-8", errors="ignore")
+                    if "already" in err_raw.lower() or "exists" in err_raw.lower() or exc.code == 422:
+                        return self._send_json({"ok": False, "exists": True, "error": "Account already registered, please sign in."}, status=409)
+                    return self._send_json({"ok": False, "error": err_raw or "Registration failed."}, status=exc.code)
+                uid = user_obj.get("id") or ""
+                if student_id:
+                    supa.req("POST", "student_roster", {"student_id": student_id, "full_name": full_name, "email": email, "course": dept})
+                if uid:
+                    supa.req("POST", "members?on_conflict=external_id", [{
+                        "external_id": f"student-{uid}",
+                        "student_id": student_id,
+                        "name": full_name,
+                        "dept": dept,
+                        "status": "Active",
+                        "auth_user_id": uid,
+                    }], prefer="resolution=merge-duplicates,return=minimal")
+                return self._send_json({"ok": True, "user_id": uid, "email": email, "full_name": full_name, "student_id": student_id, "dept": dept})
+
+            if path == "/api/auth/delete-account":
+                try:
+                    data = self._read_json()
+                except Exception:
+                    return self._send_json({"ok": False, "error": "Invalid JSON body."}, status=400)
+                user_id = str(data.get("user_id") or "").strip()
+                email = str(data.get("email") or "").strip().lower()
+                student_id = str(data.get("student_id") or "").strip()
+                if not user_id and not email:
+                    return self._send_json({"ok": False, "error": "user_id or email is required."}, status=400)
+                if not supa.enabled:
+                    return self._send_json({"ok": False, "error": "Supabase is not configured."}, status=503)
+                if user_id:
+                    del_req = urllib.request.Request(
+                        f"{supa.url}/auth/v1/admin/users/{urllib.parse.quote(user_id, safe='')}",
+                        headers={"apikey": supa.key, "Authorization": f"Bearer {supa.key}"},
+                        method="DELETE",
+                    )
+                    try:
+                        with urllib.request.urlopen(del_req, timeout=15.0):
+                            pass
+                    except urllib.error.HTTPError as exc:
+                        if exc.code != 404:
+                            return self._send_json({"ok": False, "error": f"Could not delete auth user ({exc.code})."}, status=exc.code)
+                    supa.req("DELETE", f"members?auth_user_id=eq.{urllib.parse.quote(user_id, safe='')}")
+                if student_id:
+                    supa.req("DELETE", f"student_roster?student_id=eq.{urllib.parse.quote(student_id, safe='')}")
+                if email:
+                    supa.req("DELETE", f"student_roster?email=eq.{urllib.parse.quote(email, safe='')}")
+                return self._send_json({"ok": True, "deleted": True})
+
             if path == "/api/roster/verify":
                 try:
                     data = self._read_json()
