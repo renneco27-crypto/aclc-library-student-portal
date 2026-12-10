@@ -3919,6 +3919,20 @@
       const studentEmail = sess.email || "student@aclc.ormoc";
 
       if (key === "emailReminders") {
+        DATA.notifications.unshift({
+          id: `email-${Date.now()}`,
+          title: `Email Due-Date Reminder: ${sampleLoan.title}`,
+          detail: `Sent to ${studentEmail} · Due ${sampleLoan.dueDate} (${sampleLoan.daysLeft}d left)`,
+          unread: true
+        });
+        renderHomeData();
+        const nb = document.getElementById("notifBtn");
+        if (nb) {
+          nb.classList.remove("ringing");
+          void nb.offsetWidth;
+          nb.classList.add("ringing");
+        }
+        if (DATA.settings.find((s) => s.key === "scanSound")?.on) playScanBeep();
         openModal(`
           <div style="border:1px solid #DDE2DA;border-radius:12px;overflow:hidden;background:#FFFFFF;">
             <div style="background:#16281F;color:#FAF7EE;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;">
