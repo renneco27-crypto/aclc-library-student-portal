@@ -480,7 +480,6 @@
 
     .profile-dropdown.open {
       display: block;
-      animation: fadeIn 0.15s ease;
     }
 
     .profile-dd-head {
@@ -5128,24 +5127,9 @@
         document.getElementById("profileDdRole").textContent = `${DATA.student.role} · ${DATA.student.idNumber}${sess && sess.email ? ` · ${sess.email}` : ""}`;
         document.getElementById("signOutPortalBtn").textContent = sess && !sess.guest ? "Sign Out / Switch Account" : "Sign In / Switch Account";
       }
-      const origRect = profileBtnEl ? profileBtnEl.getBoundingClientRect() : null;
-      if (open) {
-        profileDropdownEl.style.opacity = "0";
-        profileDropdownEl.classList.add("open");
-        profileBtnEl.setAttribute("aria-expanded", "true");
-        const modRect = profileDropdownEl.getBoundingClientRect();
-        runGenieMorph(1, origRect, modRect, DATA.student.firstName || "Profile", () => {
-          profileDropdownEl.style.opacity = "1";
-        });
-      } else if (profileDropdownEl.classList.contains("open")) {
-        const modRect = profileDropdownEl.getBoundingClientRect();
-        profileDropdownEl.style.opacity = "0";
-        profileBtnEl.setAttribute("aria-expanded", "false");
-        runGenieMorph(-1, origRect, modRect, DATA.student.firstName || "Profile", () => {
-          profileDropdownEl.classList.remove("open");
-          profileDropdownEl.style.opacity = "1";
-        });
-      }
+      profileDropdownEl.style.opacity = "1";
+      profileDropdownEl.classList.toggle("open", open);
+      profileBtnEl.setAttribute("aria-expanded", open ? "true" : "false");
     }
 
     profileBtnEl.addEventListener("click", (e) => {
