@@ -15,6 +15,8 @@ Features:
 """
 
 import argparse
+import base64
+import hashlib
 import datetime
 import http.server
 import json
@@ -288,6 +290,29 @@ def serve_file_with_range(handler, file_path: Path) -> bool:
                 break
             handler.wfile.write(chunk)
     return True
+
+
+def save_cover_to_server(root: Path, title: str, cover_url: str) -> str:
+    raw_url = str(cover_url or "").strip()
+    if not raw_url.startswith("data:image/"):
+        return raw_url
+    try:
+        header, b64 = raw_url.split(",", 1)
+        ext = "jpg"
+        if "image/png" in header:
+            ext = "png"
+        elif "image/webp" in header:
+            ext = "webp"
+        img_bytes = base64.b64decode(b64)
+        uploads_dir = root / "images" / "uploads"
+        uploads_dir.mkdir(parents=True, exist_ok=True)
+        slug = re.sub(r"[^a-z0-9]+", "-", (title or "book").lower()).strip("-")[:32] or "book"
+        digest = hashlib.sha1(img_bytes).hexdigest()[:10]
+        fname = f"{slug}-{digest}.{ext}"
+        (uploads_dir / fname).write_bytes(img_bytes)
+        return f"images/uploads/{fname}"
+    except Exception:
+        return raw_url
 
 
 def get_auto_approve_setting(supa: SupabaseAdminClient) -> bool:
@@ -946,7 +971,7 @@ def build_handler(root: Path, api_key: str, merged_env: dict, https_enabled: boo
                     "category": str(data.get("category") or "General").strip() or "General",
                     "copies": max(1, int(data.get("copies") or 1)),
                     "available": max(0, int(data.get("available") if data.get("available") is not None else (data.get("copies") or 1))),
-                    "cover_url": str(data.get("cover_url") or "").strip(),
+                    "cover_url": save_cover_to_server(root, title, data.get("cover_url") or ""),
                 }
                 st_code, row = supa.req("POST", "books", payload)
                 return self._send_json({"ok": st_code < 400, "book": row[0] if isinstance(row, list) and row else row}, status=200 if st_code < 400 else st_code)
@@ -958,7 +983,7 @@ def build_handler(root: Path, api_key: str, merged_env: dict, https_enabled: boo
                     return self._send_json({"ok": False, "error": "Invalid JSON body."}, status=400)
                 book_id = data.get("id")
                 title = str(data.get("title") or "").strip()
-                cover_url = str(data.get("cover_url") or "").strip()
+                cover_url = save_cover_to_server(root, title or f"book-{book_id}", data.get("cover_url") or "")
                 if not cover_url or (not book_id and not title):
                     return self._send_json({"ok": False, "error": "Book id/title and cover_url are required."}, status=400)
                 if title:
