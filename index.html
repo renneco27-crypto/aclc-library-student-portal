@@ -2630,11 +2630,7 @@
         if (amtEl) amtEl.textContent = php(fineTotal);
       }
       const cartBtn = document.getElementById("reserveCartBtn");
-      const cartCnt = document.getElementById("reserveCartCount");
-      if (cartBtn && cartCnt) {
-        cartCnt.textContent = (DATA.reserveCart || []).length;
-        cartBtn.style.display = (DATA.reserveCart || []).length > 0 ? "inline-flex" : "none";
-      }
+      if (cartBtn) cartBtn.style.display = "none";
 
       const resBadge = document.getElementById("sidebarResBadge");
       resBadge.textContent = activeRes.length;
@@ -4586,103 +4582,60 @@
       `);
     }
 
-    function addToReserveCart(book) {
+    async function addToReserveCart(book) {
       if (!book || !book.title) return;
-      if (!DATA.reserveCart.some((b) => b.title === book.title)) {
-        DATA.reserveCart.push(book);
-        renderHomeData();
-        showToast(`Added "${book.title}" to Reserve Cart (${DATA.reserveCart.length}).`);
-      } else {
-        showToast(`"${book.title}" is already in your Reserve Cart.`);
+      if (DATA.student.isGuest) { window.location.href = "/login"; return; }
+      if (DATA.student.isAdmin) { navigateTo("Admin"); return; }
+
+      if ((DATA.reservations || []).some((r) => r.active && r.title === book.title)) {
+        showToast(`"${book.title}" is already in your Reservations.`);
+        return;
       }
-    }
 
-    function openReserveCartModal() {
-      const items = DATA.reserveCart || [];
-      openModal(`
-        <h3 style="font-size:16.5px;font-weight:700;color:#1B2A22;margin-bottom:4px;">Reserve Cart (${items.length})</h3>
-        <p style="font-size:12px;color:#65726B;margin-bottom:12px;">Confirm your selected titles to enter the FIFO reservation queue.</p>
-        <div style="display:flex;flex-direction:column;gap:8px;max-height:220px;overflow-y:auto;margin-bottom:14px;">
-          ${items.length ? items.map((b, i) => `
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;background:#F6F8F5;border-radius:8px;">
-              <div>
-                <div style="font-size:12.5px;font-weight:700;color:#1B2A22;">${esc(b.title)}</div>
-                <div style="font-size:11px;color:#65726B;">${esc(b.author || "ACLC Collection")}</div>
-              </div>
-              <button type="button" class="p-btn ghost" style="padding:4px 8px;font-size:11px;" data-rm-cart="${i}">Remove</button>
-            </div>`).join("") : '<p class="p-s">Your Reserve Cart is empty.</p>'}
-        </div>
-        <div style="display:flex;gap:8px;">
-          <button type="button" class="p-btn ghost" style="flex:1;" onclick="closeModal()">Continue Browsing</button>
-          <button type="button" class="p-btn" id="lockReserveBtn" style="flex:1;" ${!items.length ? 'disabled style="opacity:.5"' : ""}>Lock and Reserve</button>
-        </div>
-      `);
+      // Client-Side Guardrail
+      const unpaid = getFineTotal();
+      if (unpaid > 0) {
+        openClearanceReceiptModal(unpaid);
+        return;
+      }
 
-      modalBody.querySelectorAll("[data-rm-cart]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          DATA.reserveCart.splice(Number(btn.dataset.rmCart), 1);
-          renderHomeData();
-          openReserveCartModal();
+      showToast(`Holding "${book.title}"…`);
+      try {
+        const resp = await fetch(`${API_BASE}/api/student/lock-reserve`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            student_name: DATA.student.fullName,
+            student_id: DATA.student.idNumber,
+            dept: DATA.student.dept,
+            items: [book]
+          })
         });
-      });
-
-      document.getElementById("lockReserveBtn")?.addEventListener("click", async () => {
-        // Client-Side Guardrail (Part 5A)
-        const unpaid = getFineTotal();
-        if (unpaid > 0) {
-          openClearanceReceiptModal(unpaid);
+        const res = await resp.json();
+        if (resp.status === 403 || res.blocked) {
+          openClearanceReceiptModal(res.unpaid_total || unpaid);
           return;
         }
-        const btn = document.getElementById("lockReserveBtn");
-        btn.disabled = true;
-        btn.textContent = "Locking…";
-        try {
-          const resp = await fetch(`${API_BASE}/api/student/lock-reserve`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              student_name: DATA.student.fullName,
-              student_id: DATA.student.idNumber,
-              dept: DATA.student.dept,
-              items: DATA.reserveCart
-            })
-          });
-          const res = await resp.json();
-          if (resp.status === 403 || res.blocked) {
-            openClearanceReceiptModal(res.unpaid_total || unpaid);
-            return;
-          }
-          if (!resp.ok || !res.ok) {
-            showToast(res.error || "Could not lock reservations.");
-            btn.disabled = false;
-            btn.textContent = "Lock and Reserve";
-            return;
-          }
-          DATA.reserveCart.forEach((b, idx) => {
-            DATA.reservations.unshift({
-              title: b.title,
-              author: b.author || "ACLC Collection",
-              queuePos: idx + 1,
-              estReady: "In FIFO Queue",
-              cover: b.cover || EMPTY_COVER_SVG,
-              active: true
-            });
-            pushActivity(b.title, "Locked & reserved in queue", "bookmark");
-          });
-          DATA.reserveCart = [];
-          renderHomeData();
-          closeModal();
-          showToast(`Locked & reserved ${res.count || items.length} title(s) in queue!`);
-          if (currentPanel === "Reservations") showPanel("Reservations");
-        } catch (err) {
-          showToast("Server unreachable — start serve_lan.py to sync reservations.");
-          btn.disabled = false;
-          btn.textContent = "Lock and Reserve";
+        if (!resp.ok || !res.ok) {
+          showToast(res.error || "Could not hold & reserve book.");
+          return;
         }
-      });
+        DATA.reservations.unshift({
+          title: book.title,
+          author: book.author || "ACLC Collection",
+          queuePos: (DATA.reservations || []).filter((r) => r.active).length + 1,
+          estReady: "In FIFO Queue",
+          cover: book.cover || EMPTY_COVER_SVG,
+          active: true
+        });
+        pushActivity(book.title, "Held & reserved in queue", "bookmark");
+        renderHomeData();
+        showToast(`Held & added "${book.title}" to Reservations!`);
+        if (currentPanel === "Reservations") showPanel("Reservations");
+      } catch (err) {
+        showToast("Server unreachable — start serve_lan.py to sync reservations.");
+      }
     }
-
-    document.getElementById("reserveCartBtn")?.addEventListener("click", openReserveCartModal);
 
     async function syncStudentLiveDashboard() {
       if (!DATA.student.fullName || DATA.student.fullName === "Guest Visitor") return;
