@@ -3019,8 +3019,19 @@
         e.preventDefault();
         handleScannedCode(document.getElementById("manualScanInput").value);
       });
-      document.getElementById("simBookScan").addEventListener("click", () => handleScannedCode("978-0547928227"));
-      document.getElementById("simQrScan").addEventListener("click", () => handleScannedCode(getStudentQrPayload()));
+      document.getElementById("simBookScan").addEventListener("click", () => {
+        const sample = DATA.catalog.find((b) => b.isbn) || DATA.catalog[0];
+        const code = sample ? (sample.isbn || sample.title) : "Clean Code";
+        const inp = document.getElementById("manualScanInput");
+        if (inp) inp.value = code;
+        handleScannedCode(code);
+      });
+      document.getElementById("simQrScan").addEventListener("click", () => {
+        const payload = getStudentQrPayload();
+        const inp = document.getElementById("manualScanInput");
+        if (inp) inp.value = payload;
+        handleScannedCode(payload);
+      });
     }
 
     document.getElementById("headerScanBtn").addEventListener("click", openScanModal);
@@ -4671,15 +4682,106 @@
           return;
         }
 
-        // TAB 5: Catalog & Books
+        // TAB 5: Catalog & Books (Add Book + Upload Cover Picture to Supabase)
         if (tab === "books") {
+          const resizeImageFileToDataUrl = (file) => new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => {
+              const img = new Image();
+              img.onload = () => {
+                const maxW = 320;
+                const scale = Math.min(1, maxW / img.width);
+                const c = document.createElement("canvas");
+                c.width = Math.max(1, Math.round(img.width * scale));
+                c.height = Math.max(1, Math.round(img.height * scale));
+                c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+                resolve(c.toDataURL("image/jpeg", 0.82));
+              };
+              img.onerror = reject;
+              img.src = reader.result;
+            };
+            reader.onerror = reject;
+            reader.readAsDataURL(file);
+          });
+
           const books = dedupeCatalog((ov.books || []).map((b) => ({ ...b, title: b.title || "Untitled" })));
-          bodyEl.innerHTML = card(`Catalog Books (${books.length} unique titles)`, books.slice(0, 60).map((b) => row(
+          let pendingCoverDataUrl = "";
+
+          bodyEl.innerHTML = card("Add Book & Cover Picture", `
+            <div class="adm-form">
+              <div class="adm-field"><label>Title</label><input class="adm-input" id="abTitle" placeholder="Clean Code" /></div>
+              <div class="adm-field"><label>Author</label><input class="adm-input" id="abAuthor" placeholder="Robert C. Martin" /></div>
+              <div class="adm-field"><label>ISBN</label><input class="adm-input" id="abIsbn" placeholder="978-0132350884" /></div>
+              <div class="adm-field"><label>Category</label><input class="adm-input" id="abCat" value="Computer Science" /></div>
+              <div class="adm-field"><label>Copies</label><input class="adm-input" id="abCopies" type="number" min="1" value="3" /></div>
+              <div class="adm-field"><label>Cover URL (optional)</label><input class="adm-input" id="abCoverUrl" placeholder="https://..." /></div>
+            </div>
+            <div class="adm-actions" style="align-items:center;">
+              <label class="p-btn ghost" style="cursor:pointer;">Upload Book Picture<input type="file" id="abCoverFile" accept="image/*" hidden /></label>
+              <img id="abCoverPreview" alt="Preview" style="width:34px;height:48px;object-fit:cover;border-radius:4px;border:1px solid #DDE2DA;display:none;" />
+              <button type="button" class="p-btn" id="abSaveBtn">Save Book to Catalog</button>
+            </div>
+          `) + card(`Catalog Books (${books.length} unique titles)`, books.slice(0, 60).map((b) => row(
             resolveLocalCover(b.title, b.cover_url),
             b.title,
             `${b.author || "ACLC Collection"} · ISBN ${b.isbn || "N/A"} · ${b.category || "General"}`,
-            `<span class="p-tag">${b.available ?? 1}/${b.copies ?? 1} avail</span>`
+            `<span class="p-tag">${b.available ?? 1}/${b.copies ?? 1} avail</span>` +
+            `<label class="p-btn ghost" style="cursor:pointer;">Add Picture<input type="file" accept="image/*" hidden data-cover-id="${esc(b.id)}" data-cover-title="${esc(b.title)}" /></label>`
           )).join(""));
+
+          document.getElementById("abCoverFile")?.addEventListener("change", async (e) => {
+            const f = e.target.files && e.target.files[0];
+            if (!f) return;
+            try {
+              pendingCoverDataUrl = await resizeImageFileToDataUrl(f);
+              const prev = document.getElementById("abCoverPreview");
+              if (prev) { prev.src = pendingCoverDataUrl; prev.style.display = "block"; }
+              showToast("Cover picture ready!");
+            } catch (_) { showToast("Could not read image file."); }
+          });
+
+          document.getElementById("abSaveBtn")?.addEventListener("click", async () => {
+            const title = document.getElementById("abTitle").value.trim();
+            if (!title) return showToast("Book title is required.");
+            const cover_url = pendingCoverDataUrl || document.getElementById("abCoverUrl").value.trim();
+            const res = await apiJson("/api/admin/books", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                title,
+                author: document.getElementById("abAuthor").value.trim() || "ACLC Collection",
+                isbn: document.getElementById("abIsbn").value.trim(),
+                category: document.getElementById("abCat").value.trim() || "General",
+                copies: Number(document.getElementById("abCopies").value || 1),
+                cover_url
+              })
+            });
+            if (res.ok) {
+              showToast(`Added "${title}" to catalog!`);
+              hydrateFromSupabase();
+              renderTab("books");
+            } else showToast(res.error || "Could not save book.");
+          });
+
+          bodyEl.querySelectorAll("[data-cover-title]").forEach((inp) => {
+            inp.addEventListener("change", async (e) => {
+              const f = e.target.files && e.target.files[0];
+              if (!f) return;
+              try {
+                const dataUrl = await resizeImageFileToDataUrl(f);
+                const res = await apiJson("/api/admin/book-cover", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ id: Number(inp.dataset.coverId), title: inp.dataset.coverTitle, cover_url: dataUrl })
+                });
+                if (res.ok) {
+                  showToast(`Updated cover picture for "${inp.dataset.coverTitle}"!`);
+                  hydrateFromSupabase();
+                  renderTab("books");
+                } else showToast(res.error || "Could not update cover.");
+              } catch (_) { showToast("Could not process image."); }
+            });
+          });
         }
       }
 

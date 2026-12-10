@@ -344,7 +344,7 @@ def build_handler(root: Path, api_key: str, merged_env: dict, https_enabled: boo
     class UnifiedPortalHandler(BaseHandler):
         def _read_json(self) -> dict:
             length = int(self.headers.get("Content-Length", "0") or "0")
-            body = self.rfile.read(min(length, 131072))
+            body = self.rfile.read(min(length, 1048576))
             return json.loads(body.decode("utf-8")) if body else {}
 
         def do_GET(self) -> None:
@@ -618,6 +618,43 @@ def build_handler(root: Path, api_key: str, merged_env: dict, https_enabled: boo
                 else:
                     return self._send_json({"ok": False, "error": "fine_id or borrower_name required."}, status=400)
                 return self._send_json({"ok": st < 400, "paid_at": now_iso, "updated": row}, status=200 if st < 400 else st)
+
+            if path == "/api/admin/books":
+                try:
+                    data = self._read_json()
+                except Exception:
+                    return self._send_json({"ok": False, "error": "Invalid JSON body."}, status=400)
+                title = str(data.get("title") or "").strip()
+                if not title:
+                    return self._send_json({"ok": False, "error": "Book title is required."}, status=400)
+                payload = {
+                    "title": title,
+                    "author": str(data.get("author") or "ACLC Collection").strip(),
+                    "isbn": str(data.get("isbn") or "").strip(),
+                    "category": str(data.get("category") or "General").strip() or "General",
+                    "copies": max(1, int(data.get("copies") or 1)),
+                    "available": max(0, int(data.get("available") if data.get("available") is not None else (data.get("copies") or 1))),
+                    "cover_url": str(data.get("cover_url") or "").strip(),
+                }
+                st_code, row = supa.req("POST", "books", payload)
+                return self._send_json({"ok": st_code < 400, "book": row[0] if isinstance(row, list) and row else row}, status=200 if st_code < 400 else st_code)
+
+            if path == "/api/admin/book-cover":
+                try:
+                    data = self._read_json()
+                except Exception:
+                    return self._send_json({"ok": False, "error": "Invalid JSON body."}, status=400)
+                book_id = data.get("id")
+                title = str(data.get("title") or "").strip()
+                cover_url = str(data.get("cover_url") or "").strip()
+                if not cover_url or (not book_id and not title):
+                    return self._send_json({"ok": False, "error": "Book id/title and cover_url are required."}, status=400)
+                if title:
+                    q = urllib.parse.quote(title, safe="")
+                    st_code, row = supa.req("PATCH", f"books?title=eq.{q}", {"cover_url": cover_url})
+                else:
+                    st_code, row = supa.req("PATCH", f"books?id=eq.{book_id}", {"cover_url": cover_url})
+                return self._send_json({"ok": st_code < 400, "updated": row}, status=200 if st_code < 400 else st_code)
 
             if path == "/api/admin/return-loan":
                 try:
