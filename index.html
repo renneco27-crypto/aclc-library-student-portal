@@ -2403,7 +2403,15 @@
         shelves: ["Fiction", "Fantasy", "History", "Science", "Self-Help", "Philosophy", "Reference", "Study Rooms"]
       },
       notifications: [],
-      heroBooks: [],
+      heroBooks: [
+        { title: "The Secret History", author: "Donna Tartt", shelf: "Floor 2 · Aisle B4", isbn: "978-1400031702", cover: "images/the-secret-history.jpg", available: true },
+        { title: "Atomic Habits", author: "James Clear", shelf: "Floor 1 · Self-Growth A2", isbn: "978-0735211292", cover: "images/atomic-habits.jpg", available: true },
+        { title: "1984", author: "George Orwell", shelf: "Floor 2 · Classics C1", isbn: "978-0451524935", cover: "images/1984.jpg", available: true },
+        { title: "The Hobbit", author: "J.R.R. Tolkien", shelf: "Floor 2 · Fantasy F1", isbn: "978-0547928227", cover: "images/the-hobbit.svg", available: true },
+        { title: "Educated", author: "Tara Westover", shelf: "Floor 1 · Memoir M3", isbn: "978-0399590504", cover: "images/educated.svg", available: true },
+        { title: "The Alchemist", author: "Paulo Coelho", shelf: "Floor 2 · Fiction F4", isbn: "978-0062315007", cover: "images/the-alchemist.jpg", available: true },
+        { title: "Walden", author: "Henry David Thoreau", shelf: "Floor 2 · Nature N1", isbn: "978-0807014257", cover: "images/walden.jpg", available: true }
+      ],
       recommendations: [],
       loans: [],
       reservations: [],
@@ -4234,9 +4242,7 @@
 
     function populateHomeShelvesFromCatalog() {
       if (!DATA.catalog.length) return;
-      DATA.heroBooks = DATA.catalog.slice(0, 7);
       DATA.recommendations = DATA.catalog.slice(0, 8);
-      renderCarousel();
       renderRecommendations();
     }
 
@@ -4257,13 +4263,26 @@
       "images/collage-08.jpg",
       "images/collage-09.jpg",
       "images/collage-10.jpg",
+      "images/the-secret-history.jpg",
+      "images/atomic-habits.jpg",
+      "images/1984.jpg",
+      "images/the-alchemist.jpg",
+      "images/walden.jpg",
+      "images/sapiens.jpg",
+      "images/deep-work.jpg",
       "images/pine-and-starlight.jpg",
       "images/nocturne.jpg",
       "images/obsidian-crown.jpg",
       "images/ancient-lore.jpg",
       "images/crimson-garden.jpg",
       "images/the-night-circus.jpg",
-      "images/misty-pines.jpg"
+      "images/misty-pines.jpg",
+      "images/the-hobbit.svg",
+      "images/educated.svg",
+      "images/dune.svg",
+      "images/the-midnight-library.svg",
+      "images/stormy-peaks.svg",
+      "images/the-silent-patient.svg"
     ];
 
     const KNOWN_TITLE_COVERS = {
