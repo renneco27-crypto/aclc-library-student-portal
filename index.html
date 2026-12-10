@@ -2255,7 +2255,7 @@
                   </svg>
                   <span>Scan Book</span>
                 </button>
-                <button class="qa-tile" onclick="showToast('Listening... Say a title or author.')">
+                <button class="qa-tile" id="qaVoiceBtn">
                   <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
                     <rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0014 0M12 19v3"/>
                   </svg>
@@ -2814,16 +2814,186 @@
     const modalBody = document.getElementById("modalBody");
     let activeScanCleanup = null;
 
-    function openModal(html, onClose) {
+    // macOS Genie Effect Engine (Per-Scanline Bezier Funnel Mesh Warper — Dashboard Light Theme)
+    const genieCanvas = document.createElement("canvas");
+    genieCanvas.id = "genieCanvas";
+    genieCanvas.style.cssText = "position:fixed;inset:0;z-index:260;pointer-events:none;display:none;";
+    document.body.appendChild(genieCanvas);
+    const gCtx = genieCanvas.getContext("2d");
+
+    let lastClickTarget = null;
+    let lastModalOrigin = null;
+    let genieRaf = null;
+    document.addEventListener("pointerdown", (e) => {
+      const trg = e.target.closest("button, a, .qa-tile, .book-3d, .rec-item, .p-row");
+      if (trg && !modalOverlay.contains(trg)) lastClickTarget = trg;
+    }, true);
+
+    function genieRoundedRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + w - r, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+      ctx.lineTo(x + w, y + h - r);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      ctx.lineTo(x + r, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+    }
+
+    function buildGenieSnapshot(w, h, titleText) {
+      const dpr = window.devicePixelRatio || 1;
+      const off = document.createElement("canvas");
+      off.width = Math.max(1, Math.round(w * dpr));
+      off.height = Math.max(1, Math.round(h * dpr));
+      const c = off.getContext("2d");
+      c.scale(dpr, dpr);
+      genieRoundedRect(c, 0, 0, w, h, 16);
+      const grad = c.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0, "rgba(255, 255, 255, 0.97)");
+      grad.addColorStop(1, "rgba(244, 247, 242, 0.98)");
+      c.fillStyle = grad;
+      c.fill();
+      c.lineWidth = 1.4;
+      c.strokeStyle = "rgba(22, 40, 31, 0.16)";
+      c.stroke();
+
+      c.fillStyle = "#16281F";
+      c.font = "700 15px Inter, sans-serif";
+      c.fillText((titleText || "ACLC Library").slice(0, 34), 20, 32);
+      c.strokeStyle = "rgba(22, 40, 31, 0.08)";
+      c.beginPath();
+      c.moveTo(18, 46);
+      c.lineTo(w - 18, 46);
+      c.stroke();
+      for (let r = 0; r < 3; r++) {
+        const ry = 60 + r * 38;
+        if (ry + 26 > h - 10) break;
+        genieRoundedRect(c, 18, ry, w - 36, 26, 8);
+        c.fillStyle = "rgba(22, 40, 31, 0.05)";
+        c.fill();
+      }
+      return off;
+    }
+
+    function genieBezier(p0, p1, p2, p3, t) {
+      const u = 1 - t;
+      return u*u*u*p0 + 3*u*u*t*p1 + 3*u*t*t*p2 + t*t*t*p3;
+    }
+
+    function runGenieMorph(direction, originRect, modRect, titleText, onDone) {
+      if (document.body.classList.contains("reduce-motion") || !modRect || modRect.width < 10 || modRect.height < 10) {
+        if (onDone) onDone();
+        return;
+      }
+      if (genieRaf) cancelAnimationFrame(genieRaf);
+      const dpr = window.devicePixelRatio || 1;
+      genieCanvas.width = Math.round(window.innerWidth * dpr);
+      genieCanvas.height = Math.round(window.innerHeight * dpr);
+      genieCanvas.style.width = window.innerWidth + "px";
+      genieCanvas.style.height = window.innerHeight + "px";
+      genieCanvas.style.display = "block";
+      gCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const tex = buildGenieSnapshot(modRect.width, modRect.height, titleText);
+      const s1cx = originRect.left + originRect.width * 0.5;
+      const s1cy = originRect.top + originRect.height * 0.5;
+      const halfW = Math.min(28, Math.max(14, originRect.width * 0.25));
+      const s1xL = s1cx - halfW;
+      const s1xR = s1cx + halfW;
+      const fromTop = s1cy < (modRect.top + modRect.height * 0.5);
+      const anchorY = fromTop ? modRect.top : modRect.bottom;
+      const duration = 310;
+      const t0 = performance.now();
+
+      function sampleWalls(y, bend) {
+        const span = s1cy - anchorY;
+        const rawT = Math.abs(span) < 1 ? 0 : (y - anchorY) / span;
+        const clampedT = Math.max(0, Math.min(1, rawT));
+        const lP0 = modRect.left, lP1 = modRect.left + (s1xL - modRect.left) * 0.12, lP2 = s1xL + (modRect.left - s1xL) * 0.35, lP3 = s1xL;
+        const rP0 = modRect.right, rP1 = modRect.right - (modRect.right - s1xR) * 0.42, rP2 = s1xR + (modRect.right - s1xR) * 0.14, rP3 = s1xR;
+        const cL = genieBezier(lP0, lP1, lP2, lP3, clampedT);
+        const cR = genieBezier(rP0, rP1, rP2, rP3, clampedT);
+        return {
+          xL: modRect.left + (cL - modRect.left) * bend,
+          xR: modRect.right + (cR - modRect.right) * bend
+        };
+      }
+
+      function step(now) {
+        const raw = Math.max(0, Math.min(1, (now - t0) / duration));
+        const progress = direction === 1 ? raw : 1 - raw;
+        const eased = progress < 0.5 ? 4 * progress * progress * progress : 1 - Math.pow(-2 * progress + 2, 3) / 2;
+        gCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+
+        if (progress > 0.002 && progress < 0.998) {
+          const bend = Math.pow(1 - eased, 0.65);
+          const slideT = Math.pow(eased, 0.85);
+          const topY = s1cy + (modRect.top - s1cy) * slideT;
+          const botY = s1cy + (modRect.bottom - s1cy) * Math.min(1, slideT * 1.16);
+          const curH = Math.max(2, botY - topY);
+          const slices = Math.ceil(curH / 2);
+
+          gCtx.save();
+          gCtx.globalAlpha = Math.min(1, progress * 7.5);
+          for (let i = 0; i < slices; i++) {
+            const v = i / slices;
+            const y = topY + v * curH;
+            const ny = topY + ((i + 1) / slices) * curH;
+            const sh = Math.max(1.4, ny - y + 0.5);
+            const { xL, xR } = sampleWalls(y, bend);
+            const sw = Math.max(2, xR - xL);
+            gCtx.drawImage(tex, 0, v * tex.height, tex.width, Math.max(1, tex.height / slices), xL, y, sw, sh);
+          }
+          gCtx.restore();
+        }
+
+        if (raw < 1) {
+          genieRaf = requestAnimationFrame(step);
+        } else {
+          genieRaf = null;
+          gCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+          genieCanvas.style.display = "none";
+          if (onDone) onDone();
+        }
+      }
+      genieRaf = requestAnimationFrame(step);
+    }
+
+    function openModal(html, onClose, originEl) {
       if (activeScanCleanup) { activeScanCleanup(); activeScanCleanup = null; }
       modalBody.innerHTML = html;
-      modalOverlay.classList.add("open");
       activeScanCleanup = onClose || null;
+      const modalCardEl = modalOverlay.querySelector(".modal-box") || modalOverlay.firstElementChild;
+      const trigger = originEl || lastClickTarget || document.activeElement;
+      const rect = trigger && trigger.getBoundingClientRect ? trigger.getBoundingClientRect() : null;
+      lastModalOrigin = (rect && rect.width > 0 && rect.height > 0)
+        ? rect
+        : { left: window.innerWidth / 2 - 40, top: 40, width: 80, height: 36 };
+
+      if (modalCardEl) modalCardEl.style.opacity = "0";
+      modalOverlay.classList.add("open");
+      const modRect = modalCardEl ? modalCardEl.getBoundingClientRect() : null;
+      const titleEl = modalBody.querySelector("h3, h2");
+      runGenieMorph(1, lastModalOrigin, modRect, titleEl ? titleEl.textContent : "ACLC Library", () => {
+        if (modalCardEl) modalCardEl.style.opacity = "1";
+      });
     }
 
     function closeModal() {
       if (activeScanCleanup) { activeScanCleanup(); activeScanCleanup = null; }
-      modalOverlay.classList.remove("open");
+      if (!modalOverlay.classList.contains("open")) return;
+      const modalCardEl = modalOverlay.querySelector(".modal-box") || modalOverlay.firstElementChild;
+      const modRect = modalCardEl ? modalCardEl.getBoundingClientRect() : null;
+      const titleEl = modalBody.querySelector("h3, h2");
+      if (modalCardEl) modalCardEl.style.opacity = "0";
+      const fallbackRect = { left: window.innerWidth / 2 - 40, top: 40, width: 80, height: 36 };
+      runGenieMorph(-1, lastModalOrigin || fallbackRect, modRect, titleEl ? titleEl.textContent : "ACLC Library", () => {
+        modalOverlay.classList.remove("open");
+        if (modalCardEl) modalCardEl.style.opacity = "1";
+      });
     }
 
     document.getElementById("modalClose").addEventListener("click", closeModal);
@@ -4374,13 +4544,26 @@
     }
     function openAI() {
       placeAI();
+      aiPanel.style.opacity = "0";
       aiPanel.classList.add("open");
       fab.classList.add("active");
-      setTimeout(() => aiInput.focus({ preventScroll: true }), 200);
+      const modRect = aiPanel.getBoundingClientRect();
+      const origRect = fab.getBoundingClientRect();
+      runGenieMorph(1, origRect, modRect, "AI Librarian", () => {
+        aiPanel.style.opacity = "1";
+        setTimeout(() => aiInput.focus({ preventScroll: true }), 60);
+      });
     }
     function closeAI() {
-      aiPanel.classList.remove("open");
+      if (!aiPanel.classList.contains("open")) return;
+      const modRect = aiPanel.getBoundingClientRect();
+      const origRect = fab.getBoundingClientRect();
+      aiPanel.style.opacity = "0";
       fab.classList.remove("active");
+      runGenieMorph(-1, origRect, modRect, "AI Librarian", () => {
+        aiPanel.classList.remove("open");
+        aiPanel.style.opacity = "1";
+      });
     }
     function focusAI() {
       if (aiPanel.classList.contains("open")) return closeAI();
@@ -4419,7 +4602,148 @@
         showToast("All notifications marked as read.");
       });
     });
-    document.getElementById("micBtn").addEventListener("click", () => showToast("Voice search ready..."));
+    function levenshtein(a, b) {
+      const m = a.length, n = b.length;
+      const dp = Array.from({ length: m + 1 }, (_, i) => [i]);
+      for (let j = 1; j <= n; j++) dp[0][j] = j;
+      for (let i = 1; i <= m; i++) {
+        for (let j = 1; j <= n; j++) {
+          dp[i][j] = a[i - 1] === b[j - 1]
+            ? dp[i - 1][j - 1]
+            : 1 + Math.min(dp[i - 1][j], dp[i][j - 1], dp[i - 1][j - 1]);
+        }
+      }
+      return dp[m][n];
+    }
+
+    function findClosestCatalogMatch(spokenText) {
+      const q = String(spokenText || "").trim().toLowerCase();
+      if (!q) return null;
+      const pool = dedupeCatalog([...DATA.catalog, ...DATA.heroBooks, ...DATA.recommendations]);
+      if (!pool.length) return null;
+      const qTokens = q.split(/\s+/).filter(Boolean);
+      let best = null, bestScore = 0;
+      for (const b of pool) {
+        const title = String(b.title || "").trim();
+        const author = String(b.author || "").trim();
+        const tl = title.toLowerCase();
+        const al = author.toLowerCase();
+        if (tl.includes(q) || al.includes(q)) return { book: b, query: title, score: 1 };
+        const words = `${tl} ${al}`.split(/[^a-z0-9]+/).filter(Boolean);
+        let hits = 0;
+        for (const qt of qTokens) {
+          if (words.some((w) => w.includes(qt) || levenshtein(qt, w) <= Math.max(1, Math.floor(qt.length / 3)))) hits++;
+        }
+        const tokScore = hits / Math.max(1, qTokens.length);
+        const dist = levenshtein(q, tl.slice(0, Math.max(q.length, 12)));
+        const simScore = Math.max(0, 1 - dist / Math.max(q.length, tl.length, 1));
+        const score = Math.max(tokScore * 0.85, simScore);
+        if (score > bestScore) { bestScore = score; best = b; }
+      }
+      return best && bestScore >= 0.38 ? { book: best, query: best.title, score: bestScore } : null;
+    }
+
+    function applyVoiceQueryWithTyping(rawText, matchObj) {
+      const targetText = matchObj ? matchObj.query : String(rawText || "").trim();
+      if (!targetText) return;
+      const headerSearch = document.getElementById("searchInput");
+      navigateTo("Search");
+      let i = 0;
+      const typeTimer = setInterval(() => {
+        i = Math.min(targetText.length, i + Math.max(1, Math.ceil(targetText.length / 12)));
+        const slice = targetText.slice(0, i);
+        if (headerSearch) headerSearch.value = slice;
+        const ps = document.getElementById("pSearch");
+        if (ps) {
+          ps.value = slice;
+          document.getElementById("pResults").innerHTML = results(slice);
+        }
+        if (i >= targetText.length) clearInterval(typeTimer);
+      }, 28);
+    }
+
+    function openVoiceSearchModal(originEl) {
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      let rec = null;
+      let stopped = false;
+
+      const stopVoice = () => {
+        stopped = true;
+        try { rec?.stop(); } catch (_) {}
+      };
+
+      openModal(`
+        <h3 style="font-size:16px;font-weight:700;color:#1B2A22;margin-bottom:4px;">Search by Voice</h3>
+        <p style="font-size:12px;color:#65726B;margin-bottom:12px;">Speak a book title, author, or topic — Chrome/Edge Speech API will type the closest match.</p>
+        <div style="background:#112018;border-radius:12px;padding:18px;text-align:center;color:#FAF7EE;margin-bottom:12px;">
+          <div style="width:48px;height:48px;margin:0 auto 10px;border-radius:50%;background:rgba(232,198,120,0.2);border:2px solid #E8C678;display:flex;align-items:center;justify-content:center;color:#E8C678;">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0014 0M12 19v3"/>
+            </svg>
+          </div>
+          <div id="voiceStatusTxt" style="font-size:13px;font-weight:600;color:#E8C678;">${SpeechRec ? "Listening… speak now" : "Browser Speech API unavailable — type below"}</div>
+          <div id="voiceHeardTxt" style="font-size:12px;color:#CFE0D6;margin-top:6px;min-height:18px;"></div>
+        </div>
+        <form id="voiceFallbackForm" style="display:flex;gap:6px;">
+          <input id="voiceManualInput" type="text" placeholder="Heard text or closest book title…" style="flex:1;padding:9px 11px;border:1px solid #DDE2DA;border-radius:8px;font-size:12.5px;" />
+          <button type="submit" class="p-btn">Search</button>
+        </form>
+      `, stopVoice, originEl);
+
+      const statusEl = document.getElementById("voiceStatusTxt");
+      const heardEl = document.getElementById("voiceHeardTxt");
+      const manualEl = document.getElementById("voiceManualInput");
+
+      document.getElementById("voiceFallbackForm")?.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const q = (manualEl?.value || "").trim();
+        if (!q) return;
+        const match = findClosestCatalogMatch(q);
+        closeModal();
+        applyVoiceQueryWithTyping(q, match);
+      });
+
+      if (!SpeechRec) return;
+      try {
+        rec = new SpeechRec();
+        rec.lang = "en-US";
+        rec.interimResults = true;
+        rec.maxAlternatives = 3;
+        rec.onresult = (ev) => {
+          let interim = "", finalTxt = "";
+          for (let k = ev.resultIndex; k < ev.results.length; k++) {
+            const tr = ev.results[k][0]?.transcript || "";
+            if (ev.results[k].isFinal) finalTxt += tr;
+            else interim += tr;
+          }
+          const heard = (finalTxt || interim).trim();
+          if (heardEl) heardEl.textContent = heard ? `"${heard}"` : "";
+          if (manualEl && heard) manualEl.value = heard;
+          if (finalTxt.trim() && !stopped) {
+            const match = findClosestCatalogMatch(finalTxt.trim());
+            if (statusEl) statusEl.textContent = match ? `Closest match: ${match.query}` : `Searching "${finalTxt.trim()}"…`;
+            setTimeout(() => {
+              closeModal();
+              applyVoiceQueryWithTyping(finalTxt.trim(), match);
+            }, 350);
+          }
+        };
+        rec.onerror = (ev) => {
+          if (statusEl) statusEl.textContent = `Mic error (${ev.error || "blocked"}) — type below to search.`;
+        };
+        rec.onend = () => {
+          if (!stopped && statusEl && statusEl.textContent.startsWith("Listening")) {
+            statusEl.textContent = "Stopped listening. Click Search or type below.";
+          }
+        };
+        rec.start();
+      } catch (_) {
+        if (statusEl) statusEl.textContent = "Could not start mic — type below to search.";
+      }
+    }
+
+    document.getElementById("micBtn").addEventListener("click", (e) => openVoiceSearchModal(e.currentTarget));
+    document.getElementById("qaVoiceBtn")?.addEventListener("click", (e) => openVoiceSearchModal(e.currentTarget));
 
     // Wire Quick Action Renew Loans button
     const renewQa = document.querySelector(".qa-tile");
@@ -4698,8 +5022,24 @@
         document.getElementById("profileDdRole").textContent = `${DATA.student.role} · ${DATA.student.idNumber}${sess && sess.email ? ` · ${sess.email}` : ""}`;
         document.getElementById("signOutPortalBtn").textContent = sess && !sess.guest ? "Sign Out / Switch Account" : "Sign In / Switch Account";
       }
-      profileDropdownEl.classList.toggle("open", open);
-      profileBtnEl.setAttribute("aria-expanded", open ? "true" : "false");
+      const origRect = profileBtnEl ? profileBtnEl.getBoundingClientRect() : null;
+      if (open) {
+        profileDropdownEl.style.opacity = "0";
+        profileDropdownEl.classList.add("open");
+        profileBtnEl.setAttribute("aria-expanded", "true");
+        const modRect = profileDropdownEl.getBoundingClientRect();
+        runGenieMorph(1, origRect, modRect, DATA.student.firstName || "Profile", () => {
+          profileDropdownEl.style.opacity = "1";
+        });
+      } else if (profileDropdownEl.classList.contains("open")) {
+        const modRect = profileDropdownEl.getBoundingClientRect();
+        profileDropdownEl.style.opacity = "0";
+        profileBtnEl.setAttribute("aria-expanded", "false");
+        runGenieMorph(-1, origRect, modRect, DATA.student.firstName || "Profile", () => {
+          profileDropdownEl.classList.remove("open");
+          profileDropdownEl.style.opacity = "1";
+        });
+      }
     }
 
     profileBtnEl.addEventListener("click", (e) => {
