@@ -1814,6 +1814,10 @@
     .adm-empty-ico { width: 44px; height: 44px; border-radius: 50%; background: #EBF1E9; color: #16281F; display: grid; place-items: center; margin-bottom: 2px; }
     .adm-empty-t { font-size: 13.5px; font-weight: 700; color: #16281F; }
     .adm-empty-s { font-size: 12px; color: #5E6B64; max-width: 340px; line-height: 1.45; }
+    .adm-empty.compact { padding: 16px 12px; gap: 5px; width: 100%; }
+    .adm-empty.compact .adm-empty-ico { width: 34px; height: 34px; }
+    .adm-empty.compact .adm-empty-t { font-size: 12.5px; }
+    .adm-empty.compact .adm-empty-s { font-size: 11px; }
     .sk-glint { position: relative; overflow: hidden; background: #EAEFEA; border-radius: 7px; }
     .sk-glint::after { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 20%, rgba(255,255,255,0.8) 48%, rgba(232,198,120,0.22) 54%, transparent 80%); transform: translateX(-100%); animation: skShimmer 1.35s ease-in-out infinite; }
     @keyframes skShimmer { 100% { transform: translateX(100%); } }
@@ -2497,6 +2501,14 @@
     const php = (n) => `₱${Number(n || 0).toFixed(2)}`;
     const getFineTotal = () => DATA.fines.reduce((sum, f) => sum + (f.paid ? 0 : Number(f.amount || 0)), 0);
     const getActiveReservations = () => DATA.reservations.filter((r) => r.active);
+    const emptyBox = (title, sub, svgInner, compact = false) => `
+      <div class="adm-empty${compact ? " compact" : ""}">
+        <div class="adm-empty-ico">
+          <svg width="${compact ? 16 : 20}" height="${compact ? 16 : 20}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">${svgInner}</svg>
+        </div>
+        <div class="adm-empty-t">${esc(title)}</div>
+        <div class="adm-empty-s">${esc(sub)}</div>
+      </div>`;
     const getUnreadNotifs = () => DATA.notifications.filter((n) => n.unread);
     const getTimeGreeting = () => {
       const h = new Date().getHours();
@@ -2697,7 +2709,7 @@
             <div class="due-date">${esc(l.dueDate)}</div>
           </div>
         </div>
-      `).join("") : `<p style="font-size:12px;color:#65726B;padding:12px 0;">No active loans right now.</p>`;
+      `).join("") : emptyBox("No Active Loans", "Borrowed books and due dates appear here.", '<path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/>', true);
 
       // Reservations card
       const primaryRes = DATA.reservations[0];
@@ -2714,7 +2726,7 @@
           </div>`;
         cancelResBtn.textContent = "Cancel Reservation";
       } else {
-        resContent.innerHTML = `<p style="font-size:12px;color:#65726B;padding:14px 0;">No active reservations right now.</p>`;
+        resContent.innerHTML = emptyBox("No Active Reservations", "Hold any catalog book to join the queue.", '<path d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2z"/>', true);
         cancelResBtn.textContent = primaryRes ? "Restore Reservation" : "Browse Catalog";
       }
 
@@ -2730,7 +2742,7 @@
           </div>
           <span class="act-time">${esc(a.time)}</span>
         </div>
-      `).join("") : `<p style="font-size:12px;color:#65726B;padding:10px 0;">No recent activity yet.</p>`;
+      `).join("") : emptyBox("No Recent Activity", "Holds, renewals, and returns show up here.", '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>', true);
 
       renderMiniQr();
     }
@@ -3322,13 +3334,13 @@
           `<span class="p-tag warn">Not Returned Yet</span>` +
           `<span class="p-tag ${l.daysLeft <= 2 ? "warn" : ""}">${l.daysLeft} days left</span>` +
           `<button class="p-btn ghost" data-act="renew" data-t="${esc(l.title)}" ${l.renewed ? 'disabled style="opacity:.5"' : ""}>${l.renewed ? "Renewed" : "Renew"}</button>`
-        )).join("") : '<p class="p-s">No active loans right now.</p>'),
+        )).join("") : emptyBox("No Active Loans Right Now", "Browse the catalog or scan a book at the kiosk to borrow.", '<path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/>')),
       "Reservations": () => {
         const list = getActiveReservations();
         return head("Reservations", "We hold a reserved book for 24 hours once it comes back.") +
           card("", list.length
             ? list.map((r) => row(r.cover, r.title, `${r.author} · You are #${r.queuePos} in line · Est. ready ${r.estReady}`, `<button class="p-btn ghost" data-act="cancel" data-t="${esc(r.title)}">Cancel</button>`)).join("")
-            : '<p class="p-s">No active reservations. Search the catalog to reserve a book.</p>');
+            : emptyBox("No Active Reservations", "Place a hold on any catalog book to reserve your spot in line.", '<path d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2z"/>'));
       },
       "Search": () => head("Search", "Type, speak, or scan a barcode. Availability updates live.") +
         `<input class="p-search" id="pSearch" placeholder="Search by title, author, or ISBN..." autocomplete="off">` +
@@ -3499,7 +3511,7 @@
         `<div class="p-grid">${DATA.student.stats.map(([v, l]) => card("", `<div class="p-stat">${esc(v)}</div><div class="p-s">${esc(l)}</div>`)).join("")}</div>` +
         card("Recently returned", DATA.readingHistory.length
           ? DATA.readingHistory.map((h) => row(h.cover, h.title, h.author, `<span class="p-s">${esc(h.returnedMonth)}</span>`)).join("")
-          : '<p class="p-s">No returned books yet.</p>'),
+          : emptyBox("No Returned Books Yet", "Completed book loans and reading history will appear here.", '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>')),
       "Fines": () => {
         const total = getFineTotal();
         const fineRows = DATA.fines.length
@@ -3509,7 +3521,7 @@
               f.paid ? `${f.detail} · Paid` : f.detail,
               `<span class="p-tag ${f.paid ? "" : "warn"}">${f.paid ? "Paid" : php(f.amount)}</span>`
             )).join("")
-          : '<p class="p-s" style="padding-bottom:8px;">No unpaid or past library fines.</p>';
+          : emptyBox("No Unpaid or Past Fines", "You are all clear! Return books on time to keep your clearance active.", '<path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>');
         return head("Fines", `Fines are worked out automatically at ₱${DATA.library.finePerDay} per day overdue.`) +
           card("", fineRows +
           `<div class="p-row" style="justify-content:space-between"><span class="p-t">Total due ${php(total)}</span><button class="p-btn" data-act="pay" ${total <= 0 ? 'disabled style="opacity:.5"' : ""}>${total > 0 ? "Pay now" : "Settled"}</button></div>`);
