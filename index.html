@@ -3216,16 +3216,21 @@
       },
       "History": () => head("History", "Everything you have read with us.") +
         `<div class="p-grid">${DATA.student.stats.map(([v, l]) => card("", `<div class="p-stat">${esc(v)}</div><div class="p-s">${esc(l)}</div>`)).join("")}</div>` +
-        card("Recently returned", DATA.readingHistory.map((h) => row(h.cover, h.title, h.author, `<span class="p-s">${esc(h.returnedMonth)}</span>`)).join("")),
+        card("Recently returned", DATA.readingHistory.length
+          ? DATA.readingHistory.map((h) => row(h.cover, h.title, h.author, `<span class="p-s">${esc(h.returnedMonth)}</span>`)).join("")
+          : '<p class="p-s">No returned books yet.</p>'),
       "Fines": () => {
         const total = getFineTotal();
+        const fineRows = DATA.fines.length
+          ? DATA.fines.map((f) => row(
+              f.cover,
+              f.title,
+              f.paid ? `${f.detail} · Paid` : f.detail,
+              `<span class="p-tag ${f.paid ? "" : "warn"}">${f.paid ? "Paid" : php(f.amount)}</span>`
+            )).join("")
+          : '<p class="p-s" style="padding-bottom:8px;">No unpaid or past library fines.</p>';
         return head("Fines", `Fines are worked out automatically at ₱${DATA.library.finePerDay} per day overdue.`) +
-          card("", DATA.fines.map((f) => row(
-            f.cover,
-            f.title,
-            f.paid ? `${f.detail} · Paid` : f.detail,
-            `<span class="p-tag ${f.paid ? "" : "warn"}">${f.paid ? "Paid" : php(f.amount)}</span>`
-          )).join("") +
+          card("", fineRows +
           `<div class="p-row" style="justify-content:space-between"><span class="p-t">Total due ${php(total)}</span><button class="p-btn" data-act="pay" ${total <= 0 ? 'disabled style="opacity:.5"' : ""}>${total > 0 ? "Pay now" : "Settled"}</button></div>`);
       },
       "Settings": () => head("Settings", "Choose how the library reaches you.") +
