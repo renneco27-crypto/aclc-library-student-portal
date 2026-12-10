@@ -3944,7 +3944,7 @@
       "History": () => head("History", "Everything you have read and done with us.") +
         `<div class="p-grid">${DATA.student.stats.map(([v, l]) => card("", `<div class="p-stat">${esc(v)}</div><div class="p-s">${esc(l)}</div>`)).join("")}</div>` +
         card("Recently returned", DATA.readingHistory.length
-          ? DATA.readingHistory.map((h) => row(h.cover, h.title, h.author, `<span class="p-s">${esc(h.returnedMonth)}</span>`)).join("")
+          ? DATA.readingHistory.map((h) => row(h.cover, h.title, h.author, `<span class="p-tag">Returned</span><span class="p-s">${esc(h.returnedMonth)}</span>`)).join("")
           : emptyBox("No Returned Books Yet", "Completed book loans and reading history will appear here.", '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>')) +
         card(`Recent Activity (${DATA.activity.length})`, DATA.activity.length
           ? DATA.activity.map((a) => `
@@ -4496,10 +4496,11 @@
         }
         DATA.loans.splice(idx, 1);
         const returnedMonth = new Date().toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+        const catMatch = (DATA.catalog || []).find((b) => String(b.title || "").toLowerCase() === String(loan.title || "").toLowerCase());
         DATA.readingHistory.unshift({
           title: loan.title,
-          author: loan.author || "ACLC Collection",
-          cover: loan.cover || EMPTY_COVER_SVG,
+          author: catMatch?.author || "ACLC Collection",
+          cover: loan.cover || catMatch?.cover || EMPTY_COVER_SVG,
           returnedMonth
         });
         DATA.student.stats = [
@@ -6022,18 +6023,25 @@
         const allLoans = d.loans || [];
         const activeLoans = allLoans.filter((l) => !l.returned_at && String(l.status || "").toLowerCase() !== "returned");
         const returnedLoans = allLoans.filter((l) => Boolean(l.returned_at) || String(l.status || "").toLowerCase() === "returned");
-        DATA.readingHistory = returnedLoans.map((l) => ({
-          title: l.book_title,
-          author: l.borrower_name || "ACLC Collection",
-          cover: resolveLocalCover(l.book_title, l.cover_url),
-          returnedMonth: l.returned_at ? new Date(l.returned_at).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }) : "Returned"
-        }));
+        const genreCounts = {};
+        DATA.readingHistory = returnedLoans.map((l) => {
+          const catMatch = (DATA.catalog || []).find((b) => String(b.title || "").toLowerCase() === String(l.book_title || "").toLowerCase());
+          const g = catMatch?.genre || "Academic";
+          genreCounts[g] = (genreCounts[g] || 0) + 1;
+          return {
+            title: l.book_title,
+            author: catMatch?.author || "ACLC Collection",
+            cover: resolveLocalCover(l.book_title, l.cover_url || catMatch?.cover),
+            returnedMonth: l.returned_at ? new Date(l.returned_at).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }) : "Returned"
+          };
+        });
         const curYear = new Date().getFullYear();
         const thisYearCount = returnedLoans.filter((l) => !l.returned_at || new Date(l.returned_at).getFullYear() === curYear).length;
+        const topGenre = Object.entries(genreCounts).sort((a, b) => b[1] - a[1])[0]?.[0] || "—";
         DATA.student.stats = [
           [String(returnedLoans.length), "Books read"],
           [String(thisYearCount), "This year"],
-          [returnedLoans.length ? "Academic" : "—", "Top genre"]
+          [returnedLoans.length ? topGenre : "—", "Top genre"]
         ];
         DATA.loans = activeLoans.map((l) => {
           const dueMs = new Date(l.due_date).getTime();
@@ -6041,7 +6049,7 @@
           return {
             dbId: l.id,
             title: l.book_title,
-            author: l.borrower_name || "ACLC Collection",
+            author: ((DATA.catalog || []).find((b) => String(b.title || "").toLowerCase() === String(l.book_title || "").toLowerCase())?.author) || l.borrower_name || "ACLC Collection",
             dueDate: l.due_date,
             daysLeft,
             cover: resolveLocalCover(l.book_title, l.cover_url),
