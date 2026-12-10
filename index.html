@@ -430,6 +430,14 @@
       justify-content: center;
     }
     .notif-badge[hidden] { display: none; }
+    @keyframes bellRing {
+      0%, 100% { transform: rotate(0deg); }
+      20% { transform: rotate(14deg); }
+      40% { transform: rotate(-12deg); }
+      60% { transform: rotate(8deg); }
+      80% { transform: rotate(-5deg); }
+    }
+    .notif-btn.ringing svg { animation: bellRing 0.55s ease; transform-origin: 50% 15%; }
 
     .profile-trigger {
       display: flex;
@@ -2422,7 +2430,8 @@
         { key: "emailReminders", label: "Due-date reminders by email", on: true },
         { key: "smsReminders", label: "SMS reminders", on: false },
         { key: "scanSound", label: "Scan sound", on: false },
-        { key: "reduceMotion", label: "Reduce motion", on: false }
+        { key: "reduceMotion", label: "Reduce motion", on: false },
+        { key: "bellAlerts", label: "Notification bell alerts", on: true }
       ]
     };
 
@@ -3826,6 +3835,26 @@
         const cur = Boolean(DATA.settings.find((s) => s.key === "reduceMotion")?.on);
         document.body.classList.toggle("reduce-motion", cur);
         showToast(cur ? "Reduce motion active: transitions & animations minimized." : "Standard motion active: smooth transitions enabled.");
+        return;
+      }
+
+      if (key === "bellAlerts") {
+        const templates = [
+          { title: `Due-Date Alert: ${sampleLoan.title}`, detail: `Due ${sampleLoan.dueDate} — return or renew to avoid ₱${DATA.library.finePerDay}/day fine.` },
+          { title: "Reservation Ready for Pickup", detail: "Your held book is ready at the ACLC Circulation Desk (held for 24h)." },
+          { title: "Clearance Reminder", detail: "Check My Loans & Fines to keep your library clearance active." }
+        ];
+        const pick = templates[DATA.notifications.length % templates.length];
+        DATA.notifications.unshift({ id: `sim-${Date.now()}`, title: pick.title, detail: pick.detail, unread: true });
+        renderHomeData();
+        const nb = document.getElementById("notifBtn");
+        if (nb) {
+          nb.classList.remove("ringing");
+          void nb.offsetWidth;
+          nb.classList.add("ringing");
+        }
+        if (DATA.settings.find((s) => s.key === "scanSound")?.on) playScanBeep();
+        showToast(`New notification sent to bell: "${pick.title}"`);
       }
     }
 
@@ -4126,13 +4155,13 @@
       openModal(`
         <h3 style="font-size:16px;font-weight:700;color:#1B2A22;margin-bottom:10px;">Notifications</h3>
         <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px;">
-          ${DATA.notifications.map((n) => `
-            <div style="padding:10px;border-radius:8px;background:${n.unread ? "#EEF3EA" : "#F3F4F0"};">
+          ${DATA.notifications.length ? DATA.notifications.map((n) => `
+            <div style="padding:10px;border-radius:8px;background:${n.unread ? "#EEF3EA" : "#F3F4F0"};border-left:3px solid ${n.unread ? "#C8A95C" : "transparent"};">
               <div style="font-size:12.5px;font-weight:700;color:#1B2A22;">${esc(n.title)}</div>
               <div style="font-size:11.5px;color:#65726B;margin-top:2px;">${esc(n.detail)}</div>
-            </div>`).join("")}
+            </div>`).join("") : `<p style="font-size:12.5px;color:#65726B;text-align:center;padding:14px 0;">You're all caught up — no notifications yet.</p>`}
         </div>
-        <button id="markReadBtn" style="width:100%;padding:9px;background:#1B3025;color:#FFF;border-radius:8px;font-size:12px;font-weight:600;">Mark all as read</button>
+        <button id="markReadBtn" style="width:100%;padding:9px;background:#1B3025;color:#FFF;border-radius:8px;font-size:12px;font-weight:600;" ${!DATA.notifications.length ? 'disabled style="width:100%;padding:9px;background:#1B3025;color:#FFF;border-radius:8px;font-size:12px;font-weight:600;opacity:.5;"' : ""}>Mark all as read</button>
       `);
       document.getElementById("markReadBtn").addEventListener("click", () => {
         DATA.notifications.forEach((n) => { n.unread = false; });
