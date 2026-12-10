@@ -2931,15 +2931,16 @@
       const halfW = Math.min(28, Math.max(14, originRect.width * 0.25));
       const s1xL = s1cx - halfW;
       const s1xR = s1cx + halfW;
-      const fromTop = s1cy < modRect.top;
-      const anchorY = fromTop ? modRect.top : modRect.bottom;
+      const midY = modRect.top + modRect.height * 0.5;
+      const fromTop = s1cy < midY;
+      const anchorY = fromTop ? modRect.bottom : modRect.top;
+      const pinchY = fromTop ? Math.min(s1cy, modRect.top - 36) : Math.max(s1cy, modRect.bottom + 36);
       const duration = 380;
       const t0 = performance.now();
 
       function sampleWalls(y, bend) {
-        const rawSpan = s1cy - anchorY;
-        const span = Math.abs(rawSpan) < 60 ? (rawSpan < 0 ? -60 : 60) : rawSpan;
-        const rawT = (y - anchorY) / span;
+        const span = pinchY - anchorY;
+        const rawT = Math.abs(span) < 1 ? 0 : (y - anchorY) / span;
         const clampedT = Math.max(0, Math.min(1, rawT));
         const lP0 = modRect.left, lP1 = modRect.left + (s1xL - modRect.left) * 0.12, lP2 = s1xL + (modRect.left - s1xL) * 0.35, lP3 = s1xL;
         const rP0 = modRect.right, rP1 = modRect.right - (modRect.right - s1xR) * 0.42, rP2 = s1xR + (modRect.right - s1xR) * 0.14, rP3 = s1xR;
