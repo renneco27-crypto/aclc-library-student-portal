@@ -3405,6 +3405,7 @@
       const entrance3d = document.getElementById("t3dEntrance3d");
       const entRig = document.getElementById("t3dEntRig");
       const entImgs = entrance3d ? Array.from(entrance3d.querySelectorAll(".t3d-ent-img")) : [];
+      const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
       let entYaw = 0, entTargetYaw = 0, entPitch = 0, entTargetPitch = 0, entDragging = false, entDragStartX = 0, entDragStartY = 0, entStartYaw = 0, entStartPitch = 0;
 
       function renderEntrance3d() {
@@ -3520,7 +3521,6 @@
       let animId = null;
       let wheelLockUntil = 0;
 
-      const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
       const easeInOutCubic = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
       const fmt = (sec) => `0:${String(Math.max(0, Math.round(sec))).padStart(2, "0")}`;
 
