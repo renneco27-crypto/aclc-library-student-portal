@@ -1627,6 +1627,18 @@
     body.guest-mode #sidebarNav .nav-item:not([data-nav="Home"]):not([data-nav="Search"]) {
       display: none !important;
     }
+    body:not(.admin-mode) #sidebarNav .nav-item[data-nav="Admin"],
+    body:not(.admin-mode) [data-dd-nav="Admin"] {
+      display: none !important;
+    }
+    body.admin-mode #sidebarNav .nav-item:not([data-nav="Admin"]):not([data-nav="Search"]):not([data-nav="Settings"]) {
+      display: none !important;
+    }
+    body.admin-mode #sidebarHelpBtn,
+    body.admin-mode #aiFabBtn,
+    body.admin-mode #reserveCartBtn {
+      display: none !important;
+    }
     .panel-view > * { animation: panelIn 0.32s cubic-bezier(0.22,1,0.36,1) both; }
     .panel-view > *:nth-child(2) { animation-delay: 0.05s; }
     .panel-view > *:nth-child(3) { animation-delay: 0.1s; }
@@ -4012,7 +4024,10 @@
       DATA.student.dept = sess.dept || (sess.guest ? "Visitor" : "BSIT");
       DATA.student.role = sess.guest ? "Guest Visitor" : (sess.role || `Student · ${DATA.student.dept}`);
       DATA.student.isGuest = Boolean(sess.guest);
+      DATA.student.isAdmin = Boolean(sess.isAdmin || String(sess.email || "").toLowerCase() === "test@aclc.ormoc");
       document.body.classList.toggle("guest-mode", DATA.student.isGuest);
+      document.body.classList.toggle("admin-mode", DATA.student.isAdmin);
+      if (DATA.student.isAdmin) document.title = "ACLC Library — Librarian Admin Portal";
       if (sess.photoUrl) {
         DATA.student.photoUrl = sess.photoUrl;
       } else if (!sess.guest) {
@@ -4681,7 +4696,11 @@
       if (currentPanel !== "Home") showPanel(currentPanel);
     });
     hydrateFromSupabase().then(() => syncStudentLiveDashboard());
-    if (window.location.pathname.endsWith("/admin") || window.location.hash === "#admin") navigateTo("Admin");
+    if (window.location.pathname.endsWith("/admin") || window.location.hash === "#admin" || DATA.student.isAdmin) {
+      document.body.classList.add("admin-mode");
+      document.title = "ACLC Library — Librarian Admin Portal";
+      navigateTo("Admin");
+    }
     else if (window.location.pathname.endsWith("/3d-library") || window.location.hash === "#3d-library") navigateTo("3D Library");
   </script>
 </body>
