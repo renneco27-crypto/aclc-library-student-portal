@@ -760,6 +760,24 @@ def build_handler(root: Path, api_key: str, merged_env: dict, https_enabled: boo
                     "fine_assigned": any_fine,
                 })
 
+            if path == "/api/student/cancel-reserve":
+                try:
+                    data = self._read_json()
+                except Exception:
+                    return self._send_json({"ok": False, "error": "Invalid JSON body."}, status=400)
+                res_id = data.get("reservation_id")
+                student_name = str(data.get("student_name") or "").strip()
+                book_title = str(data.get("book_title") or "").strip()
+                if res_id:
+                    st, row = supa.req("PATCH", f"reservations?id=eq.{int(res_id)}", {"status": "Cancelled"})
+                elif student_name and book_title:
+                    qn = urllib.parse.quote(student_name, safe="")
+                    qt = urllib.parse.quote(book_title, safe="")
+                    st, row = supa.req("PATCH", f"reservations?requester_name=eq.{qn}&book_title=eq.{qt}&status=eq.Pending", {"status": "Cancelled"})
+                else:
+                    return self._send_json({"ok": False, "error": "reservation_id or student_name + book_title required."}, status=400)
+                return self._send_json({"ok": st < 400, "updated": row}, status=200 if st < 400 else st)
+
             if path == "/api/admin/approve-issue":
                 try:
                     data = self._read_json()

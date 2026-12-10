@@ -4056,12 +4056,22 @@
         return;
       }
       if (act === "cancel") {
-        const res = DATA.reservations.find((r) => r.title === title && r.active);
+        const idx = DATA.reservations.findIndex((r) => r.title === title && r.active);
+        const res = idx >= 0 ? DATA.reservations[idx] : null;
         if (res) {
-          res.active = false;
+          DATA.reservations.splice(idx, 1);
           pushActivity(res.title, "Reservation cancelled", "bookmark");
           renderHomeData();
           showPanel("Reservations");
+          fetch(`${API_BASE}/api/student/cancel-reserve`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              reservation_id: res.dbId || undefined,
+              student_name: DATA.student.fullName,
+              book_title: res.title
+            })
+          }).catch(() => {});
         }
         showToast(`Reservation for ${title} cancelled.`);
         return;
