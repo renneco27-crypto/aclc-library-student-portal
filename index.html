@@ -1822,6 +1822,27 @@
     .sk-pill { width: 76px; height: 26px; border-radius: 999px; flex-shrink: 0; }
     .sk-cover { width: 36px; height: 50px; border-radius: 5px; flex-shrink: 0; }
     .sk-stat { width: 64%; height: 26px; margin-bottom: 8px; }
+    .voice-stage { background: linear-gradient(180deg, #F7F9F5 0%, #EFF4ED 100%); border: 1px solid #DDE5DC; border-radius: 16px; padding: 22px 18px 18px; text-align: center; margin-bottom: 12px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+    .voice-orb-wrap { position: relative; width: 68px; height: 68px; display: grid; place-items: center; }
+    .voice-orb-ring { position: absolute; inset: 0; border-radius: 50%; border: 1.5px solid rgba(22, 40, 31, 0.22); opacity: 0; pointer-events: none; }
+    .voice-stage.is-listening .voice-orb-ring { animation: voicePulse 1.6s cubic-bezier(0.2, 0.8, 0.3, 1) infinite; }
+    .voice-stage.is-listening .voice-orb-ring.r2 { animation-delay: 0.55s; }
+    @keyframes voicePulse { 0% { transform: scale(0.85); opacity: 0.75; } 100% { transform: scale(1.48); opacity: 0; } }
+    .voice-orb { position: relative; z-index: 1; width: 56px; height: 56px; border-radius: 50%; background: #16281F; color: #E8C678; display: grid; place-items: center; box-shadow: 0 8px 20px rgba(22, 40, 31, 0.22); transition: transform 0.18s ease, background 0.18s ease; }
+    .voice-orb:hover { transform: scale(1.05); background: #1F3A2B; }
+    .voice-bars { display: inline-flex; align-items: center; gap: 3px; height: 14px; opacity: 0.35; }
+    .voice-bars span { width: 3px; height: 4px; border-radius: 99px; background: #1F3A2B; transition: height 0.15s ease; }
+    .voice-stage.is-listening .voice-bars { opacity: 1; }
+    .voice-stage.is-listening .voice-bars span { animation: voiceEq 0.75s ease-in-out infinite alternate; }
+    .voice-stage.is-listening .voice-bars span:nth-child(2) { animation-delay: 0.15s; }
+    .voice-stage.is-listening .voice-bars span:nth-child(3) { animation-delay: 0.3s; }
+    .voice-stage.is-listening .voice-bars span:nth-child(4) { animation-delay: 0.2s; }
+    .voice-stage.is-listening .voice-bars span:nth-child(5) { animation-delay: 0.4s; }
+    @keyframes voiceEq { from { height: 4px; } to { height: 14px; } }
+    .voice-status { font-size: 13px; font-weight: 700; color: #16281F; }
+    .voice-heard { font-size: 12.5px; color: #526158; min-height: 18px; max-width: 100%; overflow-wrap: anywhere; }
+    .voice-match-pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 99px; background: #16281F; color: #E8C678; font-size: 11.5px; font-weight: 600; cursor: pointer; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
     .p-set { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-top: 1px solid #EEF0EC; font-size: 13px; color: #1B2A22; }
     .p-set:first-of-type { border-top: 0; }
     body.reduce-motion *, body.reduce-motion *::before, body.reduce-motion *::after { transition-duration: 0.01s !important; animation-duration: 0.01s !important; }
@@ -4762,80 +4783,137 @@
       const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
       let rec = null;
       let stopped = false;
+      let listening = false;
 
       const stopVoice = () => {
         stopped = true;
+        listening = false;
         try { rec?.stop(); } catch (_) {}
       };
 
       openModal(`
-        <h3 style="font-size:16px;font-weight:700;color:#1B2A22;margin-bottom:4px;">Search by Voice</h3>
-        <p style="font-size:12px;color:#65726B;margin-bottom:12px;">Speak a book title, author, or topic — Chrome/Edge Speech API will type the closest match.</p>
-        <div style="background:#112018;border-radius:12px;padding:18px;text-align:center;color:#FAF7EE;margin-bottom:12px;">
-          <div style="width:48px;height:48px;margin:0 auto 10px;border-radius:50%;background:rgba(232,198,120,0.2);border:2px solid #E8C678;display:flex;align-items:center;justify-content:center;color:#E8C678;">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0014 0M12 19v3"/>
-            </svg>
+        <h3 style="font-size:16px;font-weight:700;color:#16281F;margin-bottom:3px;">Search by Voice</h3>
+        <p style="font-size:12px;color:#5E6B64;margin-bottom:12px;">Tap the microphone to speak a title or author — matches closest syllable automatically.</p>
+        <div class="voice-stage" id="voiceStage">
+          <div class="voice-orb-wrap">
+            <span class="voice-orb-ring"></span>
+            <span class="voice-orb-ring r2"></span>
+            <button type="button" class="voice-orb" id="voiceOrbBtn" aria-label="Toggle microphone listening">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0014 0M12 19v3"/>
+              </svg>
+            </button>
           </div>
-          <div id="voiceStatusTxt" style="font-size:13px;font-weight:600;color:#E8C678;">${SpeechRec ? "Listening… speak now" : "Browser Speech API unavailable — type below"}</div>
-          <div id="voiceHeardTxt" style="font-size:12px;color:#CFE0D6;margin-top:6px;min-height:18px;"></div>
+          <div class="voice-bars" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
+          <div class="voice-status" id="voiceStatusTxt" aria-live="polite">${SpeechRec ? "Listening… speak now" : "Type a book title or author below"}</div>
+          <div class="voice-heard" id="voiceHeardTxt" aria-live="polite"></div>
+          <button type="button" class="voice-match-pill" id="voiceMatchPill" style="display:none;"></button>
         </div>
-        <form id="voiceFallbackForm" style="display:flex;gap:6px;">
-          <input id="voiceManualInput" type="text" placeholder="Heard text or closest book title…" style="flex:1;padding:9px 11px;border:1px solid #DDE2DA;border-radius:8px;font-size:12.5px;" />
-          <button type="submit" class="p-btn">Search</button>
+        <form id="voiceFallbackForm" style="display:flex;gap:8px;align-items:center;">
+          <label for="voiceManualInput" class="sr-only">Search catalog by spoken or typed query</label>
+          <input id="voiceManualInput" type="search" autocomplete="off" placeholder="Speak or type title / author…" style="flex:1;padding:9px 12px;border:1px solid #D7E0D6;border-radius:10px;font-size:13px;background:#FAFBF9;color:#16281F;" />
+          <button type="submit" class="p-btn" style="padding:9px 16px;border-radius:10px;">Search</button>
         </form>
       `, stopVoice, originEl);
 
+      const stageEl = document.getElementById("voiceStage");
+      const orbBtn = document.getElementById("voiceOrbBtn");
       const statusEl = document.getElementById("voiceStatusTxt");
       const heardEl = document.getElementById("voiceHeardTxt");
+      const matchPill = document.getElementById("voiceMatchPill");
       const manualEl = document.getElementById("voiceManualInput");
+
+      const submitVoiceQuery = (q) => {
+        const clean = String(q || "").trim();
+        if (!clean) return;
+        const match = findClosestCatalogMatch(clean);
+        closeModal();
+        applyVoiceQueryWithTyping(clean, match);
+      };
+
+      manualEl?.addEventListener("keydown", (ev) => {
+        if (ev.key === "Enter") {
+          if (ev.isComposing || ev.keyCode === 229) return;
+        }
+      });
+      manualEl?.addEventListener("input", () => {
+        const m = findClosestCatalogMatch(manualEl.value);
+        if (m && matchPill) {
+          matchPill.textContent = `Closest: ${m.query} →`;
+          matchPill.style.display = "inline-flex";
+          matchPill.onclick = () => submitVoiceQuery(m.query);
+        } else if (matchPill) {
+          matchPill.style.display = "none";
+        }
+      });
 
       document.getElementById("voiceFallbackForm")?.addEventListener("submit", (e) => {
         e.preventDefault();
-        const q = (manualEl?.value || "").trim();
-        if (!q) return;
-        const match = findClosestCatalogMatch(q);
-        closeModal();
-        applyVoiceQueryWithTyping(q, match);
+        submitVoiceQuery(manualEl?.value);
       });
 
-      if (!SpeechRec) return;
-      try {
-        rec = new SpeechRec();
-        rec.lang = "en-US";
-        rec.interimResults = true;
-        rec.maxAlternatives = 3;
-        rec.onresult = (ev) => {
-          let interim = "", finalTxt = "";
-          for (let k = ev.resultIndex; k < ev.results.length; k++) {
-            const tr = ev.results[k][0]?.transcript || "";
-            if (ev.results[k].isFinal) finalTxt += tr;
-            else interim += tr;
-          }
-          const heard = (finalTxt || interim).trim();
-          if (heardEl) heardEl.textContent = heard ? `"${heard}"` : "";
-          if (manualEl && heard) manualEl.value = heard;
-          if (finalTxt.trim() && !stopped) {
-            const match = findClosestCatalogMatch(finalTxt.trim());
-            if (statusEl) statusEl.textContent = match ? `Closest match: ${match.query}` : `Searching "${finalTxt.trim()}"…`;
-            setTimeout(() => {
-              closeModal();
-              applyVoiceQueryWithTyping(finalTxt.trim(), match);
-            }, 350);
-          }
-        };
-        rec.onerror = (ev) => {
-          if (statusEl) statusEl.textContent = `Mic error (${ev.error || "blocked"}) — type below to search.`;
-        };
-        rec.onend = () => {
-          if (!stopped && statusEl && statusEl.textContent.startsWith("Listening")) {
-            statusEl.textContent = "Stopped listening. Click Search or type below.";
-          }
-        };
-        rec.start();
-      } catch (_) {
-        if (statusEl) statusEl.textContent = "Could not start mic — type below to search.";
-      }
+      const startRecognition = () => {
+        if (!SpeechRec || listening) return;
+        stopped = false;
+        try {
+          rec = new SpeechRec();
+          rec.lang = "en-US";
+          rec.interimResults = true;
+          rec.maxAlternatives = 3;
+          rec.onstart = () => {
+            listening = true;
+            stageEl?.classList.add("is-listening");
+            if (statusEl) statusEl.textContent = "Listening… speak now";
+          };
+          rec.onresult = (ev) => {
+            let interim = "", finalTxt = "";
+            for (let k = ev.resultIndex; k < ev.results.length; k++) {
+              const tr = ev.results[k][0]?.transcript || "";
+              if (ev.results[k].isFinal) finalTxt += tr;
+              else interim += tr;
+            }
+            const heard = (finalTxt || interim).trim();
+            if (heardEl) heardEl.textContent = heard ? `“${heard}”` : "";
+            if (manualEl && heard) manualEl.value = heard;
+            const match = heard ? findClosestCatalogMatch(heard) : null;
+            if (match && matchPill) {
+              matchPill.textContent = `Closest: ${match.query} →`;
+              matchPill.style.display = "inline-flex";
+              matchPill.onclick = () => submitVoiceQuery(match.query);
+            }
+            if (finalTxt.trim() && !stopped) {
+              if (statusEl) statusEl.textContent = match ? `Matched: ${match.query}` : `Searching “${finalTxt.trim()}”…`;
+              setTimeout(() => submitVoiceQuery(finalTxt.trim()), 320);
+            }
+          };
+          rec.onerror = (ev) => {
+            listening = false;
+            stageEl?.classList.remove("is-listening");
+            if (statusEl) statusEl.textContent = ev.error === "not-allowed"
+              ? "Mic permission blocked — type below or allow mic"
+              : "Tap the mic to retry, or type below";
+          };
+          rec.onend = () => {
+            listening = false;
+            stageEl?.classList.remove("is-listening");
+            if (!stopped && statusEl && statusEl.textContent.startsWith("Listening")) {
+              statusEl.textContent = "Tap the mic to speak again, or search below";
+            }
+          };
+          rec.start();
+        } catch (_) {
+          listening = false;
+          stageEl?.classList.remove("is-listening");
+          if (statusEl) statusEl.textContent = "Tap the mic to retry, or type below";
+        }
+      };
+
+      orbBtn?.addEventListener("click", () => {
+        if (listening) stopVoice();
+        else startRecognition();
+      });
+
+      startRecognition();
     }
 
     document.getElementById("micBtn").addEventListener("click", (e) => openVoiceSearchModal(e.currentTarget));
