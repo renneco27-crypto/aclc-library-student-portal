@@ -124,8 +124,16 @@
       top: 0;
       height: 100vh;
       z-index: 40;
-      transition: transform 0.25s ease;
+      transition: transform 0.25s ease, width 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+      overflow-x: hidden;
     }
+    body.sidebar-collapsed .sidebar { width: 58px; }
+    body.sidebar-collapsed .sidebar-header { padding: 0; justify-content: center; }
+    body.sidebar-collapsed .sidebar-crest { opacity: 0; pointer-events: none; transform: translate(-50%, -50%) scale(0.7); transition: opacity 0.16s, transform 0.16s; }
+    body.sidebar-collapsed .nav-item { justify-content: center; padding: 9px 0; gap: 0; }
+    body.sidebar-collapsed .nav-item span,
+    body.sidebar-collapsed .nav-badge,
+    body.sidebar-collapsed .sidebar-help-card { display: none; }
 
     .sidebar-header {
       position: relative;
@@ -4056,7 +4064,11 @@
     });
 
     document.getElementById("hamburgerBtn").addEventListener("click", () => {
-      document.getElementById("sidebar").classList.toggle("open");
+      if (window.innerWidth <= 900) {
+        document.getElementById("sidebar").classList.toggle("open");
+      } else {
+        document.body.classList.toggle("sidebar-collapsed");
+      }
     });
 
     function playScanBeep() {
