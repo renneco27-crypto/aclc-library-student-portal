@@ -1790,6 +1790,18 @@
     .adm-input:focus { outline: none; border-color: #1F3A2B; background: #FFFFFF; }
     .adm-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
     .adm-banner { padding: 10px 13px; border-radius: 10px; background: #F4F7F2; border: 1px solid #DCE4DA; font-size: 12.5px; color: #1B2A22; }
+    .sk-glint { position: relative; overflow: hidden; background: #EAEFEA; border-radius: 7px; }
+    .sk-glint::after { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 20%, rgba(255,255,255,0.8) 48%, rgba(232,198,120,0.22) 54%, transparent 80%); transform: translateX(-100%); animation: skShimmer 1.35s ease-in-out infinite; }
+    @keyframes skShimmer { 100% { transform: translateX(100%); } }
+    .sk-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-top: 1px solid #EEF0EC; }
+    .sk-row:first-child { border-top: 0; }
+    .sk-stack { flex: 1; display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+    .sk-line { height: 12px; border-radius: 6px; }
+    .sk-line.w-lg { width: 52%; }
+    .sk-line.w-md { width: 34%; height: 10px; }
+    .sk-pill { width: 76px; height: 26px; border-radius: 999px; flex-shrink: 0; }
+    .sk-cover { width: 36px; height: 50px; border-radius: 5px; flex-shrink: 0; }
+    .sk-stat { width: 64%; height: 26px; margin-bottom: 8px; }
     .p-set { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-top: 1px solid #EEF0EC; font-size: 13px; color: #1B2A22; }
     .p-set:first-of-type { border-top: 0; }
     body.reduce-motion *, body.reduce-motion *::before, body.reduce-motion *::after { transition-duration: 0.01s !important; animation-duration: 0.01s !important; }
@@ -3308,7 +3320,7 @@
           <button type="button" class="adm-tab" data-adm-tab="reports">Reports &amp; Analytics</button>
           <button type="button" class="adm-tab" data-adm-tab="books">Catalog &amp; Books</button>
         </div>
-        <div id="admBody"><p class="p-s">Loading live Supabase data…</p></div>`,
+        <div id="admBody"></div>`,
       "Help": () => head("Help", `Library hours: ${DATA.library.hours}. Loan limit: ${DATA.library.loanLimit} books for ${DATA.library.loanDays} days.`) +
         card("", `<p class="p-s" style="margin-bottom:12px">For anything else, the AI Librarian can answer questions and take actions for you.</p><button class="p-btn" data-act="ai">Ask AI Librarian</button>`)
     };
@@ -4773,6 +4785,43 @@
 
       let activeTab = "roster";
       let overviewCache = null;
+      let reqSeq = 0;
+
+      const skRows = (count = 4, withCover = false) => Array.from({ length: count }, () => `
+        <div class="sk-row">
+          ${withCover ? '<div class="sk-glint sk-cover"></div>' : ''}
+          <div class="sk-stack">
+            <div class="sk-glint sk-line w-lg"></div>
+            <div class="sk-glint sk-line w-md"></div>
+          </div>
+          <div class="sk-glint sk-pill"></div>
+        </div>
+      `).join("");
+
+      const skStats = () => `<div class="p-grid">` + Array.from({ length: 4 }, () => card("", `
+        <div class="sk-glint sk-stat"></div>
+        <div class="sk-glint sk-line w-lg"></div>
+      `)).join("") + `</div>`;
+
+      const resizeImageFileToDataUrl = (file) => new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const maxW = 320;
+            const scale = Math.min(1, maxW / img.width);
+            const c = document.createElement("canvas");
+            c.width = Math.max(1, Math.round(img.width * scale));
+            c.height = Math.max(1, Math.round(img.height * scale));
+            c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+            resolve(c.toDataURL("image/jpeg", 0.82));
+          };
+          img.onerror = reject;
+          img.src = reader.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
 
       async function apiJson(url, opts) {
         const fullUrl = url.startsWith("http") ? url : `${API_BASE}${url}`;
@@ -4785,19 +4834,15 @@
         return overviewCache;
       }
 
+      const supabaseErrBanner = `<div class="adm-banner">Could not load Supabase Admin data. Make sure <code>serve_lan.py</code> is running with <code>SUPABASE_URL</code> and <code>SUPABASE_SERVICE_ROLE_KEY</code> in <code>.env</code>.</div>`;
+
       async function renderTab(tab) {
         activeTab = tab;
+        const mySeq = ++reqSeq;
         tabsEl.querySelectorAll(".adm-tab").forEach((b) => b.classList.toggle("active", b.dataset.admTab === tab));
-        bodyEl.innerHTML = '<p class="p-s">Syncing live Supabase records…</p>';
-        const ov = await loadOverview();
-        if (!ov || !ov.ok) {
-          bodyEl.innerHTML = `<div class="adm-banner">Could not load Supabase Admin data. Make sure <code>serve_lan.py</code> is running with <code>SUPABASE_URL</code> and <code>SUPABASE_SERVICE_ROLE_KEY</code> in <code>.env</code>.</div>`;
-          return;
-        }
 
-        // TAB 1: Student Excel Roster (Part 1)
+        // TAB 1: Student Excel Roster (Instant form, glinting live list)
         if (tab === "roster") {
-          const roster = ov.roster || [];
           bodyEl.innerHTML = card("Add Student to Master Roster", `
             <div class="adm-form">
               <div class="adm-field"><label>Full Name</label><input class="adm-input" id="rFullName" placeholder="Raffy Tulfo" /></div>
@@ -4809,9 +4854,21 @@
               <button type="button" class="p-btn" id="rAddBtn">Add to Roster</button>
               <button type="button" class="p-btn ghost" id="rRefreshBtn">Refresh Roster</button>
             </div>
-          `) + card(`Master Student Excel Roster (${roster.length})`, roster.length
-            ? roster.map((s) => `<div class="p-row"><div class="p-main"><div class="p-t">${esc(s.full_name)}</div><div class="p-s">${esc(s.email || "No email")} · ID ${esc(s.student_id)} · ${esc(s.course || "BSIT")}</div></div><span class="p-tag">Verified</span></div>`).join("")
-            : '<p class="p-s">No students in master roster yet.</p>');
+          `) + `<div id="admRosterLive">${card("Master Student Excel Roster", skRows(4))}</div>`;
+
+          const refreshRosterOnly = async () => {
+            const liveEl = document.getElementById("admRosterLive");
+            if (!liveEl) return;
+            const s = ++reqSeq;
+            liveEl.innerHTML = card("Master Student Excel Roster", skRows(4));
+            const ov = await loadOverview();
+            if (s !== reqSeq || activeTab !== "roster") return;
+            if (!ov || !ov.ok) { liveEl.innerHTML = supabaseErrBanner; return; }
+            const roster = ov.roster || [];
+            liveEl.innerHTML = card(`Master Student Excel Roster (${roster.length})`, roster.length
+              ? roster.map((st) => `<div class="p-row"><div class="p-main"><div class="p-t">${esc(st.full_name)}</div><div class="p-s">${esc(st.email || "No email")} · ID ${esc(st.student_id)} · ${esc(st.course || "BSIT")}</div></div><span class="p-tag">Verified</span></div>`).join("")
+              : '<p class="p-s">No students in master roster yet.</p>');
+          };
 
           document.getElementById("rAddBtn")?.addEventListener("click", async () => {
             const full_name = document.getElementById("rFullName").value.trim();
@@ -4824,15 +4881,32 @@
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({ full_name, email, student_id, course })
             });
-            if (res.ok) { showToast(`Added ${full_name} to Student Roster!`); renderTab("roster"); }
-            else showToast(res.error || "Could not add student.");
+            if (res.ok) {
+              showToast(`Added ${full_name} to Student Roster!`);
+              document.getElementById("rFullName").value = "";
+              document.getElementById("rEmail").value = "";
+              document.getElementById("rSid").value = "";
+              refreshRosterOnly();
+            } else showToast(res.error || "Could not add student.");
           });
-          document.getElementById("rRefreshBtn")?.addEventListener("click", () => renderTab("roster"));
+          document.getElementById("rRefreshBtn")?.addEventListener("click", refreshRosterOnly);
+          refreshRosterOnly();
           return;
         }
 
         // TAB 2: Reservation Queue (FIFO + Admin-Side Guardrail — Part 4 & Part 5B)
         if (tab === "queue") {
+          bodyEl.innerHTML = card("FIFO Reservation Queue", `
+            <div class="adm-actions" style="margin-top:0;margin-bottom:10px;">
+              <button type="button" class="p-btn ghost" id="qRefreshBtn">Refresh Queue</button>
+            </div>
+            <div id="admQueueLive">${skRows(4)}</div>
+          `);
+          document.getElementById("qRefreshBtn")?.addEventListener("click", () => renderTab("queue"));
+
+          const ov = await loadOverview();
+          if (mySeq !== reqSeq || activeTab !== "queue") return;
+          if (!ov || !ov.ok) { bodyEl.innerHTML = supabaseErrBanner; return; }
           const pending = (ov.reservations || []).filter((r) => !["fulfilled", "cancelled"].includes(String(r.status || "").toLowerCase()));
           const unpaidMap = ov.unpaid_by_name || {};
           bodyEl.innerHTML = card(`FIFO Reservation Queue (${pending.length})`, `
@@ -4878,6 +4952,17 @@
 
         // TAB 3: Loan & History (Assign Fine ₱50, Pay and Print Receipt, Mark as Returned — Part 5 & Part 6)
         if (tab === "loans") {
+          bodyEl.innerHTML = card("Loan & History", `
+            <div class="adm-actions" style="margin-top:0;margin-bottom:10px;">
+              <button type="button" class="p-btn ghost" id="lRefreshBtn">Refresh Loans</button>
+            </div>
+            <div id="admLoansLive">${skRows(4)}</div>
+          `);
+          document.getElementById("lRefreshBtn")?.addEventListener("click", () => renderTab("loans"));
+
+          const ov = await loadOverview();
+          if (mySeq !== reqSeq || activeTab !== "loans") return;
+          if (!ov || !ov.ok) { bodyEl.innerHTML = supabaseErrBanner; return; }
           const loans = ov.loans || [];
           const fineLogs = ov.fine_logs || [];
           bodyEl.innerHTML = card(`Loan & History (${loans.length})`, `
@@ -4947,6 +5032,10 @@
 
         // TAB 4: Reports & Analytics (Money Collected — Part 7)
         if (tab === "reports") {
+          bodyEl.innerHTML = skStats() + card("Collected Payments", skRows(3));
+          const ov = await loadOverview();
+          if (mySeq !== reqSeq || activeTab !== "reports") return;
+          if (!ov || !ov.ok) { bodyEl.innerHTML = supabaseErrBanner; return; }
           const activeLoansCount = (ov.loans || []).filter((l) => !l.returned_at && String(l.status || "").toLowerCase() !== "returned").length;
           const paidLogs = (ov.fine_logs || []).filter((f) => Number(f.paid || 0) === 1);
           bodyEl.innerHTML = `<div class="p-grid">
@@ -4960,29 +5049,8 @@
           return;
         }
 
-        // TAB 5: Catalog & Books (Add Book + Upload Cover Picture to Supabase)
+        // TAB 5: Catalog & Books (Instant form, glinting live list)
         if (tab === "books") {
-          const resizeImageFileToDataUrl = (file) => new Promise((resolve, reject) => {
-            const reader = new FileReader();
-            reader.onload = () => {
-              const img = new Image();
-              img.onload = () => {
-                const maxW = 320;
-                const scale = Math.min(1, maxW / img.width);
-                const c = document.createElement("canvas");
-                c.width = Math.max(1, Math.round(img.width * scale));
-                c.height = Math.max(1, Math.round(img.height * scale));
-                c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-                resolve(c.toDataURL("image/jpeg", 0.82));
-              };
-              img.onerror = reject;
-              img.src = reader.result;
-            };
-            reader.onerror = reject;
-            reader.readAsDataURL(file);
-          });
-
-          const books = dedupeCatalog((ov.books || []).map((b) => ({ ...b, title: b.title || "Untitled" })));
           let pendingCoverDataUrl = "";
 
           bodyEl.innerHTML = card("Add Book & Cover Picture", `
@@ -4999,13 +5067,47 @@
               <img id="abCoverPreview" alt="Preview" style="width:34px;height:48px;object-fit:cover;border-radius:4px;border:1px solid #DDE2DA;display:none;" />
               <button type="button" class="p-btn" id="abSaveBtn">Save Book to Catalog</button>
             </div>
-          `) + card(`Catalog Books (${books.length} unique titles)`, books.slice(0, 60).map((b) => row(
-            resolveLocalCover(b.title, b.cover_url),
-            b.title,
-            `${b.author || "ACLC Collection"} · ISBN ${b.isbn || "N/A"} · ${b.category || "General"}`,
-            `<span class="p-tag">${b.available ?? 1}/${b.copies ?? 1} avail</span>` +
-            `<label class="p-btn ghost" style="cursor:pointer;">Add Picture<input type="file" accept="image/*" hidden data-cover-id="${esc(b.id)}" data-cover-title="${esc(b.title)}" /></label>`
-          )).join(""));
+          `) + `<div id="admBooksLive">${card("Catalog Books", skRows(5, true))}</div>`;
+
+          const refreshBooksOnly = async () => {
+            const liveEl = document.getElementById("admBooksLive");
+            if (!liveEl) return;
+            const s = ++reqSeq;
+            liveEl.innerHTML = card("Catalog Books", skRows(5, true));
+            const ov = await loadOverview();
+            if (s !== reqSeq || activeTab !== "books") return;
+            if (!ov || !ov.ok) { liveEl.innerHTML = supabaseErrBanner; return; }
+            const books = dedupeCatalog((ov.books || []).map((b) => ({ ...b, title: b.title || "Untitled" })));
+            liveEl.innerHTML = card(`Catalog Books (${books.length} unique titles)`, books.length
+              ? books.slice(0, 60).map((b) => row(
+                  resolveLocalCover(b.title, b.cover_url),
+                  b.title,
+                  `${b.author || "ACLC Collection"} · ISBN ${b.isbn || "N/A"} · ${b.category || "General"}`,
+                  `<span class="p-tag">${b.available ?? 1}/${b.copies ?? 1} avail</span>` +
+                  `<label class="p-btn ghost" style="cursor:pointer;">Add Picture<input type="file" accept="image/*" hidden data-cover-id="${esc(b.id)}" data-cover-title="${esc(b.title)}" /></label>`
+                )).join("")
+              : '<p class="p-s">No catalog books synced yet.</p>');
+
+            liveEl.querySelectorAll("[data-cover-title]").forEach((inp) => {
+              inp.addEventListener("change", async (e) => {
+                const f = e.target.files && e.target.files[0];
+                if (!f) return;
+                try {
+                  const dataUrl = await resizeImageFileToDataUrl(f);
+                  const res = await apiJson("/api/admin/book-cover", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ id: Number(inp.dataset.coverId), title: inp.dataset.coverTitle, cover_url: dataUrl })
+                  });
+                  if (res.ok) {
+                    showToast(`Updated cover picture for "${inp.dataset.coverTitle}"!`);
+                    hydrateFromSupabase();
+                    refreshBooksOnly();
+                  } else showToast(res.error || "Could not update cover.");
+                } catch (_) { showToast("Could not process image."); }
+              });
+            });
+          };
 
           document.getElementById("abCoverFile")?.addEventListener("change", async (e) => {
             const f = e.target.files && e.target.files[0];
@@ -5036,30 +5138,19 @@
             });
             if (res.ok) {
               showToast(`Added "${title}" to catalog!`);
+              document.getElementById("abTitle").value = "";
+              document.getElementById("abAuthor").value = "";
+              document.getElementById("abIsbn").value = "";
+              document.getElementById("abCoverUrl").value = "";
+              pendingCoverDataUrl = "";
+              const prev = document.getElementById("abCoverPreview");
+              if (prev) prev.style.display = "none";
               hydrateFromSupabase();
-              renderTab("books");
+              refreshBooksOnly();
             } else showToast(res.error || "Could not save book.");
           });
 
-          bodyEl.querySelectorAll("[data-cover-title]").forEach((inp) => {
-            inp.addEventListener("change", async (e) => {
-              const f = e.target.files && e.target.files[0];
-              if (!f) return;
-              try {
-                const dataUrl = await resizeImageFileToDataUrl(f);
-                const res = await apiJson("/api/admin/book-cover", {
-                  method: "POST",
-                  headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({ id: Number(inp.dataset.coverId), title: inp.dataset.coverTitle, cover_url: dataUrl })
-                });
-                if (res.ok) {
-                  showToast(`Updated cover picture for "${inp.dataset.coverTitle}"!`);
-                  hydrateFromSupabase();
-                  renderTab("books");
-                } else showToast(res.error || "Could not update cover.");
-              } catch (_) { showToast("Could not process image."); }
-            });
-          });
+          refreshBooksOnly();
         }
       }
 
