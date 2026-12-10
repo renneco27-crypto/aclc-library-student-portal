@@ -3189,10 +3189,12 @@
                     <div class="dlc-role-hd">${esc(roleHeading)}</div>
                     <div class="dlc-id-row">
                       <div class="dlc-avatar">
-                        <svg width="34" height="34" viewBox="0 0 24 24" fill="#9FB2A7" aria-hidden="true">
-                          <circle cx="12" cy="8.5" r="4"/>
-                          <path d="M4.5 20.5c.8-4 3.8-6 7.5-6s6.7 2 7.5 6"/>
-                        </svg>
+                        ${DATA.student.photoUrl
+                          ? `<img src="${esc(DATA.student.photoUrl)}" alt="${esc(DATA.student.fullName)}" style="width:100%;height:100%;object-fit:cover;" />`
+                          : `<svg width="34" height="34" viewBox="0 0 24 24" fill="#9FB2A7" aria-hidden="true">
+                              <circle cx="12" cy="8.5" r="4"/>
+                              <path d="M4.5 20.5c.8-4 3.8-6 7.5-6s6.7 2 7.5 6"/>
+                            </svg>`}
                       </div>
                       <div style="min-width:0;">
                         <div class="dlc-lbl">Name:</div>
@@ -4453,6 +4455,7 @@
 
           DATA.student.photoUrl = photoDataUrl;
           renderHomeData();
+          if (currentPanel === "My Card") showPanel("My Card");
           setProfileDropdown(false);
 
           const sess = getStudentSession() || {};
