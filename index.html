@@ -2052,13 +2052,6 @@
                 <div class="profile-dd-role" id="profileDdRole">Student · 23-10045</div>
               </div>
               <div class="profile-dd-list">
-                <button type="button" class="profile-dd-item" data-dd-nav="My Card">My Digital QR Card</button>
-                <button type="button" class="profile-dd-item" data-dd-nav="My Loans">My Loans &amp; Renewals</button>
-                <button type="button" class="profile-dd-item" data-dd-nav="Fines">Fines &amp; Clearance</button>
-                <button type="button" class="profile-dd-item" data-dd-nav="Recommended">Recommended Books</button>
-                <button type="button" class="profile-dd-item" data-dd-nav="Admin">Librarian Admin Portal <span class="p-tag" style="font-size:9.5px;padding:2px 6px;">Staff</span></button>
-                <button type="button" class="profile-dd-item" data-dd-nav="Settings">Settings</button>
-                <div class="profile-dd-sep"></div>
                 <button type="button" class="profile-dd-item danger" id="signOutPortalBtn">Sign Out / Switch Account</button>
               </div>
             </div>
@@ -4005,7 +3998,7 @@
 
     function getStudentSession() {
       try {
-        const raw = localStorage.getItem("aclc_student_session") || sessionStorage.getItem("aclc_student_session");
+        const raw = sessionStorage.getItem("aclc_student_session") || localStorage.getItem("aclc_student_session");
         return raw ? JSON.parse(raw) : null;
       } catch (_) {
         return null;
@@ -4688,6 +4681,8 @@
       renderTab(activeTab);
     }
 
+    const _initSess = getStudentSession();
+    if (_initSess) applySessionToStudent(_initSess);
     renderHomeData();
     renderCarousel();
     renderRecommendations();
