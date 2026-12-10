@@ -2815,9 +2815,12 @@
           <div><strong>Availability:</strong> <span style="color:${isAvail ? "#457B3F" : "#8A5B12"};font-weight:600;">${isAvail ? "Available Now" : "Checked Out"}</span></div>
           <div><strong>Shelf Location:</strong> ${esc(book.shelf)}</div>
         </div>
-        <button id="holdBtn" style="width:100%;padding:10px;background:#1B3025;color:#FFF;border-radius:8px;font-size:12.5px;font-weight:600;">${DATA.student.isGuest ? "Sign in to Borrow / Hold" : (isAvail ? "Place Hold" : "Join Queue")}</button>
+        ${DATA.student.isAdmin
+          ? `<button id="holdBtn" style="width:100%;padding:10px;background:#1B3025;color:#FFF;border-radius:8px;font-size:12.5px;font-weight:600;">Manage in Admin Catalog</button>`
+          : `<button id="holdBtn" style="width:100%;padding:10px;background:#1B3025;color:#FFF;border-radius:8px;font-size:12.5px;font-weight:600;">${DATA.student.isGuest ? "Sign in to Borrow / Hold" : (isAvail ? "Place Hold" : "Join Queue")}</button>`}
       `);
       document.getElementById("holdBtn").addEventListener("click", () => {
+        if (DATA.student.isAdmin) { closeModal(); navigateTo("Admin"); return; }
         if (DATA.student.isGuest) { window.location.href = "/login"; return; }
         closeModal();
         addToReserveCart(book);
@@ -3069,8 +3072,8 @@
     const results = (q) => DATA.catalog
       .filter((b) => (b.title + " " + b.author + " " + (b.isbn || "")).toLowerCase().includes(q.toLowerCase()))
       .map((b) => row(b.cover, b.title, `${b.author} · ${b.shelf}`, b.available
-        ? (DATA.student.isGuest ? `<a class="p-btn ghost" href="/login">Sign in</a>` : `<button class="p-btn" data-act="hold" data-t="${esc(b.title)}">Hold</button>`)
-        : (DATA.student.isGuest ? `<span class="p-tag warn">Checked Out</span>` : `<button class="p-btn ghost" data-act="reserve" data-t="${esc(b.title)}">Reserve</button>`)))
+        ? (DATA.student.isAdmin ? `<span class="p-tag">Available</span>` : (DATA.student.isGuest ? `<a class="p-btn ghost" href="/login">Sign in</a>` : `<button class="p-btn" data-act="hold" data-t="${esc(b.title)}">Hold</button>`))
+        : (DATA.student.isAdmin || DATA.student.isGuest ? `<span class="p-tag warn">Checked Out</span>` : `<button class="p-btn ghost" data-act="reserve" data-t="${esc(b.title)}">Reserve</button>`)))
       .join("") || `<div style="text-align:center;padding:24px 12px;">
         <p class="p-t" style="margin-bottom:4px;">No matching books found</p>
         <p class="p-s" style="margin-bottom:12px;">Try another title/ISBN, or import your catalog from Excel (.xls / .csv).</p>
