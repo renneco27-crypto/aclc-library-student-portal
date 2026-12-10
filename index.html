@@ -1719,6 +1719,18 @@
     .t3d-books-empty { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; opacity: 0; transition: opacity 0.65s ease; pointer-events: none; }
     .t3d-books-fx.is-empty .t3d-books-empty { opacity: 1; }
 
+    /* Stop 0 (0:03) Library Entrance: Google Street View-style 3D Multi-Angle Pan */
+    .t3d-entrance-3d { position: absolute; inset: 0; z-index: 6; display: none; opacity: 0; pointer-events: none; perspective: 1100px; overflow: hidden; cursor: grab; user-select: none; touch-action: pan-y; transition: opacity 0.25s ease; }
+    .t3d-entrance-3d.is-at-stop { display: block; opacity: 1; pointer-events: auto; }
+    .t3d-entrance-3d.is-dragging { cursor: grabbing; }
+    .t3d-ent-rig { position: absolute; inset: -3%; transform-style: preserve-3d; will-change: transform; }
+    .t3d-ent-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; will-change: opacity, transform; pointer-events: none; }
+    .t3d-ent-hud { position: absolute; top: 12px; left: 14px; right: 14px; z-index: 8; display: flex; align-items: center; justify-content: space-between; pointer-events: none; }
+    .t3d-ent-badge { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 99px; background: rgba(16, 30, 23, 0.78); backdrop-filter: blur(8px); border: 1px solid rgba(232, 198, 120, 0.45); color: #FAF7EE; font-size: 11px; font-weight: 600; pointer-events: auto; }
+    .t3d-ent-nav { display: inline-flex; align-items: center; gap: 4px; pointer-events: auto; }
+    .t3d-ent-btn { padding: 5px 9px; border-radius: 8px; background: rgba(16, 30, 23, 0.78); backdrop-filter: blur(8px); border: 1px solid rgba(232, 198, 120, 0.45); color: #E8C678; font-size: 11px; font-weight: 700; transition: background 0.15s; }
+    .t3d-ent-btn:hover { background: #1F3A2B; color: #FFFFFF; }
+
     /* Stage HUD overlay (always above interactive layers) */
     .t3d-hud { position: absolute; left: 16px; right: 16px; bottom: 14px; z-index: 12; pointer-events: none; display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
     .t3d-caption { max-width: 68%; }
@@ -3140,6 +3152,25 @@
               </div>
               <div class="t3d-vignette"></div>
 
+              <!-- Stop 0 (0:03) Library Entrance: Nanobanana 5-View 3D Street-View Pan -->
+              <div class="t3d-entrance-3d is-at-stop" id="t3dEntrance3d">
+                <div class="t3d-ent-rig" id="t3dEntRig">
+                  <img class="t3d-ent-img" data-yaw="-2" src="images/entrance-left-2.jpg" alt="Entrance Far Left" draggable="false" />
+                  <img class="t3d-ent-img" data-yaw="-1" src="images/entrance-left-1.jpg" alt="Entrance Left" draggable="false" />
+                  <img class="t3d-ent-img" data-yaw="0" src="images/tour-03s-lit.jpg" alt="Entrance Center" draggable="false" style="opacity:1;" />
+                  <img class="t3d-ent-img" data-yaw="1" src="images/entrance-right-1.jpg" alt="Entrance Right" draggable="false" />
+                  <img class="t3d-ent-img" data-yaw="2" src="images/entrance-right-2.jpg" alt="Entrance Far Right" draggable="false" />
+                </div>
+                <div class="t3d-ent-hud">
+                  <span class="t3d-ent-badge">🧭 Drag to Look Around · 3D Entrance</span>
+                  <div class="t3d-ent-nav">
+                    <button type="button" class="t3d-ent-btn" id="t3dEntLeft" aria-label="Look Left">◀ Look Left</button>
+                    <button type="button" class="t3d-ent-btn" id="t3dEntCenter" aria-label="Center View">Center</button>
+                    <button type="button" class="t3d-ent-btn" id="t3dEntRight" aria-label="Look Right">Look Right ▶</button>
+                  </div>
+                </div>
+              </div>
+
               <!-- Stop 1 (0:09) Study Tables: Lights Toggle + Calibrated 3D Tabletop Console -->
               <div class="t3d-study-fx" id="t3dStudyFx">
                 <img class="t3d-study-off" src="images/tour-09s-off.jpg" alt="Study tables lights off" />
@@ -3353,7 +3384,7 @@
 
     function init3dLibraryTour() {
       const STOPS = [
-        { time: 3,  label: "0:03", title: "Library Entrance",    sub: "Welcome to the ACLC Learning Commons. Scroll to fast-forward inside.", still: "images/tour-03s-lit.jpg", hint: "Scroll to Study Tables ↓", origin: "50% 50%", zoom: 1.00 },
+        { time: 3,  label: "0:03", title: "Library Entrance",    sub: "Welcome to the ACLC Learning Commons. Drag horizontally to look around in 3D, or scroll to glide inside.", still: "images/tour-03s-lit.jpg", hint: "Scroll to Study Tables ↓", origin: "50% 50%", zoom: 1.00 },
         { time: 9,  label: "0:09", title: "Study Tables",        sub: "Click either overhead lamp for lights ON/OFF, or tap the glowing 3D tabletop console.", still: "images/tour-09s-lit.jpg", hint: "💡 Toggle Study Lights", origin: "50% 50%", zoom: 1.00 },
         { time: 14, label: "0:14", title: "Books & Stacks",      sub: "Click anywhere on the bookshelves to smoothly fade between full and empty shelves.", still: "images/tour-14s-lit.jpg", hint: "📚 Toggle Empty Shelves", origin: "50% 50%", zoom: 1.00 },
         { time: 39, label: "0:39", title: "Librarian Reception", sub: "Check out titles, scan your Digital QR Card, or ask the AI Librarian for instant help.", still: "images/tour-39s-lit.jpg", hint: "Scroll to Library Opening ↓", origin: "50% 50%", zoom: 1.00 },
@@ -3369,6 +3400,102 @@
       const tableRig = document.getElementById("t3dTableRig");
       const tablePad = document.getElementById("t3dTablePad");
       const booksFx = document.getElementById("t3dBooksFx");
+      const entrance3d = document.getElementById("t3dEntrance3d");
+      const entRig = document.getElementById("t3dEntRig");
+      const entImgs = entrance3d ? Array.from(entrance3d.querySelectorAll(".t3d-ent-img")) : [];
+      let entYaw = 0, entTargetYaw = 0, entPitch = 0, entTargetPitch = 0, entDragging = false, entDragStartX = 0, entDragStartY = 0, entStartYaw = 0, entStartPitch = 0;
+
+      function renderEntrance3d() {
+        if (!entrance3d || !entRig) return;
+        const clampedYaw = clamp(entYaw, -2, 2);
+        const pos = clampedYaw + 2; // 0..4
+        const i0 = Math.floor(pos);
+        const i1 = Math.min(4, i0 + 1);
+        const frac = pos - i0;
+        entImgs.forEach((img, idx) => {
+          let op = 0;
+          if (idx === i0) op = 1 - frac;
+          else if (idx === i1) op = frac;
+          img.style.opacity = op.toFixed(3);
+          const rel = idx - pos; // -1..1 for visible layers
+          const shiftX = (-rel * 6.5).toFixed(2);
+          const rotY = (rel * 5.5).toFixed(2);
+          img.style.transform = `translateX(${shiftX}%) rotateY(${rotY}deg) scale(1.04)`;
+        });
+        const tiltY = clamp(-clampedYaw * 2.5, -5, 5);
+        const tiltX = clamp(entPitch * 4, -4, 4);
+        entRig.style.transform = `rotateX(${tiltX.toFixed(2)}deg) rotateY(${tiltY.toFixed(2)}deg)`;
+      }
+
+      let entRaf = null;
+      function tickEntrance3d() {
+        entYaw += (entTargetYaw - entYaw) * 0.16;
+        entPitch += (entTargetPitch - entPitch) * 0.16;
+        renderEntrance3d();
+        if (Math.abs(entTargetYaw - entYaw) > 0.002 || Math.abs(entTargetPitch - entPitch) > 0.002) {
+          entRaf = requestAnimationFrame(tickEntrance3d);
+        } else {
+          entYaw = entTargetYaw;
+          entPitch = entTargetPitch;
+          renderEntrance3d();
+          entRaf = null;
+        }
+      }
+      function kickEntrance3d() {
+        if (!entRaf) entRaf = requestAnimationFrame(tickEntrance3d);
+      }
+
+      if (entrance3d) {
+        entrance3d.addEventListener("pointerdown", (e) => {
+          if (e.target.closest("button")) return;
+          entDragging = true;
+          entDragStartX = e.clientX;
+          entDragStartY = e.clientY;
+          entStartYaw = entTargetYaw;
+          entStartPitch = entTargetPitch;
+          entrance3d.classList.add("is-dragging");
+          entrance3d.setPointerCapture?.(e.pointerId);
+        });
+        entrance3d.addEventListener("pointermove", (e) => {
+          if (entDragging) {
+            const dx = e.clientX - entDragStartX;
+            const dy = e.clientY - entDragStartY;
+            entTargetYaw = clamp(entStartYaw - dx / 180, -2, 2);
+            entTargetPitch = clamp(entStartPitch + dy / 220, -1, 1);
+            kickEntrance3d();
+          } else {
+            const r = entrance3d.getBoundingClientRect();
+            const nx = ((e.clientX - r.left) / Math.max(1, r.width) - 0.5) * 2;
+            const ny = ((e.clientY - r.top) / Math.max(1, r.height) - 0.5) * 2;
+            entTargetPitch = clamp(-ny * 0.45, -0.6, 0.6);
+            if (Math.abs(nx) > 0.05) kickEntrance3d();
+          }
+        });
+        const endDrag = () => {
+          if (!entDragging) return;
+          entDragging = false;
+          entrance3d.classList.remove("is-dragging");
+        };
+        entrance3d.addEventListener("pointerup", endDrag);
+        entrance3d.addEventListener("pointercancel", endDrag);
+        document.getElementById("t3dEntLeft")?.addEventListener("click", (e) => {
+          e.stopPropagation();
+          entTargetYaw = clamp(entTargetYaw - 1, -2, 2);
+          kickEntrance3d();
+        });
+        document.getElementById("t3dEntRight")?.addEventListener("click", (e) => {
+          e.stopPropagation();
+          entTargetYaw = clamp(entTargetYaw + 1, -2, 2);
+          kickEntrance3d();
+        });
+        document.getElementById("t3dEntCenter")?.addEventListener("click", (e) => {
+          e.stopPropagation();
+          entTargetYaw = 0;
+          entTargetPitch = 0;
+          kickEntrance3d();
+        });
+        renderEntrance3d();
+      }
       const badgeEl = document.getElementById("t3dStopBadge");
       const timeEl = document.getElementById("t3dTimecode");
       const titleEl = document.getElementById("t3dTitle");
@@ -3434,6 +3561,9 @@
         timeEl.textContent = `${fmt(t)} / 0:52`;
 
         // Show 3D tabletop console strictly when settled at Study Tables (0:09) — zero ghosting while scrolling
+        const atEntrance = !moving && currentIdx === 0;
+        if (entrance3d) entrance3d.classList.toggle("is-at-stop", atEntrance);
+
         const atStudy = !moving && currentIdx === 1;
         tableRig.style.display = atStudy ? "block" : "none";
         tableRig.style.opacity = atStudy ? "1" : "0";
@@ -3460,6 +3590,7 @@
         currentIdx = targetIdx;
         moving = deltaSec > 0.1;
         if (moving) {
+          if (entrance3d) entrance3d.classList.remove("is-at-stop");
           tableRig.style.display = "none";
           tableRig.style.opacity = "0";
           studyFx.classList.remove("is-at-stop", "lights-off");
