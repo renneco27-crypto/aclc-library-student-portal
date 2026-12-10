@@ -318,21 +318,27 @@ def save_cover_to_server(root: Path, title: str, cover_url: str) -> str:
 def get_auto_approve_setting(supa: SupabaseAdminClient) -> bool:
     if not supa.enabled:
         return False
-    st, rows = supa.req("GET", "library_settings?id=eq.2&select=max_concurrent_loans")
+    st, rows = supa.req("GET", "notifications?external_id=eq.__sys_auto_approve__&select=id,detail&order=id.desc&limit=1")
     if st < 400 and isinstance(rows, list) and rows:
-        return int(rows[0].get("max_concurrent_loans") or 0) == 1
+        return str(rows[0].get("detail") or "").strip() == "1"
     return False
 
 
 def set_auto_approve_setting(supa: SupabaseAdminClient, enabled: bool) -> bool:
     if not supa.enabled:
         return False
-    val = 1 if enabled else 0
-    st, rows = supa.req("GET", "library_settings?id=eq.2&select=id")
+    val = "1" if enabled else "0"
+    st, rows = supa.req("GET", "notifications?external_id=eq.__sys_auto_approve__&select=id&order=id.desc&limit=1")
     if st < 400 and isinstance(rows, list) and rows:
-        st2, _ = supa.req("PATCH", "library_settings?id=eq.2", {"max_concurrent_loans": val})
+        rid = rows[0].get("id")
+        st2, _ = supa.req("PATCH", f"notifications?id=eq.{rid}", {"detail": val})
         return st2 < 400
-    st2, _ = supa.req("POST", "library_settings", {"id": 2, "max_concurrent_loans": val})
+    st2, _ = supa.req("POST", "notifications", {
+        "external_id": "__sys_auto_approve__",
+        "title": "__SYS_CONFIG__",
+        "detail": val,
+        "is_read": True,
+    })
     return st2 < 400
 
 
