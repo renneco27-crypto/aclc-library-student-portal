@@ -1972,9 +1972,540 @@
         grid-template-columns: repeat(4, 1fr);
       }
     }
+
+    /* ==========================================================================
+       ACT 0: ACLC COLLEGE OF ORMOC CITY — CINEMATIC LOGO & SHOWREEL INTRO
+       ========================================================================== */
+    .aclc-intro-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 48%, #071b3f 0%, #041028 48%, #020814 100%);
+      transition: opacity 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+      user-select: none;
+    }
+    .aclc-intro-overlay.is-active { display: flex; opacity: 1; }
+    .aclc-intro-overlay.is-fading { opacity: 0; pointer-events: none; }
+    .aclc-intro-overlay::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(ellipse at center, rgba(0,0,0,0) 54%, rgba(1,4,12,0.78) 100%);
+      z-index: 2;
+    }
+    #introBokehCanvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
+    .intro-ambient-glow {
+      position: absolute;
+      width: min(76vmin, 580px);
+      height: min(76vmin, 580px);
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(232,198,120,0.22) 0%, rgba(42,108,245,0.20) 42%, rgba(0,0,0,0) 72%);
+      filter: blur(26px);
+      opacity: 0;
+      z-index: 3;
+      pointer-events: none;
+      will-change: opacity, transform;
+    }
+    .intro-skip-btn {
+      position: fixed;
+      top: 20px;
+      right: 22px;
+      z-index: 20;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(232, 198, 120, 0.35);
+      color: #F4EAD0;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      backdrop-filter: blur(10px);
+      cursor: pointer;
+      transition: background 0.18s ease, transform 0.18s ease;
+    }
+    .intro-skip-btn:hover { background: rgba(232, 198, 120, 0.22); transform: translateY(-1px); }
+
+    /* 01A: ACLC Seal + Split Wordmark Lockup */
+    .intro-lockup {
+      position: relative;
+      z-index: 5;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 22px;
+      will-change: transform, opacity, filter;
+    }
+    .intro-word-half {
+      font-family: "Playfair Display", Georgia, serif;
+      font-size: clamp(24px, 4.4vw, 54px);
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      color: #FAF7EE;
+      text-shadow: 0 8px 28px rgba(0,0,0,0.65);
+      opacity: 0;
+      will-change: transform, opacity, clip-path;
+      white-space: nowrap;
+    }
+    .intro-word-half.gold { color: #E8C678; }
+    .intro-seal-wrap {
+      width: min(44vmin, 300px);
+      height: min(44vmin, 300px);
+      flex-shrink: 0;
+      filter: drop-shadow(0 20px 44px rgba(0, 0, 0, 0.72));
+      will-change: transform, opacity;
+    }
+    .intro-seal-wrap svg { width: 100%; height: 100%; overflow: visible; }
+
+    /* 01B: 3D Stacked Prism Bars Barrel-Roll Wave */
+    .intro-prism-stage {
+      position: absolute;
+      inset: 0;
+      z-index: 6;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      perspective: 1100px;
+      opacity: 0;
+      pointer-events: none;
+      will-change: transform, opacity;
+    }
+    .intro-prism-bar {
+      width: min(82vw, 560px);
+      height: 54px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: "Playfair Display", Georgia, serif;
+      font-size: clamp(16px, 2.6vw, 26px);
+      font-weight: 700;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      transform-style: preserve-3d;
+      backface-visibility: visible;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+      will-change: transform, opacity;
+    }
+    .intro-prism-bar.b1 { background: linear-gradient(90deg, #0b1d68, #16379e); color: #FFFFFF; border: 1px solid rgba(147,197,253,0.35); }
+    .intro-prism-bar.b2 { background: linear-gradient(90deg, #C8A95C, #E8C678); color: #122119; }
+    .intro-prism-bar.b3 { background: linear-gradient(90deg, #16281F, #1F3A2B); color: #FAF7EE; border: 1px solid rgba(232,198,120,0.4); }
+
+    /* 01C: Symmetrical 4-Corner Cross-Slit Collapse */
+    .intro-cross-stage {
+      position: absolute;
+      inset: 0;
+      z-index: 8;
+      opacity: 0;
+      pointer-events: none;
+    }
+    .intro-corner {
+      position: absolute;
+      width: 50%;
+      height: 50%;
+      will-change: transform;
+    }
+    .intro-corner.tl { top: 0; left: 0; transform-origin: top left; }
+    .intro-corner.tr { top: 0; right: 0; transform-origin: top right; }
+    .intro-corner.bl { bottom: 0; left: 0; transform-origin: bottom left; }
+    .intro-corner.br { bottom: 0; right: 0; transform-origin: bottom right; }
+    .intro-corner.l1 { background: #0b1d68; }
+    .intro-corner.l2 { background: #E8C678; }
+    .intro-corner.l3 { background: #16281F; }
+    .intro-center-slit {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 4px;
+      height: 100%;
+      transform: translate(-50%, -50%);
+      background: linear-gradient(180deg, transparent, #FFF4D2 50%, transparent);
+      box-shadow: 0 0 28px 6px rgba(232, 198, 120, 0.85);
+      opacity: 0;
+    }
+    @media (max-width: 680px) {
+      .intro-lockup { flex-direction: column; gap: 12px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .aclc-intro-overlay { display: none !important; }
+    }
   </style>
 </head>
 <body>
+  <!-- ACT 0: ACLC College of Ormoc City Animated Seal + Showreel Intro (triggers from /login or ?intro=1) -->
+  <div class="aclc-intro-overlay" id="aclcIntroOverlay" role="region" aria-label="ACLC College of Ormoc City Intro">
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+      <defs>
+        <filter id="introMotionBlur" x="-20%" y="-20%" width="140%" height="140%">
+          <feGaussianBlur in="SourceGraphic" stdDeviation="6 0.6" />
+        </filter>
+      </defs>
+    </svg>
+    <canvas id="introBokehCanvas" aria-hidden="true"></canvas>
+    <div class="intro-ambient-glow" id="introAmbientGlow" aria-hidden="true"></div>
+    <button type="button" class="intro-skip-btn" id="introSkipBtn">Skip Intro &rarr;</button>
+
+    <!-- 01A: Animated ACLC Seal + Split Wordmark -->
+    <div class="intro-lockup" id="introLockup">
+      <span class="intro-word-half" id="introWordLeft">ACLC</span>
+      <div class="intro-seal-wrap" id="introSealWrap">
+        <svg id="introLogoSvg" viewBox="0 0 600 600" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="inNavyGrad" x1="15%" y1="10%" x2="85%" y2="90%">
+              <stop offset="0%" stop-color="#0d2278" />
+              <stop offset="45%" stop-color="#0b1d68" />
+              <stop offset="85%" stop-color="#050f42" />
+              <stop offset="100%" stop-color="#09195c" />
+            </linearGradient>
+            <linearGradient id="inCrimsonGrad" x1="15%" y1="15%" x2="85%" y2="85%">
+              <stop offset="0%" stop-color="#f02a2a" />
+              <stop offset="52%" stop-color="#df1e22" />
+              <stop offset="100%" stop-color="#c8121a" />
+            </linearGradient>
+            <linearGradient id="inAOuterGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#ffffff" />
+              <stop offset="35%" stop-color="#edf2f7" />
+              <stop offset="72%" stop-color="#b4c4d8" />
+              <stop offset="100%" stop-color="#7c93b0" />
+            </linearGradient>
+            <linearGradient id="inAInnerGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#9cb2cc" />
+              <stop offset="45%" stop-color="#5d779c" />
+              <stop offset="85%" stop-color="#354f75" />
+              <stop offset="100%" stop-color="#1e3459" />
+            </linearGradient>
+            <linearGradient id="inARightGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#f8fafc" />
+              <stop offset="40%" stop-color="#cbd7e6" />
+              <stop offset="80%" stop-color="#7c93b2" />
+              <stop offset="100%" stop-color="#476287" />
+            </linearGradient>
+            <linearGradient id="inSheenGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#ffffff" stop-opacity="0" />
+              <stop offset="40%" stop-color="#ffffff" stop-opacity="0" />
+              <stop offset="50%" stop-color="#ffffff" stop-opacity="0.95" />
+              <stop offset="56%" stop-color="#e0f2fe" stop-opacity="0.72" />
+              <stop offset="64%" stop-color="#ffffff" stop-opacity="0" />
+              <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
+            </linearGradient>
+            <filter id="inArcGlow" x="-40%" y="-40%" width="180%" height="180%">
+              <feGaussianBlur stdDeviation="3.5" result="blur" />
+              <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
+            </filter>
+            <mask id="inARevealMask">
+              <rect width="600" height="600" fill="#000" />
+              <rect id="inAWipeRect" x="180" y="150" width="240" height="0" fill="#fff" />
+            </mask>
+            <clipPath id="inMetallicClip">
+              <path d="M 300,164 C 278,194 238,284 212,390 C 234,344 268,274 300,224 C 332,274 366,344 388,390 C 362,284 322,194 300,164 Z" />
+            </clipPath>
+          </defs>
+          <circle id="inNavyBand" cx="300" cy="300" r="181.5" fill="none" stroke="url(#inNavyGrad)" stroke-width="67" stroke-dasharray="1140.40" stroke-dashoffset="1140.40" transform="rotate(-90 300 300)" />
+          <path id="inOuterArc1" d="M 300 82 A 218 218 0 0 1 300 518" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round" stroke-dasharray="684.87" stroke-dashoffset="684.87" filter="url(#inArcGlow)" />
+          <path id="inOuterArc2" d="M 300 518 A 218 218 0 0 1 300 82" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round" stroke-dasharray="684.87" stroke-dashoffset="684.87" filter="url(#inArcGlow)" />
+          <g id="inPolarRingText"></g>
+          <circle id="inInnerDisc" cx="300" cy="300" r="148" fill="#ffffff" opacity="0" />
+          <g id="inRedDiamond" transform="translate(300, 300) scale(0) translate(-300, -300)">
+            <polygon points="300,184 416,300 300,416 184,300" fill="url(#inCrimsonGrad)" />
+          </g>
+          <g id="inEmblemA" mask="url(#inARevealMask)">
+            <path d="M 300,164 C 278,194 238,284 212,390 C 228,332 262,252 293,192 C 296,182 298,173 300,164 Z" fill="url(#inAOuterGrad)" />
+            <path d="M 300,164 C 298,173 296,182 293,192 C 262,252 228,332 212,390 C 234,344 268,274 300,224 Z" fill="url(#inAInnerGrad)" />
+            <path d="M 300,164 C 322,194 362,284 388,390 C 372,332 338,252 307,192 C 304,182 302,173 300,164 Z" fill="url(#inARightGrad)" />
+            <path d="M 300,164 C 302,173 304,182 307,192 C 338,252 372,332 388,390 C 366,344 332,274 300,224 Z" fill="url(#inAOuterGrad)" />
+            <path d="M 300,166 L 296,196 L 300,222 L 304,196 Z" fill="#ffffff" opacity="0.72" />
+          </g>
+          <g clip-path="url(#inMetallicClip)">
+            <rect id="inSpecularSheen" x="-240" y="140" width="260" height="300" fill="url(#inSheenGrad)" opacity="0" />
+          </g>
+        </svg>
+      </div>
+      <span class="intro-word-half gold" id="introWordRight">LIBRARY</span>
+    </div>
+
+    <!-- 01B: 3D Stacked Prism Bars Barrel-Roll Wave -->
+    <div class="intro-prism-stage" id="introPrismStage" aria-hidden="true">
+      <div class="intro-prism-bar b1">ACLC ORMOC</div>
+      <div class="intro-prism-bar b2">LEARNING COMMONS</div>
+      <div class="intro-prism-bar b3">LIBRARY PORTAL</div>
+    </div>
+
+    <!-- 01C: Symmetrical 4-Corner Cross-Slit Collapse -->
+    <div class="intro-cross-stage" id="introCrossStage" aria-hidden="true">
+      <div class="intro-corner tl l1" data-cl="1"></div><div class="intro-corner tr l1" data-cl="1"></div>
+      <div class="intro-corner bl l1" data-cl="1"></div><div class="intro-corner br l1" data-cl="1"></div>
+      <div class="intro-corner tl l2" data-cl="2"></div><div class="intro-corner tr l2" data-cl="2"></div>
+      <div class="intro-corner bl l2" data-cl="2"></div><div class="intro-corner br l2" data-cl="2"></div>
+      <div class="intro-corner tl l3" data-cl="3"></div><div class="intro-corner tr l3" data-cl="3"></div>
+      <div class="intro-corner bl l3" data-cl="3"></div><div class="intro-corner br l3" data-cl="3"></div>
+      <div class="intro-center-slit" id="introCenterSlit"></div>
+    </div>
+  </div>
+  <script>
+    (function initAclcCinematicIntro() {
+      const overlay = document.getElementById("aclcIntroOverlay");
+      if (!overlay) return;
+      let shouldPlay = false;
+      try {
+        const qs = new URLSearchParams(window.location.search);
+        if (qs.get("skipIntro") === "1") return;
+        if (qs.get("intro") === "1") shouldPlay = true;
+        else if (sessionStorage.getItem("aclc_play_intro") === "1") {
+          shouldPlay = true;
+          sessionStorage.removeItem("aclc_play_intro");
+        }
+      } catch (_) {}
+      if (!shouldPlay) return;
+      if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+      overlay.classList.add("is-active");
+      let done = false;
+      let rafId = null;
+
+      function finishIntro() {
+        if (done) return;
+        done = true;
+        if (rafId) cancelAnimationFrame(rafId);
+        overlay.classList.add("is-fading");
+        setTimeout(() => {
+          overlay.classList.remove("is-active", "is-fading");
+          overlay.style.display = "none";
+        }, 420);
+      }
+
+      document.getElementById("introSkipBtn")?.addEventListener("click", finishIntro);
+      window.addEventListener("keydown", (e) => { if (e.key === "Escape" && !done) finishIntro(); });
+
+      const SVG_NS = "http://www.w3.org/2000/svg";
+      const elOuter1 = document.getElementById("inOuterArc1");
+      const elOuter2 = document.getElementById("inOuterArc2");
+      const elNavy = document.getElementById("inNavyBand");
+      const elPolar = document.getElementById("inPolarRingText");
+      const elDisc = document.getElementById("inInnerDisc");
+      const elDiamond = document.getElementById("inRedDiamond");
+      const elWipe = document.getElementById("inAWipeRect");
+      const elSheen = document.getElementById("inSpecularSheen");
+      const elGlow = document.getElementById("introAmbientGlow");
+      const elLockup = document.getElementById("introLockup");
+      const elWordL = document.getElementById("introWordLeft");
+      const elWordR = document.getElementById("introWordRight");
+      const elPrism = document.getElementById("introPrismStage");
+      const prismBars = Array.from(elPrism.querySelectorAll(".intro-prism-bar"));
+      const elCross = document.getElementById("introCrossStage");
+      const crossL1 = Array.from(elCross.querySelectorAll('[data-cl="1"]'));
+      const crossL2 = Array.from(elCross.querySelectorAll('[data-cl="2"]'));
+      const crossL3 = Array.from(elCross.querySelectorAll('[data-cl="3"]'));
+      const elSlit = document.getElementById("introCenterSlit");
+
+      const CIRC_OUTER = Math.PI * 218;
+      const CIRC_NAVY = 2 * Math.PI * 181.5;
+
+      // Build polar circular text & stars
+      const ringGlyphs = [];
+      (function buildRing() {
+        const cx = 300, cy = 300, r = 181.5;
+        const charW = (ch, fs) => ch === " " ? fs * 0.36 : ("I.,'".includes(ch) ? fs * 0.38 : ("MW".includes(ch) ? fs * 0.9 : fs * 0.66));
+        const makeStar = (sx, sy, ro, ri) => {
+          const pts = [];
+          for (let i = 0; i < 10; i++) {
+            const rad = i % 2 === 0 ? ro : ri;
+            const ang = (-90 + i * 36) * Math.PI / 180;
+            pts.push(`${(sx + rad * Math.cos(ang)).toFixed(1)},${(sy + rad * Math.sin(ang)).toFixed(1)}`);
+          }
+          const p = document.createElementNS(SVG_NS, "polygon");
+          p.setAttribute("points", pts.join(" "));
+          p.setAttribute("fill", "#ffffff");
+          p.setAttribute("opacity", "0");
+          return p;
+        };
+        const topText = "ACLC COLLEGE OF ORMOC CITY, INC.";
+        const tFs = 29, tTr = 2.4;
+        const tChars = Array.from(topText);
+        const tWidths = tChars.map((c) => charW(c, tFs));
+        const tArc = tWidths.reduce((a, b) => a + b, 0) + tTr * (tChars.length - 1);
+        let ang = -Math.PI / 2 - (tArc / r) / 2;
+        tChars.forEach((ch, idx) => {
+          const w = tWidths[idx], ca = ang + w / 2 / r;
+          ang += (w + tTr) / r;
+          if (ch === " ") return;
+          const t = document.createElementNS(SVG_NS, "text");
+          t.setAttribute("text-anchor", "middle");
+          t.setAttribute("dominant-baseline", "central");
+          t.setAttribute("font-family", "Georgia, serif");
+          t.setAttribute("font-weight", "700");
+          t.setAttribute("font-size", String(tFs));
+          t.setAttribute("fill", "#ffffff");
+          t.setAttribute("transform", `translate(${(cx + r * Math.cos(ca)).toFixed(1)},${(cy + r * Math.sin(ca)).toFixed(1)}) rotate(${((ca * 180) / Math.PI + 90).toFixed(1)})`);
+          t.setAttribute("opacity", "0");
+          t.textContent = ch;
+          elPolar.appendChild(t);
+          ringGlyphs.push({ el: t, start: 0.25 + (idx / tChars.length) * 0.35 });
+        });
+        const botText = "EST. 2012";
+        const bFs = 24, bTr = 2.6;
+        const bChars = Array.from(botText);
+        const bWidths = bChars.map((c) => charW(c, bFs));
+        const bArc = bWidths.reduce((a, b) => a + b, 0) + bTr * (bChars.length - 1);
+        let ba = Math.PI / 2 + (bArc / r) / 2;
+        const sGap = 26 / r;
+        const ls = makeStar(cx + r * Math.cos(ba + sGap), cy + r * Math.sin(ba + sGap), 9, 4);
+        elPolar.appendChild(ls);
+        ringGlyphs.push({ el: ls, start: 0.36 });
+        bChars.forEach((ch, idx) => {
+          const w = bWidths[idx], ca = ba - w / 2 / r;
+          ba -= (w + bTr) / r;
+          if (ch === " ") return;
+          const t = document.createElementNS(SVG_NS, "text");
+          t.setAttribute("text-anchor", "middle");
+          t.setAttribute("dominant-baseline", "central");
+          t.setAttribute("font-family", "Georgia, serif");
+          t.setAttribute("font-weight", "700");
+          t.setAttribute("font-size", String(bFs));
+          t.setAttribute("fill", "#ffffff");
+          t.setAttribute("transform", `translate(${(cx + r * Math.cos(ca)).toFixed(1)},${(cy + r * Math.sin(ca)).toFixed(1)}) rotate(${((ca * 180) / Math.PI - 90).toFixed(1)})`);
+          t.setAttribute("opacity", "0");
+          t.textContent = ch;
+          elPolar.appendChild(t);
+          ringGlyphs.push({ el: t, start: 0.38 + (idx / bChars.length) * 0.22 });
+        });
+        const rs = makeStar(cx + r * Math.cos(ba - sGap), cy + r * Math.sin(ba - sGap), 9, 4);
+        elPolar.appendChild(rs);
+        ringGlyphs.push({ el: rs, start: 0.62 });
+      })();
+
+      // Bokeh particles
+      const bCanvas = document.getElementById("introBokehCanvas");
+      const bCtx = bCanvas.getContext("2d");
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      bCanvas.width = Math.floor(window.innerWidth * dpr);
+      bCanvas.height = Math.floor(window.innerHeight * dpr);
+      bCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const pts = Array.from({ length: 42 }, () => ({
+        x: Math.random() * window.innerWidth,
+        y: Math.random() * window.innerHeight,
+        r: 1.5 + Math.random() * 5.5,
+        vx: 6 + Math.random() * 14,
+        vy: -(8 + Math.random() * 18),
+        a: 0.08 + Math.random() * 0.24,
+        c: Math.random() > 0.5 ? [232, 198, 120] : [186, 220, 255]
+      }));
+
+      const prog = (t, a, b) => t <= a ? 0 : (t >= b ? 1 : (t - a) / (b - a));
+      const easeOut3 = (x) => 1 - Math.pow(1 - x, 3);
+      const easeIn3 = (x) => x * x * x;
+      const easeInOut3 = (x) => x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+      const easeOutBack = (x) => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
+
+      const tStart = performance.now();
+      let prevMs = tStart;
+      const TOTAL = 3.25;
+
+      function frame(now) {
+        if (done) return;
+        const dt = Math.min((now - prevMs) / 1000, 0.08);
+        prevMs = now;
+        const t = (now - tStart) / 1000;
+
+        // Draw bokeh
+        bCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+        for (const p of pts) {
+          p.x = (p.x + p.vx * dt + window.innerWidth) % window.innerWidth;
+          p.y = (p.y + p.vy * dt + window.innerHeight) % window.innerHeight;
+          bCtx.fillStyle = `rgba(${p.c[0]},${p.c[1]},${p.c[2]},${p.a.toFixed(3)})`;
+          bCtx.beginPath();
+          bCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          bCtx.fill();
+        }
+
+        // ACT 0A (0.0s - 1.50s): ACLC Seal Forge + Split Wordmark -> Motion Blur Collapse
+        const pRing = easeInOut3(prog(t, 0.0, 0.55));
+        elOuter1.setAttribute("stroke-dashoffset", (CIRC_OUTER * (1 - pRing)).toFixed(1));
+        elOuter2.setAttribute("stroke-dashoffset", (CIRC_OUTER * (1 - pRing)).toFixed(1));
+        elNavy.setAttribute("stroke-dashoffset", (CIRC_NAVY * (1 - easeInOut3(prog(t, 0.05, 0.58)))).toFixed(1));
+
+        for (const g of ringGlyphs) {
+          g.el.setAttribute("opacity", easeOut3(prog(t, g.start, g.start + 0.16)).toFixed(3));
+        }
+        const pDisc = easeOut3(prog(t, 0.35, 0.65));
+        elDisc.setAttribute("opacity", pDisc.toFixed(3));
+        const pDia = easeOutBack(prog(t, 0.45, 0.85));
+        elDiamond.setAttribute("transform", `translate(300,300) scale(${Math.max(0, pDia).toFixed(4)}) translate(-300,-300)`);
+        const pA = easeOut3(prog(t, 0.65, 1.05));
+        elWipe.setAttribute("height", (260 * pA).toFixed(1));
+        const pSheen = prog(t, 0.9, 1.38);
+        if (pSheen > 0 && pSheen < 1) {
+          elSheen.setAttribute("x", (-180 + 660 * easeInOut3(pSheen)).toFixed(1));
+          elSheen.setAttribute("opacity", (Math.sin(pSheen * Math.PI) * 0.95).toFixed(3));
+        } else {
+          elSheen.setAttribute("opacity", "0");
+        }
+        elGlow.style.opacity = (easeOut3(prog(t, 0.15, 0.9)) * (1 - prog(t, 1.35, 1.55)) * 0.9).toFixed(3);
+
+        // Split words out left/right
+        const pWord = easeOut3(prog(t, 0.72, 1.15));
+        elWordL.style.opacity = pWord.toFixed(3);
+        elWordL.style.clipPath = `inset(0 0 0 ${((1 - pWord) * 100).toFixed(1)}%)`;
+        elWordL.style.transform = `translateX(${(-12 * pWord).toFixed(1)}px)`;
+        elWordR.style.opacity = pWord.toFixed(3);
+        elWordR.style.clipPath = `inset(0 ${((1 - pWord) * 100).toFixed(1)}% 0 0)`;
+        elWordR.style.transform = `translateX(${(12 * pWord).toFixed(1)}px)`;
+
+        // Collapse lockup inward with horizontal motion blur (1.22s - 1.52s)
+        const pCol = easeIn3(prog(t, 1.22, 1.52));
+        if (pCol > 0) {
+          elLockup.style.filter = "url(#introMotionBlur)";
+          elLockup.style.transform = `scaleX(${(1 - 0.92 * pCol).toFixed(3)}) scaleY(${(1 - 0.85 * pCol).toFixed(3)})`;
+          elLockup.style.opacity = (1 - pCol).toFixed(3);
+        }
+
+        // ACT 0B (1.42s - 2.52s): 3D Stacked Prism Bars Barrel-Roll Wave
+        if (t >= 1.40 && t <= 2.65) {
+          const pIn = easeOut3(prog(t, 1.42, 1.75));
+          const pOut = easeIn3(prog(t, 2.38, 2.58));
+          elPrism.style.opacity = (pIn * (1 - pOut)).toFixed(3);
+          const tiltZ = 11.5 * easeInOut3(prog(t, 1.65, 1.95)) - 19 * easeOutBack(prog(t, 2.15, 2.42));
+          elPrism.style.transform = `rotateZ(${tiltZ.toFixed(2)}deg) scale(${(1 - 0.1 * pOut).toFixed(3)})`;
+          prismBars.forEach((bar, i) => {
+            const bIn = easeOut3(prog(t, 1.42 + i * 0.05, 1.76 + i * 0.05));
+            const bRoll = easeInOut3(prog(t, 1.72 + i * 0.07, 2.28 + i * 0.07));
+            const yOff = (i - 1) * 70 * (1 - bIn);
+            const rx = -35 * (1 - bIn) - 360 * bRoll;
+            bar.style.opacity = bIn.toFixed(3);
+            bar.style.transform = `translateY(${yOff.toFixed(1)}px) rotateX(${rx.toFixed(1)}deg)`;
+          });
+        } else {
+          elPrism.style.opacity = "0";
+        }
+
+        // ACT 0C (2.52s - 3.25s): Symmetrical 4-Corner Cross-Slit Collapse -> Reveal Dashboard
+        if (t >= 2.50) {
+          elCross.style.opacity = "1";
+          const setLayer = (els, p) => {
+            const sx = 0.2 + 0.796 * easeInOut3(p);
+            const sy = 0.18 + 0.82 * easeInOut3(p);
+            els.forEach((el) => { el.style.transform = `scaleX(${sx.toFixed(3)}) scaleY(${sy.toFixed(3)})`; });
+          };
+          setLayer(crossL1, prog(t, 2.52, 2.86));
+          setLayer(crossL2, prog(t, 2.62, 2.96));
+          setLayer(crossL3, prog(t, 2.72, 3.06));
+          elSlit.style.opacity = prog(t, 2.92, 3.12).toFixed(3);
+        }
+
+        if (t >= TOTAL) {
+          finishIntro();
+        } else {
+          rafId = requestAnimationFrame(frame);
+        }
+      }
+      rafId = requestAnimationFrame(frame);
+    })();
+  </script>
   <div class="app-shell">
     <!-- ======================================================================
          LEFT FULL-HEIGHT SIDEBAR (#16281F)

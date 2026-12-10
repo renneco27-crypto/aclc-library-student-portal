@@ -1459,6 +1459,7 @@
       } catch (_) {}
       setTimeout(() => {
         const baseDest = (sess && sess.isAdmin) ? '/admin' : '/dashboard';
+      try { sessionStorage.setItem('aclc_play_intro', '1'); } catch (_) {}
       window.location.href = baseDest + (hash ? '#' + hash : '');
       }, 300);
     }
