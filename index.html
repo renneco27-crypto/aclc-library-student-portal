@@ -3998,13 +3998,126 @@
       const total = getFineTotal();
       if (total <= 0) { showToast("No outstanding fines."); return; }
       openModal(`
-        <h3 style="font-size:16px;font-weight:700;color:#1B2A22;margin-bottom:5px;">Pay Library Fine</h3>
-        <p style="font-size:12.5px;color:#65726B;margin-bottom:14px;">Current balance due: <strong>${php(total)}</strong></p>
-        <button id="confirmFine" style="width:100%;padding:10px;background:#1B3025;color:#FFF;border-radius:8px;font-size:12.5px;font-weight:600;">Confirm Payment (${php(total)})</button>
+        <div style="border-radius:12px;overflow:hidden;border:1px solid #DCE4F2;margin-bottom:12px;">
+          <div style="background:linear-gradient(135deg,#007DFE 0%,#0057D9 100%);padding:12px 16px;display:flex;align-items:center;justify-content:space-between;color:#FFF;">
+            <div style="display:flex;align-items:center;gap:10px;">
+              <div style="background:#FFF;padding:5px 10px;border-radius:8px;display:inline-flex;align-items:center;">
+                <img src="images/gcash-logo.svg" alt="GCash" style="height:20px;width:auto;display:block;" />
+              </div>
+              <span style="font-size:12.5px;font-weight:700;">Library Fine Payment</span>
+            </div>
+            <span style="font-size:11px;opacity:.9;">Balance: <strong>${php(total)}</strong></span>
+          </div>
+          <div style="padding:14px;background:#F7FAFF;display:flex;flex-direction:column;gap:10px;">
+            <div>
+              <label style="display:block;font-size:11px;font-weight:700;color:#1E3A5F;margin-bottom:4px;">GCash Receipt / Reference No.</label>
+              <input id="gcashRefInput" type="text" placeholder="e.g. 9012345678901" style="width:100%;padding:9px 11px;border:1px solid #C9D8EE;border-radius:8px;font-size:13px;background:#FFF;" />
+            </div>
+            <div>
+              <label style="display:block;font-size:11px;font-weight:700;color:#1E3A5F;margin-bottom:4px;">Amount Sent (₱) — Calculator Auto-Deduct</label>
+              <input id="gcashAmountInput" type="number" min="1" step="0.01" value="${total.toFixed(2)}" style="width:100%;padding:9px 11px;border:1px solid #C9D8EE;border-radius:8px;font-size:14px;font-weight:700;background:#FFF;color:#0B2757;" />
+              <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:7px;">
+                <button type="button" class="p-btn ghost" data-gcalc="${total.toFixed(2)}" style="padding:4px 9px;font-size:11px;">Exact (${php(total)})</button>
+                <button type="button" class="p-btn ghost" data-gcalc="25" style="padding:4px 9px;font-size:11px;">₱25</button>
+                <button type="button" class="p-btn ghost" data-gcalc="50" style="padding:4px 9px;font-size:11px;">₱50</button>
+                <button type="button" class="p-btn ghost" data-gcalc="100" style="padding:4px 9px;font-size:11px;">₱100</button>
+                <button type="button" class="p-btn ghost" data-gcalc="200" style="padding:4px 9px;font-size:11px;">₱200</button>
+              </div>
+            </div>
+            <div style="background:#FFFFFF;border:1px solid #DDE7F5;border-radius:9px;padding:10px 12px;font-size:12px;display:flex;flex-direction:column;gap:4px;">
+              <div style="display:flex;justify-content:space-between;"><span style="color:#65726B;">Total Fine Due</span><strong>${php(total)}</strong></div>
+              <div style="display:flex;justify-content:space-between;"><span style="color:#65726B;">Auto-Deducted</span><strong id="gcashDeductTxt" style="color:#0057D9;">-${php(total)}</strong></div>
+              <div style="display:flex;justify-content:space-between;border-top:1px dashed #DCE4F2;padding-top:4px;margin-top:2px;"><span style="font-weight:700;color:#1B2A22;">Remaining Balance</span><strong id="gcashRemainTxt" style="color:#166534;">₱0.00</strong></div>
+              <div id="gcashChangeRow" style="display:none;justify-content:space-between;"><span style="color:#65726B;">Change</span><strong id="gcashChangeTxt" style="color:#0057D9;">₱0.00</strong></div>
+            </div>
+          </div>
+        </div>
+        <button id="confirmFine" style="width:100%;padding:10px;background:#007DFE;color:#FFF;border-radius:8px;font-size:13px;font-weight:700;">Pay via GCash (${php(total)})</button>
       `);
-      document.getElementById("confirmFine").addEventListener("click", () => {
-        closeModal();
-        settleAllFines();
+
+      const amtInput = document.getElementById("gcashAmountInput");
+      const refInput = document.getElementById("gcashRefInput");
+      const deductTxt = document.getElementById("gcashDeductTxt");
+      const remainTxt = document.getElementById("gcashRemainTxt");
+      const changeRow = document.getElementById("gcashChangeRow");
+      const changeTxt = document.getElementById("gcashChangeTxt");
+      const payBtn = document.getElementById("confirmFine");
+
+      const recalc = () => {
+        const val = Math.max(0, Number(amtInput.value || 0));
+        const deducted = Math.min(total, val);
+        const remain = Math.max(0, total - val);
+        const change = Math.max(0, val - total);
+        deductTxt.textContent = `-${php(deducted)}`;
+        remainTxt.textContent = php(remain);
+        remainTxt.style.color = remain > 0 ? "#B45309" : "#166534";
+        if (change > 0) {
+          changeRow.style.display = "flex";
+          changeTxt.textContent = php(change);
+        } else {
+          changeRow.style.display = "none";
+        }
+        payBtn.textContent = `Pay via GCash (${php(val)})`;
+      };
+
+      amtInput?.addEventListener("input", recalc);
+      modalBody.querySelectorAll("[data-gcalc]").forEach((b) => {
+        b.addEventListener("click", () => {
+          amtInput.value = b.dataset.gcalc;
+          recalc();
+        });
+      });
+
+      payBtn?.addEventListener("click", async () => {
+        const receipt_no = (refInput?.value || "").trim();
+        const amount_paid = Number(amtInput?.value || 0);
+        if (!receipt_no) {
+          showToast("Please enter your GCash Receipt / Reference No.");
+          refInput?.focus();
+          return;
+        }
+        if (!Number.isFinite(amount_paid) || amount_paid <= 0) {
+          showToast("Enter a valid amount to pay.");
+          return;
+        }
+        payBtn.disabled = true;
+        payBtn.textContent = "Processing GCash…";
+        try {
+          const resp = await fetch(`${API_BASE}/api/student/pay-fine`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              borrower_name: DATA.student.fullName,
+              amount_paid,
+              receipt_no
+            })
+          });
+          const res = await resp.json();
+          if (!resp.ok || !res.ok) {
+            showToast(res.error || "Payment failed.");
+            payBtn.disabled = false;
+            recalc();
+            return;
+          }
+          let rem = amount_paid;
+          DATA.fines.forEach((f) => {
+            if (f.paid || rem <= 0) return;
+            const fa = Number(f.amount || 0);
+            if (rem >= fa) { f.paid = true; rem -= fa; }
+            else { f.amount = Number((fa - rem).toFixed(2)); rem = 0; }
+          });
+          pushActivity(`GCash Ref #${receipt_no}`, `Paid ${php(amount_paid)} fine`, "check");
+          renderHomeData();
+          if (currentPanel === "Fines") showPanel("Fines");
+          closeModal();
+          await syncStudentLiveDashboard();
+          showToast(res.remaining > 0
+            ? `Deducted ${php(amount_paid)} via GCash (Ref ${receipt_no}). Remaining: ${php(res.remaining)}`
+            : `Fine settled via GCash (Ref ${receipt_no})!`);
+        } catch (err) {
+          closeModal();
+          settleAllFines();
+        }
       });
     }
 
@@ -4767,18 +4880,27 @@
           showToast(res.error || "Could not hold & reserve book.");
           return;
         }
-        DATA.reservations.unshift({
-          title: book.title,
-          author: book.author || "ACLC Collection",
-          queuePos: (DATA.reservations || []).filter((r) => r.active).length + 1,
-          estReady: "In FIFO Queue",
-          cover: book.cover || EMPTY_COVER_SVG,
-          active: true
-        });
-        pushActivity(book.title, "Held & reserved in queue", "bookmark");
-        renderHomeData();
-        showToast(`Held & added "${book.title}" to Reservations!`);
-        if (currentPanel === "Reservations") showPanel("Reservations");
+        if (res.auto_approved) {
+          pushActivity(book.title, "Auto-approved & issued to My Loans", "check");
+          await syncStudentLiveDashboard();
+          showToast(res.fine_assigned
+            ? `Auto-approved! "${book.title}" is in My Loans (₱50.00 fine applied).`
+            : `Auto-approved! "${book.title}" is now in My Loans.`);
+          if (currentPanel === "My Loans" || currentPanel === "Reservations") showPanel(currentPanel);
+        } else {
+          DATA.reservations.unshift({
+            title: book.title,
+            author: book.author || "ACLC Collection",
+            queuePos: (DATA.reservations || []).filter((r) => r.active).length + 1,
+            estReady: "In FIFO Queue",
+            cover: book.cover || EMPTY_COVER_SVG,
+            active: true
+          });
+          pushActivity(book.title, "Held & reserved in queue", "bookmark");
+          renderHomeData();
+          showToast(`Held & added "${book.title}" to Reservations!`);
+          if (currentPanel === "Reservations") showPanel("Reservations");
+        }
       } catch (err) {
         showToast("Server unreachable — start serve_lan.py to sync reservations.");
       }
@@ -5005,7 +5127,11 @@
           const pending = (ov.reservations || []).filter((r) => !["fulfilled", "cancelled"].includes(String(r.status || "").toLowerCase()));
           const unpaidMap = ov.unpaid_by_name || {};
           bodyEl.innerHTML = card(`FIFO Reservation Queue (${pending.length})`, `
-            <div class="adm-actions" style="margin-top:0;margin-bottom:10px;">
+            <div class="adm-actions" style="margin-top:0;margin-bottom:10px;align-items:center;justify-content:space-between;">
+              <label style="display:inline-flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600;color:#1B2A22;cursor:pointer;background:#F4F7F2;padding:7px 12px;border-radius:9px;border:1px solid #DCE4DA;">
+                <input type="checkbox" id="qAutoApproveToggle" ${ov.auto_approve ? "checked" : ""} />
+                <span>Automatic Reservation Approval (Saved in Supabase)</span>
+              </label>
               <button type="button" class="p-btn ghost" id="qRefreshBtn">Refresh Queue</button>
             </div>
             ${pending.length ? pending.map((r, idx) => {
@@ -5025,6 +5151,22 @@
             }).join("") : '<p class="p-s">Reservation queue is empty.</p>'}
           `);
           document.getElementById("qRefreshBtn")?.addEventListener("click", () => renderTab("queue"));
+          document.getElementById("qAutoApproveToggle")?.addEventListener("change", async (e) => {
+            const enabled = Boolean(e.target.checked);
+            const res = await apiJson("/api/admin/auto-approve", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ enabled })
+            });
+            if (res.ok) {
+              showToast(enabled
+                ? `Auto-approve ON (saved in Supabase)${res.auto_issued ? ` · Issued ${res.auto_issued} queued book(s)` : ""}`
+                : "Auto-approve OFF (saved in Supabase)");
+              renderTab("queue");
+            } else {
+              showToast(res.error || "Could not save auto-approve setting.");
+            }
+          });
           bodyEl.querySelectorAll("[data-approve-res]").forEach((btn) => {
             btn.addEventListener("click", async () => {
               const res = await apiJson("/api/admin/approve-issue", {

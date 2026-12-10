@@ -20,6 +20,7 @@ import http.server
 import json
 import mimetypes
 import os
+import random
 import re
 import socket
 import ssl
@@ -281,6 +282,62 @@ def serve_file_with_range(handler, file_path: Path) -> bool:
     return True
 
 
+def get_auto_approve_setting(supa: SupabaseAdminClient) -> bool:
+    if not supa.enabled:
+        return False
+    st, rows = supa.req("GET", "library_settings?id=eq.2&select=max_concurrent_loans")
+    if st < 400 and isinstance(rows, list) and rows:
+        return int(rows[0].get("max_concurrent_loans") or 0) == 1
+    return False
+
+
+def set_auto_approve_setting(supa: SupabaseAdminClient, enabled: bool) -> bool:
+    if not supa.enabled:
+        return False
+    val = 1 if enabled else 0
+    st, rows = supa.req("GET", "library_settings?id=eq.2&select=id")
+    if st < 400 and isinstance(rows, list) and rows:
+        st2, _ = supa.req("PATCH", "library_settings?id=eq.2", {"max_concurrent_loans": val})
+        return st2 < 400
+    st2, _ = supa.req("POST", "library_settings", {"id": 2, "max_concurrent_loans": val})
+    return st2 < 400
+
+
+def issue_loan_with_random_fine(supa: SupabaseAdminClient, public_env: dict, book_title: str, borrower_name: str, book_id=None, res_id=None):
+    today = datetime.date.today()
+    due = today + datetime.timedelta(days=int(public_env.get("LOAN_PERIOD_DAYS") or 14))
+    loan_payload = {
+        "book_title": book_title,
+        "borrower_name": borrower_name,
+        "borrowed_date": today.isoformat(),
+        "due_date": due.isoformat(),
+        "status": "Borrowed",
+        "receipt_no": f"REC-{int(datetime.datetime.now().timestamp()) % 1000000:06d}",
+    }
+    if book_id:
+        loan_payload["book_id"] = book_id
+    st, loan_row = supa.req("POST", "loans", loan_payload)
+    if st >= 400:
+        return st, loan_row, False
+    if res_id:
+        supa.req("PATCH", f"reservations?id=eq.{res_id}", {"status": "Fulfilled"})
+    fine_assigned = False
+    if random.random() < 0.5:
+        fine_amt = 50.0
+        supa.req("POST", "fine_logs", {
+            "member_key": borrower_name.lower(),
+            "borrower_name": borrower_name,
+            "book_title": book_title or "Overdue Book",
+            "due_date": today.isoformat(),
+            "overdue_days": max(1, int(fine_amt // max(1, float(public_env.get("OVERDUE_FINE_RATE") or 5)))),
+            "amount": fine_amt,
+            "paid": 0,
+        })
+        fine_assigned = True
+    loan_obj = loan_row[0] if isinstance(loan_row, list) and loan_row else loan_row
+    return st, loan_obj, fine_assigned
+
+
 def build_handler(root: Path, api_key: str, merged_env: dict, https_enabled: bool = False):
     if str(root) not in sys.path:
         sys.path.insert(0, str(root))
@@ -413,6 +470,7 @@ def build_handler(root: Path, api_key: str, merged_env: dict, https_enabled: boo
                     "unpaid_by_name": unpaid_by_name,
                     "money_collected": round(money_collected, 2),
                     "outstanding_fines": round(outstanding_fines, 2),
+                    "auto_approve": get_auto_approve_setting(supa),
                 })
 
             if path == "/api/student/dashboard":
@@ -652,10 +710,14 @@ def build_handler(root: Path, api_key: str, merged_env: dict, https_enabled: boo
                         "fines": unpaid_fines,
                     }, status=403)
                 today = datetime.date.today().isoformat()
+                auto_app = get_auto_approve_setting(supa)
                 inserted = []
+                issued_loans = []
+                any_fine = False
                 for idx, item in enumerate(items, start=1):
+                    btitle = str(item.get("title") or "").strip()
                     payload = {
-                        "book_title": str(item.get("title") or "").strip(),
+                        "book_title": btitle,
                         "requester_name": student_name,
                         "dept": dept,
                         "requested_date": today,
@@ -666,8 +728,23 @@ def build_handler(root: Path, api_key: str, merged_env: dict, https_enabled: boo
                         payload["book_id"] = item["dbId"]
                     st, row = supa.req("POST", "reservations", payload)
                     if st < 400:
-                        inserted.append(row[0] if isinstance(row, list) and row else row)
-                return self._send_json({"ok": True, "inserted": inserted, "count": len(inserted)})
+                        r_obj = row[0] if isinstance(row, list) and row else row
+                        inserted.append(r_obj)
+                        if auto_app:
+                            rid = r_obj.get("id") if isinstance(r_obj, dict) else None
+                            lst, lobj, fined = issue_loan_with_random_fine(supa, public_env, btitle, student_name, item.get("dbId"), rid)
+                            if lst < 400:
+                                issued_loans.append(lobj)
+                                if fined:
+                                    any_fine = True
+                return self._send_json({
+                    "ok": True,
+                    "inserted": inserted,
+                    "count": len(inserted),
+                    "auto_approved": bool(auto_app and issued_loans),
+                    "loans": issued_loans,
+                    "fine_assigned": any_fine,
+                })
 
             if path == "/api/admin/approve-issue":
                 try:
@@ -687,24 +764,10 @@ def build_handler(root: Path, api_key: str, merged_env: dict, https_enabled: boo
                         "error": f"Cannot approve: {borrower_name} has an unresolved fine of PHP {unpaid_total:.2f}.",
                         "unpaid_total": unpaid_total,
                     }, status=403)
-                today = datetime.date.today()
-                due = today + datetime.timedelta(days=int(public_env.get("LOAN_PERIOD_DAYS") or 14))
-                loan_payload = {
-                    "book_title": book_title,
-                    "borrower_name": borrower_name,
-                    "borrowed_date": today.isoformat(),
-                    "due_date": due.isoformat(),
-                    "status": "Borrowed",
-                    "receipt_no": f"REC-{int(datetime.datetime.now().timestamp()) % 1000000:06d}",
-                }
-                if book_id:
-                    loan_payload["book_id"] = book_id
-                st, loan_row = supa.req("POST", "loans", loan_payload)
+                st, loan_obj, fine_assigned = issue_loan_with_random_fine(supa, public_env, book_title, borrower_name, book_id, res_id)
                 if st >= 400:
-                    return self._send_json({"ok": False, "error": str(loan_row)}, status=st)
-                if res_id:
-                    supa.req("PATCH", f"reservations?id=eq.{res_id}", {"status": "Fulfilled"})
-                return self._send_json({"ok": True, "loan": loan_row[0] if isinstance(loan_row, list) and loan_row else loan_row})
+                    return self._send_json({"ok": False, "error": str(loan_obj)}, status=st)
+                return self._send_json({"ok": True, "loan": loan_obj, "fine_assigned": fine_assigned})
 
             if path == "/api/admin/assign-fine":
                 try:
@@ -745,6 +808,68 @@ def build_handler(root: Path, api_key: str, merged_env: dict, https_enabled: boo
                 else:
                     return self._send_json({"ok": False, "error": "fine_id or borrower_name required."}, status=400)
                 return self._send_json({"ok": st < 400, "paid_at": now_iso, "updated": row}, status=200 if st < 400 else st)
+
+            if path == "/api/admin/auto-approve":
+                try:
+                    data = self._read_json()
+                except Exception:
+                    return self._send_json({"ok": False, "error": "Invalid JSON body."}, status=400)
+                enabled = bool(data.get("enabled"))
+                ok = set_auto_approve_setting(supa, enabled)
+                auto_issued = 0
+                if ok and enabled:
+                    _, pending = supa.req("GET", "reservations?status=eq.Pending&order=id.asc")
+                    if isinstance(pending, list):
+                        for r in pending:
+                            bname = str(r.get("requester_name") or "").strip()
+                            unpaid_total, _ = supa.get_unpaid_fines_for(bname)
+                            if unpaid_total <= 0:
+                                lst, _, _ = issue_loan_with_random_fine(
+                                    supa, public_env, str(r.get("book_title") or ""), bname, r.get("book_id"), r.get("id")
+                                )
+                                if lst < 400:
+                                    auto_issued += 1
+                return self._send_json({"ok": ok, "enabled": enabled, "auto_issued": auto_issued}, status=200 if ok else 500)
+
+            if path == "/api/student/pay-fine":
+                try:
+                    data = self._read_json()
+                except Exception:
+                    return self._send_json({"ok": False, "error": "Invalid JSON body."}, status=400)
+                borrower_name = str(data.get("borrower_name") or "").strip()
+                receipt_no = str(data.get("receipt_no") or "").strip()
+                amount_paid = float(data.get("amount_paid") or 0)
+                if not borrower_name or amount_paid <= 0 or not receipt_no:
+                    return self._send_json({"ok": False, "error": "Borrower name, GCash receipt number, and positive amount are required."}, status=400)
+                q = urllib.parse.quote(borrower_name, safe="")
+                st, fines = supa.req("GET", f"fine_logs?borrower_name=eq.{q}&paid=eq.0&order=id.asc")
+                if st >= 400 or not isinstance(fines, list):
+                    return self._send_json({"ok": False, "error": "Could not load unpaid fines."}, status=500)
+                total_due = round(sum(float(f.get("amount") or 0) for f in fines), 2)
+                now_iso = datetime.datetime.now(datetime.timezone.utc).isoformat()
+                rem_pay = round(amount_paid, 2)
+                for f in fines:
+                    if rem_pay <= 0:
+                        break
+                    famt = round(float(f.get("amount") or 0), 2)
+                    fid = f.get("id")
+                    if rem_pay >= famt:
+                        supa.req("PATCH", f"fine_logs?id=eq.{fid}", {"paid": 1, "paid_at": now_iso})
+                        rem_pay = round(rem_pay - famt, 2)
+                    else:
+                        new_amt = round(famt - rem_pay, 2)
+                        supa.req("PATCH", f"fine_logs?id=eq.{fid}", {"amount": new_amt})
+                        rem_pay = 0.0
+                new_remaining = round(max(0.0, total_due - amount_paid), 2)
+                change = round(max(0.0, amount_paid - total_due), 2)
+                return self._send_json({
+                    "ok": True,
+                    "receipt_no": receipt_no,
+                    "amount_paid": round(amount_paid, 2),
+                    "remaining": new_remaining,
+                    "change": change,
+                    "paid_at": now_iso,
+                })
 
             if path == "/api/admin/books":
                 try:
