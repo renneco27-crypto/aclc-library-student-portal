@@ -4616,31 +4616,71 @@
       return dp[m][n];
     }
 
+    function phoneticKey(s) {
+      return String(s || "").toLowerCase()
+        .replace(/[^a-z0-9]/g, "")
+        .replace(/ph/g, "f").replace(/kn/g, "n").replace(/wr/g, "r")
+        .replace(/ght/g, "t").replace(/qu/g, "kw").replace(/ck/g, "k")
+        .replace(/(tion|sion)/g, "shn").replace(/c(?=[eiy])/g, "s")
+        .replace(/c/g, "k").replace(/x/g, "ks").replace(/z/g, "s")
+        .replace(/y/g, "i").replace(/([a-z])\1+/g, "$1");
+    }
+
+    function splitSyllables(str) {
+      const words = String(str || "").toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+      const syls = [];
+      for (const w of words) {
+        const parts = w.match(/[^aeiouy]*[aeiouy]+(?:[^aeiouy](?![aeiouy]))?/g);
+        if (parts && parts.length) syls.push(...parts.map(phoneticKey).filter(Boolean));
+        else { const pk = phoneticKey(w); if (pk) syls.push(pk); }
+      }
+      return syls;
+    }
+
     function findClosestCatalogMatch(spokenText) {
       const q = String(spokenText || "").trim().toLowerCase();
       if (!q) return null;
       const pool = dedupeCatalog([...DATA.catalog, ...DATA.heroBooks, ...DATA.recommendations]);
       if (!pool.length) return null;
       const qTokens = q.split(/\s+/).filter(Boolean);
+      const qSyls = splitSyllables(q);
+      const qPhon = phoneticKey(q);
       let best = null, bestScore = 0;
+
       for (const b of pool) {
         const title = String(b.title || "").trim();
         const author = String(b.author || "").trim();
         const tl = title.toLowerCase();
         const al = author.toLowerCase();
         if (tl.includes(q) || al.includes(q)) return { book: b, query: title, score: 1 };
+
         const words = `${tl} ${al}`.split(/[^a-z0-9]+/).filter(Boolean);
-        let hits = 0;
+        let tokHits = 0;
         for (const qt of qTokens) {
-          if (words.some((w) => w.includes(qt) || levenshtein(qt, w) <= Math.max(1, Math.floor(qt.length / 3)))) hits++;
+          const qp = phoneticKey(qt);
+          if (words.some((w) => w.includes(qt) || levenshtein(qt, w) <= Math.max(1, Math.floor(qt.length / 3)) || (qp && levenshtein(qp, phoneticKey(w)) <= 1))) {
+            tokHits++;
+          }
         }
-        const tokScore = hits / Math.max(1, qTokens.length);
-        const dist = levenshtein(q, tl.slice(0, Math.max(q.length, 12)));
-        const simScore = Math.max(0, 1 - dist / Math.max(q.length, tl.length, 1));
-        const score = Math.max(tokScore * 0.85, simScore);
+        const tokScore = tokHits / Math.max(1, qTokens.length);
+
+        const bSyls = splitSyllables(`${tl} ${al}`);
+        let sylHits = 0;
+        for (const qs of qSyls) {
+          if (bSyls.some((bs) => bs === qs || levenshtein(qs, bs) <= (qs.length >= 4 ? 1 : 0) || (qs.length >= 2 && bs.startsWith(qs.slice(0, 2))))) {
+            sylHits++;
+          }
+        }
+        const sylScore = qSyls.length ? sylHits / qSyls.length : 0;
+
+        const tPhon = phoneticKey(tl);
+        const phonDist = levenshtein(qPhon, tPhon.slice(0, Math.max(qPhon.length + 2, 10)));
+        const phonScore = Math.max(0, 1 - phonDist / Math.max(qPhon.length, tPhon.length, 1));
+
+        const score = Math.max(tokScore * 0.85, sylScore * 0.92, phonScore * 0.88);
         if (score > bestScore) { bestScore = score; best = b; }
       }
-      return best && bestScore >= 0.38 ? { book: best, query: best.title, score: bestScore } : null;
+      return best && bestScore >= 0.34 ? { book: best, query: best.title, score: bestScore } : null;
     }
 
     function applyVoiceQueryWithTyping(rawText, matchObj) {
