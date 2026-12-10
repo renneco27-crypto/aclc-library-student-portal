@@ -4413,6 +4413,8 @@
       return msg;
     }
 
+    const aiHistory = [];
+
     async function askAI(q) {
       const cleanQ = String(q || "").trim();
       if (!cleanQ || aiBusy) return;
@@ -4441,7 +4443,8 @@
                 loans: DATA.loans,
                 reservations: DATA.reservations,
                 catalog: DATA.catalog,
-                fineTotal: getFineTotal()
+                fineTotal: getFineTotal(),
+                history: aiHistory.slice(-8)
               }
             })
           });
@@ -4459,9 +4462,33 @@
         answerText = localFallbackAnswer(cleanQ);
       }
 
+      // Parse AI reserve = "Book Title" command and auto-execute
+      let reserveTarget = null;
+      const cmdMatch = answerText.match(/(?:\[\[RESERVE:\s*|reserve\s*=\s*)["']([^"'\]]+)["']\s*\]?\]?/i);
+      if (cmdMatch) {
+        reserveTarget = cmdMatch[1].trim();
+        answerText = answerText.replace(cmdMatch[0], "").trim();
+      }
+
+      aiHistory.push({ role: "user", content: cleanQ });
+      aiHistory.push({ role: "assistant", content: answerText });
+      if (aiHistory.length > 12) aiHistory.splice(0, aiHistory.length - 12);
+
       thinkingEl.remove();
-      appendAiBubble("bot", formatAiText(answerText), badge, buildAiActions(cleanQ, answerText));
+      appendAiBubble("bot", formatAiText(answerText || `Reserving "${reserveTarget}" for you now…`), badge, buildAiActions(cleanQ, answerText));
       aiBusy = false;
+
+      if (reserveTarget) {
+        const pool = dedupeCatalog([...DATA.catalog, ...DATA.heroBooks, ...DATA.recommendations]);
+        const tl = reserveTarget.toLowerCase();
+        const exact = pool.find((b) => String(b.title || "").toLowerCase() === tl || String(b.title || "").toLowerCase().includes(tl));
+        const fuzzy = exact || (typeof findClosestCatalogMatch === "function" ? findClosestCatalogMatch(reserveTarget)?.book : null);
+        if (fuzzy) {
+          addToReserveCart(fuzzy);
+        } else {
+          showToast(`Could not find "${reserveTarget}" in catalog.`);
+        }
+      }
     }
 
     document.querySelectorAll(".ai-pill").forEach((p) => p.addEventListener("click", () => askAI(p.dataset.q)));
