@@ -1681,6 +1681,12 @@
     .p-btn.hold-btn::before { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, #C8A95C, #E8C678); transform: scaleX(0); transform-origin: left; transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1); z-index: -1; }
     .p-btn.hold-btn.is-holding::before, .p-btn.hold-btn.is-held::before { transform: scaleX(1); }
     .p-btn.hold-btn.is-holding, .p-btn.hold-btn.is-held { color: #14241C; border-color: #C8A95C; font-weight: 700; }
+    .p-btn.confirm-pill { position: relative; overflow: hidden; z-index: 1; background: #F5F7F3; color: #1F3A2B; border: 1px solid #D5DCD3; pointer-events: none; transition: color 0.25s ease, border-color 0.25s ease; }
+    .p-btn.confirm-pill::before { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, #C8A95C, #E8C678); transform: scaleX(0); transform-origin: left; z-index: -1; }
+    .p-btn.confirm-pill.is-confirming::before { animation: adminConfirmSweep 4s linear forwards; }
+    .p-btn.confirm-pill.is-confirmed::before { transform: scaleX(1); transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1); }
+    .p-btn.confirm-pill.is-confirmed { color: #14241C; border-color: #C8A95C; font-weight: 700; }
+    @keyframes adminConfirmSweep { from { transform: scaleX(0); } to { transform: scaleX(1); } }
     .p-search { width: 100%; padding: 12px 14px; border-radius: 10px; border: 1px solid #DDE2DA; font-size: 14px; background: #fff; }
     .p-stat { font-size: 26px; font-weight: 700; color: #1B2A22; font-variant-numeric: tabular-nums; }
     .p-map { height: 300px; border-radius: 16px; background: radial-gradient(ellipse at 50% 40%, #1A3327, #0D1B14); display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; padding: 22px; }
@@ -3744,20 +3750,30 @@
       </div>`;
 
     const PANELS = {
-      "My Loans": () => head("My Loans", `Books you have out right now (${DATA.loans.length} of ${DATA.library.loanLimit} limit). Renewals extend each by 7 days.`) +
+      "My Loans": () => head("My Loans", `Books you have out right now (${DATA.loans.length} of ${DATA.library.loanLimit} limit). Return books directly once you are done reading.`) +
         card("", DATA.loans.length ? DATA.loans.map((l) => row(
           l.cover,
           l.title,
           `${l.author} · Due ${l.dueDate}`,
           `<span class="p-tag warn">Not Returned Yet</span>` +
           `<span class="p-tag ${l.daysLeft <= 2 ? "warn" : ""}">${l.daysLeft} days left</span>` +
-          `<button class="p-btn ghost" data-act="renew" data-t="${esc(l.title)}" ${l.renewed ? 'disabled style="opacity:.5"' : ""}>${l.renewed ? "Renewed" : "Renew"}</button>`
+          `<button class="p-btn ghost" data-act="return-loan" data-id="${esc(l.dbId || "")}" data-t="${esc(l.title)}">Return</button>`
         )).join("") : emptyBox("No Active Loans Right Now", "Browse the catalog or scan a book at the kiosk to borrow.", '<path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/>')),
       "Reservations": () => {
         const list = getActiveReservations();
         return head("Reservations", "We hold a reserved book for 24 hours once it comes back.") +
           card("", list.length
-            ? list.map((r) => row(r.cover, r.title, `${r.author} · You are #${r.queuePos} in line · Est. ready ${r.estReady}`, `<button class="p-btn ghost" data-act="cancel" data-t="${esc(r.title)}">Cancel</button>`)).join("")
+            ? list.map((r) => {
+                const pill = r.confirmStatus === "success"
+                  ? `<span class="p-btn confirm-pill is-confirmed">✓ Admin Confirmation · Success</span>`
+                  : r.confirmStatus === "confirming"
+                    ? `<span class="p-btn confirm-pill is-confirming">Admin confirmation…</span>`
+                    : "";
+                const cancelBtn = r.confirmStatus === "success"
+                  ? ""
+                  : `<button class="p-btn ghost" data-act="cancel" data-t="${esc(r.title)}">Cancel</button>`;
+                return row(r.cover, r.title, `${r.author} · You are #${r.queuePos} in line · Est. ready ${r.estReady}`, `${pill}${cancelBtn}`);
+              }).join("")
             : emptyBox("No Active Reservations", "Place a hold on any catalog book to reserve your spot in line.", '<path d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2z"/>'));
       },
       "Search": () => head("Search", "Type, speak, or scan a barcode. Availability updates live.") +
@@ -4459,6 +4475,51 @@
       document.getElementById("sidebar").classList.remove("open");
     }
 
+    async function returnLoanByTitle(title, loanId, btn) {
+      const idx = DATA.loans.findIndex((l) => (loanId && String(l.dbId) === String(loanId)) || l.title === title);
+      const loan = idx >= 0 ? DATA.loans[idx] : null;
+      if (!loan) return false;
+      if (btn) { btn.disabled = true; btn.textContent = "Returning…"; }
+      try {
+        if (loan.dbId) {
+          const resp = await fetch(`${API_BASE}/api/admin/return-loan`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ loan_id: loan.dbId })
+          });
+          const res = await resp.json().catch(() => ({}));
+          if (!resp.ok || !res.ok) {
+            if (btn) { btn.disabled = false; btn.textContent = "Return"; }
+            showToast(res.error || "Could not return book.");
+            return false;
+          }
+        }
+        DATA.loans.splice(idx, 1);
+        const returnedMonth = new Date().toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+        DATA.readingHistory.unshift({
+          title: loan.title,
+          author: loan.author || "ACLC Collection",
+          cover: loan.cover || EMPTY_COVER_SVG,
+          returnedMonth
+        });
+        DATA.student.stats = [
+          [String(DATA.readingHistory.length), "Books read"],
+          [String(DATA.readingHistory.length), "This year"],
+          ["Academic", "Top genre"]
+        ];
+        pushActivity(loan.title, "Book returned", "check");
+        renderHomeData();
+        if (currentPanel === "My Loans" || currentPanel === "History") showPanel(currentPanel);
+        showToast(`Returned "${loan.title}"!`);
+        syncStudentLiveDashboard(true);
+        return true;
+      } catch (_) {
+        if (btn) { btn.disabled = false; btn.textContent = "Return"; }
+        showToast("Server unreachable — could not return book.");
+        return false;
+      }
+    }
+
     function renewLoanByTitle(title) {
       const loan = DATA.loans.find((l) => l.title === title);
       if (!loan || loan.renewed) return false;
@@ -4515,10 +4576,19 @@
         if (renewLoanByTitle(title)) showToast(`${title} renewed for 7 more days.`);
         return;
       }
+      if (act === "return-loan") {
+        const loanId = b.dataset.id || "";
+        returnLoanByTitle(title, loanId, b);
+        return;
+      }
       if (act === "cancel") {
         const idx = DATA.reservations.findIndex((r) => r.title === title && r.active);
         const res = idx >= 0 ? DATA.reservations[idx] : null;
         if (res) {
+          if (window._autoApproveTimers && window._autoApproveTimers[res.title]) {
+            window._autoApproveTimers[res.title].forEach((tid) => clearTimeout(tid));
+            delete window._autoApproveTimers[res.title];
+          }
           DATA.reservations.splice(idx, 1);
           pushActivity(res.title, "Reservation cancelled", "bookmark");
           renderHomeData();
@@ -5882,6 +5952,7 @@
           showToast(res.error || "Could not hold & reserve book.");
           return;
         }
+        const insertedRow = Array.isArray(res.inserted) && res.inserted[0] ? res.inserted[0] : null;
         if (triggerBtn) {
           triggerBtn.classList.remove("is-holding");
           triggerBtn.classList.add("is-held");
@@ -5890,31 +5961,58 @@
         }
         if (res.auto_approved) {
           pushActivity(book.title, "Auto-approved & issued to My Loans", "check");
-          await syncStudentLiveDashboard();
+          await syncStudentLiveDashboard(true);
           showToast(res.fine_assigned
             ? `Auto-approved! "${book.title}" is in My Loans (₱50.00 fine applied).`
             : `Auto-approved! "${book.title}" is now in My Loans.`);
           if (currentPanel === "My Loans" || currentPanel === "Reservations") showPanel(currentPanel);
         } else {
-          DATA.reservations.unshift({
+          const delaySec = Number(res.auto_approve_delay_sec || 0);
+          const pendingRes = {
+            dbId: insertedRow?.id || undefined,
             title: book.title,
             author: book.author || "ACLC Collection",
             queuePos: (DATA.reservations || []).filter((r) => r.active).length + 1,
-            estReady: "In FIFO Queue",
+            estReady: res.auto_approve_pending ? `Admin confirming (${delaySec || 4}s)…` : "In FIFO Queue",
             cover: book.cover || EMPTY_COVER_SVG,
+            confirmStatus: res.auto_approve_pending ? "confirming" : "",
             active: true
-          });
-          pushActivity(book.title, "Held & reserved in queue", "bookmark");
+          };
+          DATA.reservations.unshift(pendingRes);
+          pushActivity(book.title, res.auto_approve_pending ? "Reserved (admin confirmation in 4s)" : "Held & reserved in queue", "bookmark");
           renderHomeData();
-          showToast(`Held & added "${book.title}" to Reservations!`);
+          showToast(res.auto_approve_pending
+            ? `Reserved "${book.title}" — admin auto-approves in ${delaySec || 4}s (cancel anytime before then).`
+            : `Held & added "${book.title}" to Reservations!`);
           if (currentPanel === "Reservations") showPanel("Reservations");
+          if (res.auto_approve_pending) {
+            window._autoApproveTimers = window._autoApproveTimers || {};
+            const delayMs = (delaySec || 4) * 1000;
+            const t1 = setTimeout(() => {
+              const cur = DATA.reservations.find((r) => r.title === book.title && r.active);
+              if (!cur) return;
+              cur.confirmStatus = "success";
+              cur.estReady = "Admin Confirmation · Success";
+              if (triggerBtn) {
+                triggerBtn.classList.add("is-held");
+                triggerBtn.textContent = "✓ Admin Confirmation · Success";
+              }
+              if (currentPanel === "Reservations") showPanel("Reservations");
+              showToast(`Admin Confirmation · Success! "${book.title}" moved to My Loans.`);
+            }, delayMs);
+            const t2 = setTimeout(() => {
+              if (window._autoApproveTimers) delete window._autoApproveTimers[book.title];
+              syncStudentLiveDashboard(true);
+            }, delayMs + 950);
+            window._autoApproveTimers[book.title] = [t1, t2];
+          }
         }
       } catch (err) {
         showToast("Server unreachable — start serve_lan.py to sync reservations.");
       }
     }
 
-    async function syncStudentLiveDashboard() {
+    async function syncStudentLiveDashboard(forceRender = false) {
       if (!DATA.student.fullName || DATA.student.fullName === "Guest Visitor") return;
       try {
         const res = await fetch(`${API_BASE}/api/student/dashboard?name=${encodeURIComponent(DATA.student.fullName)}&id=${encodeURIComponent(DATA.student.idNumber)}`);
@@ -5950,15 +6048,20 @@
             renewed: Number(l.renewed_count || 0) > 0
           };
         });
-        DATA.reservations = (d.reservations || []).map((r, i) => ({
-          dbId: r.id,
-          title: r.book_title,
-          author: r.dept || "ACLC Commons",
-          queuePos: Number(r.queue_position || i + 1),
-          estReady: r.requested_date || "In Queue",
-          cover: resolveLocalCover(r.book_title, ""),
-          active: true
-        }));
+        const prevConfirmMap = new Map((DATA.reservations || []).filter((x) => x.confirmStatus).map((x) => [x.title, x.confirmStatus]));
+        DATA.reservations = (d.reservations || []).map((r, i) => {
+          const cs = prevConfirmMap.get(r.book_title) || "";
+          return {
+            dbId: r.id,
+            title: r.book_title,
+            author: r.dept || "ACLC Commons",
+            queuePos: Number(r.queue_position || i + 1),
+            estReady: cs === "success" ? "Admin Confirmation · Success" : (cs === "confirming" ? "Admin confirming (4s)…" : (r.requested_date || "In Queue")),
+            cover: resolveLocalCover(r.book_title, ""),
+            confirmStatus: cs,
+            active: true
+          };
+        });
         DATA.fines = (d.fines || []).map((f) => ({
           id: String(f.id),
           title: f.book_title || "Overdue Fine",
@@ -5984,8 +6087,18 @@
             showToast(DATA.notifications[0]?.title || "New library notification!");
           }
         }
-        renderHomeData();
-        if (["My Loans", "Reservations", "Fines", "History"].includes(currentPanel)) showPanel(currentPanel);
+        const snapKey = JSON.stringify({
+          loans: DATA.loans.map((l) => [l.dbId, l.title, l.dueDate, l.renewed]),
+          reservations: DATA.reservations.map((r) => [r.dbId, r.title, r.queuePos]),
+          fines: DATA.fines.map((f) => [f.id, f.amount, f.paid]),
+          history: DATA.readingHistory.length,
+          notifs: (DATA.notifications || []).map((n) => [n.id, n.unread])
+        });
+        if (forceRender || snapKey !== window._lastStudentDashSnap) {
+          window._lastStudentDashSnap = snapKey;
+          renderHomeData();
+          if (["My Loans", "Reservations", "Fines", "History"].includes(currentPanel)) showPanel(currentPanel);
+        }
       } catch (_) {}
     }
 

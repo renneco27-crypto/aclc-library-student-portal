@@ -27,6 +27,7 @@ import re
 import socket
 import ssl
 import sys
+import threading
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -382,6 +383,29 @@ def issue_loan_with_random_fine(supa: SupabaseAdminClient, public_env: dict, boo
         fine_assigned = True
     loan_obj = loan_row[0] if isinstance(loan_row, list) and loan_row else loan_row
     return st, loan_obj, fine_assigned
+
+
+def schedule_delayed_auto_approve(supa: SupabaseAdminClient, public_env: dict, res_id, book_title: str, borrower_name: str, book_id=None, delay_sec: float = 4.0):
+    if not res_id:
+        return
+
+    def _run():
+        try:
+            # Only auto-approve if still Pending (not cancelled by student or handled by admin during the 4s window)
+            if not get_auto_approve_setting(supa):
+                return
+            st, rows = supa.req("GET", f"reservations?id=eq.{int(res_id)}&select=id,status")
+            if st >= 400 or not isinstance(rows, list) or not rows:
+                return
+            if str(rows[0].get("status") or "").strip().lower() != "pending":
+                return
+            issue_loan_with_random_fine(supa, public_env, book_title, borrower_name, book_id, res_id)
+        except Exception:
+            pass
+
+    t = threading.Timer(delay_sec, _run)
+    t.daemon = True
+    t.start()
 
 
 def build_handler(root: Path, api_key: str, merged_env: dict, https_enabled: bool = False):
@@ -764,8 +788,7 @@ def build_handler(root: Path, api_key: str, merged_env: dict, https_enabled: boo
                 today = datetime.date.today().isoformat()
                 auto_app = get_auto_approve_setting(supa)
                 inserted = []
-                issued_loans = []
-                any_fine = False
+                scheduled_auto = False
                 for idx, item in enumerate(items, start=1):
                     btitle = str(item.get("title") or "").strip()
                     payload = {
@@ -784,18 +807,18 @@ def build_handler(root: Path, api_key: str, merged_env: dict, https_enabled: boo
                         inserted.append(r_obj)
                         if auto_app:
                             rid = r_obj.get("id") if isinstance(r_obj, dict) else None
-                            lst, lobj, fined = issue_loan_with_random_fine(supa, public_env, btitle, student_name, item.get("dbId"), rid)
-                            if lst < 400:
-                                issued_loans.append(lobj)
-                                if fined:
-                                    any_fine = True
+                            if rid:
+                                schedule_delayed_auto_approve(supa, public_env, rid, btitle, student_name, item.get("dbId"), delay_sec=4.0)
+                                scheduled_auto = True
                 return self._send_json({
                     "ok": True,
                     "inserted": inserted,
                     "count": len(inserted),
-                    "auto_approved": bool(auto_app and issued_loans),
-                    "loans": issued_loans,
-                    "fine_assigned": any_fine,
+                    "auto_approved": False,
+                    "auto_approve_pending": scheduled_auto,
+                    "auto_approve_delay_sec": 4 if scheduled_auto else 0,
+                    "loans": [],
+                    "fine_assigned": False,
                 })
 
             if path == "/api/student/cancel-reserve":
