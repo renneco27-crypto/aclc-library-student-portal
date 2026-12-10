@@ -3811,8 +3811,19 @@
         stopBtns.forEach((b, i) => b.classList.toggle("active", i === idx));
 
         if (!isMoving) {
-          if (!litStill.src.endsWith(st.still)) litStill.src = st.still;
-          litStill.classList.add("visible");
+          if (litStill.src.endsWith(st.still) && litStill.complete && litStill.naturalWidth > 0) {
+            litStill.classList.add("visible");
+          } else {
+            litStill.classList.remove("visible");
+            const pre = new Image();
+            pre.onload = () => {
+              if (currentIdx === idx && !moving) {
+                litStill.src = st.still;
+                litStill.classList.add("visible");
+              }
+            };
+            pre.src = st.still;
+          }
         } else {
           litStill.classList.remove("visible");
         }
@@ -3855,6 +3866,7 @@
         const startTime = currentTime;
         const startZoom = currentZoom;
         const endStop = STOPS[targetIdx];
+        const preloadDest = new Image(); preloadDest.src = endStop.still;
         const deltaSec = Math.abs(endStop.time - startTime);
 
         const durationMs = clamp(750 + deltaSec * 72, 800, 2500);
