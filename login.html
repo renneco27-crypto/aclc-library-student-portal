@@ -1753,6 +1753,7 @@
               dept: isAdmin ? 'Administration' : resolvedDept,
               role: isAdmin ? 'Librarian Admin' : `Student · ${resolvedDept}`,
               isAdmin,
+              photoUrl: meta.photo_url || '',
               userId: user.id,
               accessToken: data.access_token,
               guest: false

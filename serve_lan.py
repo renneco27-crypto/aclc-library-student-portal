@@ -534,6 +534,48 @@ def build_handler(root: Path, api_key: str, merged_env: dict, https_enabled: boo
                     }], prefer="resolution=merge-duplicates,return=minimal")
                 return self._send_json({"ok": True, "user_id": uid, "email": email, "full_name": full_name, "student_id": student_id, "dept": dept})
 
+            if path == "/api/auth/update-profile-photo":
+                try:
+                    data = self._read_json()
+                except Exception:
+                    return self._send_json({"ok": False, "error": "Invalid JSON body."}, status=400)
+                user_id = str(data.get("user_id") or "").strip()
+                photo_url = str(data.get("photo_url") or "").strip()
+                if not user_id or not photo_url:
+                    return self._send_json({"ok": False, "error": "user_id and photo_url are required."}, status=400)
+                if not supa.enabled:
+                    return self._send_json({"ok": False, "error": "Supabase is not configured."}, status=503)
+                # Fetch existing user_metadata first so we merge cleanly
+                u_req = urllib.request.Request(
+                    f"{supa.url}/auth/v1/admin/users/{urllib.parse.quote(user_id, safe='')}",
+                    headers={"apikey": supa.key, "Authorization": f"Bearer {supa.key}"},
+                    method="GET",
+                )
+                existing_meta = {}
+                try:
+                    with urllib.request.urlopen(u_req, timeout=10.0) as resp:
+                        u_obj = json.loads(resp.read().decode("utf-8"))
+                        existing_meta = u_obj.get("user_metadata") or {}
+                except Exception:
+                    pass
+                merged_meta = {**existing_meta, "photo_url": photo_url}
+                upd_req = urllib.request.Request(
+                    f"{supa.url}/auth/v1/admin/users/{urllib.parse.quote(user_id, safe='')}",
+                    data=json.dumps({"user_metadata": merged_meta}).encode("utf-8"),
+                    headers={
+                        "apikey": supa.key,
+                        "Authorization": f"Bearer {supa.key}",
+                        "Content-Type": "application/json",
+                    },
+                    method="PUT",
+                )
+                try:
+                    with urllib.request.urlopen(upd_req, timeout=15.0) as resp:
+                        res_obj = json.loads(resp.read().decode("utf-8"))
+                    return self._send_json({"ok": True, "photo_url": photo_url, "user_id": res_obj.get("id") or user_id})
+                except urllib.error.HTTPError as exc:
+                    return self._send_json({"ok": False, "error": exc.read().decode("utf-8", errors="ignore")}, status=exc.code)
+
             if path == "/api/auth/delete-account":
                 try:
                     data = self._read_json()
