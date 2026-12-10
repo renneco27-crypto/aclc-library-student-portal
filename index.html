@@ -3777,10 +3777,30 @@
       if (!stage || !video) return;
       if (!video.getAttribute("src") && video.dataset.src) {
         video.src = video.dataset.src;
-        video.preload = "metadata";
+        video.preload = "auto";
+        video.load();
       }
 
-      // Lazy-load stop stills only when needed
+      // Warm-preload & decode all 3D tour stills in background once 3D Library opens (fast dashboard boot + instant stop jumps)
+      const warmTourAssets = () => {
+        const urls = [
+          ...STOPS.map((s) => s.still),
+          "images/tour-09s-off.jpg",
+          "images/tour-14s-empty.jpg",
+          "images/entrance-left-1.jpg",
+          "images/entrance-left-2.jpg",
+          "images/entrance-right-1.jpg",
+          "images/entrance-right-2.jpg"
+        ];
+        urls.forEach((src) => {
+          const im = new Image();
+          im.decoding = "async";
+          im.src = src;
+          im.decode?.().catch(() => {});
+        });
+      };
+      if ("requestIdleCallback" in window) requestIdleCallback(warmTourAssets, { timeout: 600 });
+      else setTimeout(warmTourAssets, 120);
 
       let currentIdx = 0;
       let currentTime = STOPS[0].time;
