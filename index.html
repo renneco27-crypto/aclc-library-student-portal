@@ -1588,9 +1588,9 @@
     .coverflow-stage::after { right: -110px; }
     .coverflow-stage.drift-left::before, .coverflow-stage.drift-right::after { opacity: 1; }
 
-    /* Scan modal: laser sweeping top to bottom */
-    .scan-view { height: 150px; background: #112018; border-radius: 10px; position: relative; margin-bottom: 12px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
-    .scan-frame { position: relative; width: 74%; height: 96px; margin-top: -14px;
+    /* Scan modal: square QR viewfinder + laser sweeping top to bottom */
+    .scan-view { width: 240px; height: 240px; max-width: 100%; aspect-ratio: 1 / 1; background: #112018; border-radius: 14px; position: relative; margin: 0 auto 14px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+    .scan-frame { position: relative; width: 154px; height: 154px; aspect-ratio: 1 / 1; margin-top: -16px;
       background:
         linear-gradient(#C9A253,#C9A253) top left / 16px 2px, linear-gradient(#C9A253,#C9A253) top left / 2px 16px,
         linear-gradient(#C9A253,#C9A253) top right / 16px 2px, linear-gradient(#C9A253,#C9A253) top right / 2px 16px,
